@@ -174,7 +174,7 @@
       about_p1_html:
         "My name is <strong>Louis McGovern</strong>. I am <strong>21</strong> and I study <strong>Business and French</strong> at <strong>Trinity College Dublin</strong> — widely ranked as Ireland's top university.",
       about_p2_html:
-        "In my Leaving Certificate I was awarded an <strong>H1</strong> — the highest possible grade — in Higher-Level French.",
+        "In my Leaving Certificate I was awarded an <strong>H1</strong> in Higher-Level French — the highest possible grade, the equivalent of an <strong>A+</strong>.",
       about_p3_html:
         "I have travelled a lot in France: I've been in the <strong>Pyrenees</strong> and the <strong>Alps</strong>, stayed in <strong>Le Mans</strong> for two months and <strong>Laval</strong> for a month, visited <strong>Paris</strong> many times, and taught in <strong>Nantes</strong>. I am currently studying on <strong>Erasmus</strong> in <strong>Strasbourg</strong>, France.",
       about_p4_html:
@@ -1150,7 +1150,7 @@
       about_p1_html:
         "Je m’appelle <strong>Louis McGovern</strong>, j’ai <strong>21 ans</strong> et j’étudie <strong>le commerce et le français</strong> à <strong>Trinity College Dublin</strong>, régulièrement classée meilleure université d’Irlande.",
       about_p2_html:
-        "Au Leaving Certificate (l’équivalent irlandais du baccalauréat), j’ai obtenu un <strong>H1</strong>, la meilleure note possible, en français niveau supérieur.",
+        "Au Leaving Certificate (l’équivalent irlandais du baccalauréat), j’ai obtenu un <strong>H1</strong> en français niveau supérieur — la meilleure note possible, l’équivalent d’un <strong>A+</strong>.",
       about_p3_html:
         "Je connais bien la France : les <strong>Pyrénées</strong> et les <strong>Alpes</strong>, deux mois au <strong>Mans</strong>, un mois à <strong>Laval</strong>, de nombreux séjours à <strong>Paris</strong>, et j’ai enseigné à <strong>Nantes</strong>. Je suis actuellement en <strong>Erasmus</strong> à <strong>Strasbourg</strong>.",
       about_p4_html:
