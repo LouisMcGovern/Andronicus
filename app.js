@@ -4392,6 +4392,7 @@
       rank[k] = i;
     });
     const bank = {
+      level: baseLevelOf(level),
       words: words,
       byKey: byKey,
       order: order,
@@ -4733,42 +4734,143 @@
     return false;
   }
 
+  /* ---------- Wrong options that look like the right one ----------
+   * Every candidate gets a "how easily could you mix it up" score against the answer:
+   * same topic, same shape (a verb with a verb, a 3-word phrase with a 3-word phrase),
+   * same first/last word ("Take part in" / "Take charge of", "Give up" / "Make up"),
+   * same ending or beginning ("Reliable" / "Reluctant"), similar spelling and length.
+   * Beginners pick from a wide, loosely similar pool; advanced students get only the
+   * closest look-alikes, so they can't narrow the answer down by elimination. */
+  const VOCAB_FILLER_WORDS = {
+    to: 1, a: 1, an: 1, the: 1, le: 1, la: 1, les: 1, l: 1, un: 1, une: 1, des: 1,
+    de: 1, du: 1, d: 1, se: 1, s: 1, of: 1, in: 1, on: 1, at: 1, for: 1,
+  };
+
+  function vocabShape(text) {
+    const raw = String(text || "").trim();
+    const norm = vocabNormalize(raw);
+    const tokens = norm ? norm.split(" ") : [];
+    const content = tokens.filter(function (t) {
+      return !VOCAB_FILLER_WORDS[t] && t.length > 1;
+    });
+    const main = content.length ? content.reduce(function (a, b) {
+      return b.length > a.length ? b : a;
+    }) : norm;
+    return {
+      norm: norm,
+      tokens: tokens,
+      content: content,
+      main: main,
+      first: tokens[0] || "",
+      last: tokens[tokens.length - 1] || "",
+      punct: /[!?]$/.test(raw) ? raw.slice(-1) : /\.\.\.$|…$/.test(raw) ? "..." : "",
+      slash: raw.indexOf("/") >= 0,
+      paren: raw.indexOf("(") >= 0,
+    };
+  }
+
+  function vocabLookalikeScore(word, cand, answerField, prompt, level) {
+    const a = vocabShape(word[answerField]);
+    const c = vocabShape(cand[answerField]);
+    let s = 0;
+    if (cand.deck === word.deck) s += 3;
+    // Same shape: the number of words is the first thing students use to rule options out.
+    const dw = Math.abs(a.tokens.length - c.tokens.length);
+    s += dw === 0 ? 3 : dw === 1 ? 1 : -1.5 * dw;
+    if (a.first && a.first === c.first) s += a.tokens.length > 1 ? 2.5 : 0;
+    if (a.tokens.length > 1 && a.last === c.last) s += 2;
+    if (a.punct === c.punct) s += 0.5;
+    else s -= 1.5;
+    if (a.slash === c.slash) s += 0.3;
+    else s -= 1;
+    // A note in brackets ("Journaliste (reporter)") stands out next to plain words.
+    if (a.paren === c.paren) s += 0.5;
+    else s -= 2;
+    // Shared real words ("Take a seat" / "Take a break").
+    c.content.forEach(function (t) {
+      if (a.content.indexOf(t) >= 0) s += 1.5;
+    });
+    // Look-alike spelling: same ending (-tion, -ing, -ly, -ment…) or same beginning.
+    if (a.main.length >= 4 && c.main.length >= 4) {
+      if (a.main.slice(-3) === c.main.slice(-3)) s += 2;
+      else if (a.main.slice(-2) === c.main.slice(-2)) s += 0.8;
+      if (a.main.slice(0, 3) === c.main.slice(0, 3)) s += 2;
+      else if (a.main.slice(0, 2) === c.main.slice(0, 2)) s += 0.6;
+    }
+    s += (level === "advanced" ? 6 : 4) * vocabSimilarity(a.main, c.main);
+    s -= 0.12 * Math.abs(a.norm.length - c.norm.length);
+    // Harder levels: also offer "false friends" that look like the word being asked.
+    s += (level === "advanced" ? 4 : level === "intermediate" ? 2 : 1.2) * vocabSimilarity(prompt, cand[answerField]);
+    return s;
+  }
+
   function buildVocabPathQuestion(bank, key, lap) {
     const word = bank.byKey[key];
     const t = vocabDifficulty(bank, key);
+    const level = bank.level || "beginner";
     // Early on: see the English, pick the French. Gradually more "say it in English".
     const toEnglish = !vocabFrLookalike[key] && vocabHash(key + "|" + lap) < 0.15 + 0.6 * t;
     const answerField = toEnglish ? "en" : "fr";
-    const optionCount = t < 0.12 ? 3 : 4;
+    const prompt = toEnglish ? word.fr : word.en;
+    const optionCount = 4;
 
     // Never offer a wrong option that is also a right answer: same French meaning
     // (e.g. "Entrée" = Entrance and Starter), overlapping wording ("Bonjour" / "Bonjour (matin)"),
     // or known English synonyms ("Consequently" / "As a result").
-    let pool = bank.words.filter(function (w) {
-      return w.key !== key && !vocabSameMeaning(word, w);
-    });
-    if (t >= 0.33) {
-      const sameDeck = pool.filter(function (w) {
-        return w.deck === word.deck;
+    const pool = bank.words
+      .filter(function (w) {
+        return w.key !== key && !vocabSameMeaning(word, w);
+      })
+      .map(function (w) {
+        return { w: w, s: vocabLookalikeScore(word, w, answerField, prompt, level) + Math.random() * 0.5 };
+      })
+      .sort(function (a, b) {
+        return b.s - a.s;
       });
-      if (sameDeck.length >= 6) pool = sameDeck;
+
+    // Every wrong option must be a real trap: either from the same topic, or spelt
+    // like the answer (or like the word being asked). Fall back to the rest only if
+    // a topic is too small to fill the options.
+    const ans = vocabShape(word[answerField]);
+    function isTrap(w) {
+      if (w.deck === word.deck) return true;
+      const c = vocabShape(w[answerField]);
+      if (ans.main.length >= 4 && c.main.length >= 4) {
+        if (ans.main.slice(0, 3) === c.main.slice(0, 3)) return true;
+        if (ans.main.slice(-3) === c.main.slice(-3)) return true;
+      }
+      return (
+        vocabSimilarity(ans.main, c.main) >= 0.5 ||
+        vocabSimilarity(prompt, w[answerField]) >= 0.5 ||
+        (ans.tokens.length > 1 && (ans.first === c.first || ans.last === c.last))
+      );
     }
-    if (t >= 0.66) {
-      pool = pool
-        .slice()
-        .sort(function (a, b) {
-          return Math.abs(a.len - word.len) - Math.abs(b.len - word.len);
-        })
-        .slice(0, 10);
-    }
-    pool = shuffleInPlace(pool.slice());
+    const traps = pool.filter(function (p) {
+      return isTrap(p.w);
+    });
+    const rest = pool.filter(function (p) {
+      return !isTrap(p.w);
+    });
+    pool.length = 0;
+    Array.prototype.push.apply(pool, traps.concat(rest));
+
+    // How many of the closest look-alikes the wrong options are drawn from.
+    // Smaller = harder. Tightens across each level as the student moves along the path.
+    const windows = {
+      beginner: [8, 5],
+      intermediate: [5, 4],
+      advanced: [3, 3],
+    };
+    const win = windows[level] || windows.beginner;
+    const size = Math.max(optionCount - 1, Math.round(win[0] + (win[1] - win[0]) * t));
+    const picks = shuffleInPlace(pool.slice(0, size)).concat(pool.slice(size));
 
     const answer = word[answerField];
     const seen = {};
     seen[vocabNormalize(answer)] = true;
     const options = [answer];
-    for (let i = 0; i < pool.length && options.length < optionCount; i += 1) {
-      const text = pool[i][answerField];
+    for (let i = 0; i < picks.length && options.length < optionCount; i += 1) {
+      const text = picks[i].w[answerField];
       const norm = vocabNormalize(text);
       if (!norm || seen[norm]) continue;
       seen[norm] = true;
@@ -4778,7 +4880,7 @@
       key: key,
       word: word,
       toEnglish: toEnglish,
-      prompt: toEnglish ? word.fr : word.en,
+      prompt: prompt,
       answer: answer,
       options: shuffleInPlace(options),
       difficulty: t,
@@ -4796,6 +4898,7 @@
    * Click or press a key to skip. Skipped entirely for reduced motion.
    */
   function playVocabIntro(panel) {
+    if (window.__andQuietIntro) return; // switching level inside a game: no replay
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const old = document.querySelector(".vine-intro");
     if (old) old.remove();
@@ -4904,6 +5007,7 @@
    * Click or press a key to skip. Skipped for reduced motion.
    */
   function playWordsIntro(panel) {
+    if (window.__andQuietIntro) return; // switching level inside a game: no replay
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const old = document.querySelector(".sea-intro");
     if (old) old.remove();
@@ -5035,6 +5139,7 @@
    * skip. Skipped for reduced motion.
    */
   function playFlashIntro(panel) {
+    if (window.__andQuietIntro) return; // switching level inside a game: no replay
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const old = document.querySelector(".fire-intro");
     if (old) old.remove();
@@ -5184,6 +5289,7 @@
    * floats away. Click or press a key to skip. Skipped for reduced motion.
    */
   function playDictIntro(panel) {
+    if (window.__andQuietIntro) return; // switching level inside a game: no replay
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const old = document.querySelector(".music-intro");
     if (old) old.remove();
@@ -5304,6 +5410,7 @@
    * Click or press a key to skip. Skipped for reduced motion.
    */
   function playSchoolIntro(panel) {
+    if (window.__andQuietIntro) return; // switching level inside a game: no replay
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const old = document.querySelector(".school-intro");
     if (old) old.remove();
@@ -5414,6 +5521,7 @@
    * Click or press a key to skip. Skipped for reduced motion.
    */
   function playSpaceIntro(panel) {
+    if (window.__andQuietIntro) return; // switching level inside a game: no replay
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const old = document.querySelector(".space-intro");
     if (old) old.remove();
@@ -5553,6 +5661,7 @@
    * Click or press a key to skip. Skipped for reduced motion.
    */
   function playDesertIntro(panel) {
+    if (window.__andQuietIntro) return; // switching level inside a game: no replay
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const old = document.querySelector(".desert-intro");
     if (old) old.remove();
@@ -5681,6 +5790,7 @@
    * Click or press a key to skip. Skipped for reduced motion.
    */
   function playAnimalIntro(panel) {
+    if (window.__andQuietIntro) return; // switching level inside a game: no replay
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const old = document.querySelector(".zoo-intro");
     if (old) old.remove();
@@ -5823,6 +5933,7 @@
    * Click or press a key to skip. Skipped for reduced motion.
    */
   function playWindIntro(panel) {
+    if (window.__andQuietIntro) return; // switching level inside a game: no replay
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const old = document.querySelector(".wind-intro");
     if (old) old.remove();
@@ -5974,7 +6085,7 @@
       '    <h3 class="vp-title"></h3>' +
       '    <p class="vp-meta"></p>' +
       "  </div>" +
-      '  <div class="vp-level" aria-hidden="true"></div>' +
+      '  <div class="vp-level"></div>' +
       "</div>" +
       '<div class="vp-bar"><div class="vp-bar__fill"></div></div>' +
       '<div class="vp-river" aria-hidden="true"><div class="vp-stones"></div></div>' +
@@ -6156,7 +6267,79 @@
       daysBox.textContent = I18n.t(days === 1 ? "vocab_days_one" : "vocab_days", { n: String(days) });
     }
 
+    /* Base transform of a stone (each slab is set at its own tilt), so animations add to it. */
+    function stoneBase(node) {
+      const t = getComputedStyle(node).transform;
+      return t && t !== "none" ? t : "";
+    }
+
+    let oldLeftsCache = {};
+    let oldMeRectCache = null;
+
+    function vpReducedMotion() {
+      return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    }
+
+    /** Rings spreading out across the water from a stone. */
+    function vpRipple(stone, delay) {
+      for (let r = 0; r < 2; r += 1) {
+        const ring = document.createElement("span");
+        ring.className = "vp-ripple";
+        stone.appendChild(ring);
+        const a = ring.animate(
+          [
+            { transform: "translate(-50%, -50%) scale(0.6)", opacity: 0.75 },
+            { transform: "translate(-50%, -50%) scale(2.1)", opacity: 0 },
+          ],
+          { duration: 750, delay: (delay || 0) + r * 160, easing: "cubic-bezier(0.2, 0.6, 0.3, 1)" }
+        );
+        a.onfinish = function () {
+          ring.remove();
+        };
+      }
+    }
+
+    /** Wrong answer: the marker loses its footing for a moment. */
+    function vpWobble() {
+      if (vpReducedMotion()) return;
+      const me = el.stones.querySelector(".vp-me");
+      const stone = me && me.parentElement;
+      if (!me || !me.animate) return;
+      me.animate(
+        [
+          { transform: "translate(0, 0) rotate(0)" },
+          { transform: "translate(-5px, 1px) rotate(-14deg)" },
+          { transform: "translate(5px, 2px) rotate(12deg)" },
+          { transform: "translate(-3px, 1px) rotate(-6deg)" },
+          { transform: "translate(0, 0) rotate(0)" },
+        ],
+        { duration: 520, easing: "ease-in-out" }
+      );
+      if (stone) {
+        const base = stoneBase(stone);
+        stone.animate(
+          [
+            { transform: base + " translateY(0)" },
+            { transform: base + " translateY(3px) rotate(-2deg)" },
+            { transform: base + " translateY(0)" },
+          ],
+          { duration: 420, easing: "ease-out" }
+        );
+        vpRipple(stone, 60);
+      }
+    }
+
     function renderStones(st, hop) {
+      // Where everything was before this redraw, so the jump can start from there.
+      const animate = hop && !vpReducedMotion() && !!el.stones.animate;
+      const oldMe = animate ? el.stones.querySelector(".vp-me") : null;
+      const oldMeRect = oldMe ? oldMe.getBoundingClientRect() : null;
+      const oldLefts = {};
+      if (animate) {
+        Array.from(el.stones.children).forEach(function (s) {
+          oldLefts[s.getAttribute("data-n")] = s.getBoundingClientRect().left + s.offsetWidth / 2;
+        });
+      }
       el.stones.innerHTML = "";
       const here = st.lapDone ? total : st.correct;
       /* Phones show fewer, bigger stones so the path fits without clipping. */
@@ -6188,10 +6371,89 @@
         stone.appendChild(num);
         if (i === here) {
           const me = document.createElement("span");
-          me.className = "vp-me" + (hop ? " is-landing" : "");
+          me.className = "vp-me" + (hop && !animate ? " is-landing" : "");
           stone.appendChild(me);
         }
         el.stones.appendChild(stone);
+      }
+      if (animate && oldMeRect) {
+        oldLeftsCache = oldLefts;
+        oldMeRectCache = oldMeRect;
+        playHop(here);
+      }
+    }
+
+    /* The river glides along by one stone while the marker leaps in an arc onto the
+     * next one; the stone dips under it, ripples spread, and the stone just crossed
+     * turns green with a little bounce. */
+    function playHop(here) {
+      const stones = Array.from(el.stones.children);
+      // 1. Slide the row from where it was.
+      let shift = 0;
+      for (let i = 0; i < stones.length; i += 1) {
+        const n = stones[i].getAttribute("data-n");
+        if (oldLeftsCache[n] != null) {
+          shift = oldLeftsCache[n] - (stones[i].getBoundingClientRect().left + stones[i].offsetWidth / 2);
+          break;
+        }
+      }
+      const glide = { duration: 620, easing: "cubic-bezier(0.45, 0, 0.2, 1)" };
+      if (Math.abs(shift) > 1) {
+        el.stones.animate([{ transform: "translateX(" + shift + "px)" }, { transform: "translateX(0)" }], glide);
+      }
+      // Stones floating in at the edge fade up out of the water.
+      stones.forEach(function (s) {
+        if (oldLeftsCache[s.getAttribute("data-n")] == null) {
+          s.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 200, easing: "ease-out", fill: "backwards" });
+        }
+      });
+      // 2. The leap.
+      const me = el.stones.querySelector(".vp-me");
+      if (me) {
+        const r = me.getBoundingClientRect();
+        const dx = oldMeRectCache.left - r.left - shift;
+        const dy = oldMeRectCache.top - r.top;
+        const lift = 26 + Math.min(14, Math.abs(dx) * 0.08);
+        me.animate(
+          [
+            { transform: "translate(" + dx + "px," + dy + "px) scale(1, 1)", offset: 0, easing: "ease-out" },
+            // crouch
+            { transform: "translate(" + dx + "px," + (dy + 3) + "px) scale(1.2, 0.78)", offset: 0.16, easing: "cubic-bezier(0.2, 0.7, 0.4, 1)" },
+            // top of the arc, stretched
+            { transform: "translate(" + dx * 0.5 + "px," + (dy * 0.5 - lift) + "px) scale(0.9, 1.14)", offset: 0.5, easing: "cubic-bezier(0.6, 0, 0.8, 0.4)" },
+            // land with a squash
+            { transform: "translate(0, 3px) scale(1.25, 0.72)", offset: 0.8, easing: "cubic-bezier(0.3, 1.6, 0.6, 1)" },
+            { transform: "translate(0, 0) scale(1, 1)", offset: 1 },
+          ],
+          { duration: 700, easing: "linear" }
+        );
+        // 3. Landing: the stone takes the weight, the water ripples.
+        const land = me.parentElement;
+        const base = stoneBase(land);
+        land.animate(
+          [
+            { transform: base + " translateY(0)", offset: 0 },
+            { transform: base + " translateY(0)", offset: 0.55 },
+            { transform: base + " translateY(5px) scale(1.04, 0.95)", offset: 0.72 },
+            { transform: base + " translateY(-1px)", offset: 0.88 },
+            { transform: base + " translateY(0)", offset: 1 },
+          ],
+          { duration: 900, easing: "ease-out" }
+        );
+        vpRipple(land, 540);
+      }
+      // 4. The stone just left behind turns green with a bounce.
+      const crossed = el.stones.querySelector('.vp-stone[data-n="' + here + '"]');
+      if (crossed) {
+        const b = stoneBase(crossed);
+        crossed.animate(
+          [
+            { transform: b + " scale(1)", filter: "brightness(1.25)" },
+            { transform: b + " scale(1.12)", filter: "brightness(1.15)", offset: 0.4 },
+            { transform: b + " scale(1)", filter: "brightness(1)" },
+          ],
+          { duration: 520, delay: 120, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" }
+        );
       }
     }
 
@@ -6216,21 +6478,43 @@
         : I18n.t("vocab_path_guest");
     }
 
-    function renderLevelDots(t) {
-      const step = vocabDifficultyStep(t);
-      el.level.innerHTML = "";
-      const lab = document.createElement("span");
-      lab.className = "vp-level__lab";
-      lab.textContent = I18n.t("vocab_path_difficulty");
-      el.level.appendChild(lab);
-      for (let i = 1; i <= 5; i += 1) {
-        const d = document.createElement("span");
-        d.className = "vp-level__dot" + (i <= step ? " is-on" : "");
-        el.level.appendChild(d);
-      }
+    // Top right of the card: change level without leaving the game.
+    el.level.appendChild(
+      buildLevelSwitch(level, function () {
+        return "vocab";
+      })
+    );
+    function renderLevelDots() {}
+
+    let restartTimer = null;
+    function startNextLap() {
+      clearTimeout(restartTimer);
+      restartTimer = null;
+      const st = getVocabPathState(level);
+      if (!st.lapDone) return;
+      st.lap = (st.lap || 1) + 1;
+      st.pos = 0;
+      st.back = [];
+      st.correct = 0;
+      st.wrong = 0;
+      st.lapDone = false;
+      st.recent = [];
+      if (getActiveUser()) saveUsers();
+      render();
     }
 
     function showDone(st) {
+      // "Complete", then the path starts again by itself (once the celebration is over).
+      if (!restartTimer) {
+        restartTimer = setTimeout(function () {
+          restartTimer = null;
+          if (panel.classList.contains("hidden") || !panel.offsetParent) {
+            // Not on screen: restart next time the game is shown instead.
+            return;
+          }
+          startNextLap();
+        }, 5000);
+      }
       current = null;
       el.play.classList.add("hidden");
       el.done.classList.remove("hidden");
@@ -6370,16 +6654,27 @@
         recordProgressSession(st);
         if (user) saveUsers();
         busy = true;
+        let totalStones;
+        if (user) {
+          totalStones = vocabPointsFromStats(ensureStats(user));
+        } else {
+          vocabGuestStonesTotal += 1;
+          totalStones = vocabGuestStonesTotal;
+        }
+        const runNow = st.run;
         setTimeout(function () {
           render({ hop: true });
           if (finishedLap) {
             celebrateVocabLap(card);
             if (onLevelProgressChange) onLevelProgressChange();
+          } else {
+            celebrateVocabMilestone(runNow, totalStones);
           }
         }, 650);
       } else {
         btn.classList.add("is-wrong");
         playElementAnimation(btn, "shake 0.35s ease");
+        vpWobble();
         const hadRun = (st.run || 0) > 0;
         st.run = 0;
         stBox.classList.remove("is-record");
@@ -6420,18 +6715,7 @@
       render();
     });
 
-    el.nextLap.addEventListener("click", function () {
-      const st = getVocabPathState(level);
-      st.lap = (st.lap || 1) + 1;
-      st.pos = 0;
-      st.back = [];
-      st.correct = 0;
-      st.wrong = 0;
-      st.lapDone = false;
-      st.recent = [];
-      if (getActiveUser()) saveUsers();
-      render();
-    });
+    el.nextLap.addEventListener("click", startNextLap);
 
     // Number keys pick an answer, Enter continues — only while this panel is on screen.
     document.addEventListener("keydown", function (e) {
@@ -6482,6 +6766,88 @@
         render();
       },
     };
+  }
+
+  /* ---------- Level switch inside every game ----------
+   * Beginner / Intermediate / Advanced, shown at the top right of each game, so a
+   * student can change level without leaving the game. Keeps the course (EN or FR). */
+  function switchLevelKeepTool(newLevel, tool) {
+    if (!document.getElementById("content-" + newLevel)) return;
+    window.__andQuietIntro = true;
+    try {
+      openContentLevel(newLevel);
+      const card = document.querySelector(
+        "#content-" + newLevel + ' .level-landing__card[data-tool="' + tool + '"]'
+      );
+      if (card) card.click();
+    } finally {
+      window.__andQuietIntro = false;
+    }
+  }
+
+  /** getTool() says which game is open when a level is picked. */
+  function buildLevelSwitch(level, getTool) {
+    const wrap = document.createElement("div");
+    wrap.className = "lvl-switch";
+    wrap.setAttribute("role", "group");
+    wrap.setAttribute("data-i18n-aria", "level_switch_aria");
+    wrap.setAttribute("aria-label", I18n.t("level_switch_aria"));
+    const lab = document.createElement("span");
+    lab.className = "lvl-switch__lab";
+    lab.setAttribute("data-i18n", "vocab_path_difficulty");
+    lab.textContent = I18n.t("vocab_path_difficulty");
+    wrap.appendChild(lab);
+    const prefix = courseOfLevel(level) === "fr" ? "fr-" : "";
+    const here = baseLevelOf(level);
+    EN_LEVELS.forEach(function (base, i) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "lvl-switch__btn" + (base === here ? " is-on" : "");
+      b.setAttribute("aria-pressed", base === here ? "true" : "false");
+      const meter = document.createElement("span");
+      meter.className = "lvl-switch__meter";
+      meter.setAttribute("aria-hidden", "true");
+      for (let k = 0; k < 3; k += 1) {
+        const bar = document.createElement("i");
+        if (k <= i) bar.className = "is-on";
+        meter.appendChild(bar);
+      }
+      const txt = document.createElement("span");
+      txt.setAttribute("data-i18n", "level_" + base);
+      txt.textContent = I18n.t("level_" + base);
+      b.appendChild(meter);
+      b.appendChild(txt);
+      b.addEventListener("click", function () {
+        if (base === here) return;
+        switchLevelKeepTool(prefix + base, getTool());
+      });
+      wrap.appendChild(b);
+    });
+    return wrap;
+  }
+
+  /* Woodland animals for the stepping stones: streaks of 10, 20, 30… in a row, and
+   * milestones of stones crossed in total. Each one a different animal and entrance. */
+  const VOCAB_TOTAL_MILESTONES = { 10: "owl", 50: "badger", 100: "fox", 500: "bear", 1000: "stag" };
+  const VOCAB_STREAK_ANIMALS = ["hedgehog", "rabbit", "squirrel"];
+  let vocabGuestStonesTotal = 0;
+
+  /** Called after each right answer. Returns true if an animal turned up. */
+  function celebrateVocabMilestone(run, totalStones) {
+    if (!window.AndForestCele) return false;
+    let animal = null;
+    let title = "";
+    const big = totalStones > 1000 && totalStones % 1000 === 0;
+    if (VOCAB_TOTAL_MILESTONES[totalStones] || big) {
+      animal = big ? "stag" : VOCAB_TOTAL_MILESTONES[totalStones];
+      title = I18n.t("cele_total", { n: String(totalStones) });
+    } else if (run > 0 && run % 10 === 0) {
+      animal = VOCAB_STREAK_ANIMALS[(run / 10 - 1) % VOCAB_STREAK_ANIMALS.length];
+      title = I18n.t("cele_streak", { n: String(run) });
+    }
+    if (!animal) return false;
+    window.AndForestCele.play({ animal: animal, title: title, sub: I18n.t("cele_" + animal) });
+    return true;
   }
 
   function celebrateVocabLap(container) {
@@ -10907,6 +11273,7 @@
           playWordsIntro(root.querySelector('[data-tool-panel="words"]'));
         }
         currentTab = name;
+        if (levelRow) levelRow.classList.toggle("hidden", name === "vocab" || name === "leaderboard");
         workspaceTabs.forEach(function (b) {
           const on = b.getAttribute("data-tool") === name;
           b.classList.toggle("is-active", on);
@@ -10963,6 +11330,20 @@
         backToMenuBtn.style.color = levelColor.accent;
       }
       applyBackToMenuColor();
+
+      // Level switch at the top right of every game (the vocab game has its own in its card).
+      let levelRow = null;
+      if (hubBody) {
+        levelRow = document.createElement("div");
+        levelRow.className = "lh-level-row hidden";
+        levelRow.appendChild(
+          buildLevelSwitch(level, function () {
+            return currentTab || "flashcards";
+          })
+        );
+        const firstPanel = hubBody.querySelector(".tool-panel");
+        hubBody.insertBefore(levelRow, firstPanel || null);
+      }
 
       landingCards.forEach(function (btn) {
         btn.addEventListener("mouseenter", function () {

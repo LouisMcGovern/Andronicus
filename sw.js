@@ -12,6 +12,7 @@ var CORE = [
   "/i18n.js",
   "/icons.js",
   "/avatars.js",
+  "/forest-cele.js",
   "/app.js",
   "/favicon.svg",
   "/manifest.webmanifest",
