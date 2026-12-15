@@ -485,6 +485,9 @@
   };
 
   function exerciseTopicLabel(ex) {
+    if (ex && ex.title && typeof ex.title === "object") {
+      return I18n.getLang() === "en" ? ex.title.en || ex.title.fr : ex.title.fr || ex.title.en;
+    }
     if (I18n.getLang() === "fr" && EXERCISE_TOPIC_FR[ex.topic]) {
       return EXERCISE_TOPIC_FR[ex.topic];
     }
@@ -2026,6 +2029,14 @@
     });
   })();
 
+  /* English course grammar: the new lessons (grammar-en.js). Tenses now live on the timeline. */
+  (function useNewEnglishGrammar() {
+    const G = (typeof window !== "undefined" && window.ANDRONICUS_GRAMMAR_EN) || {};
+    EN_LEVELS.forEach(function (lvl) {
+      if (Array.isArray(G[lvl]) && learningData[lvl]) learningData[lvl].exercises = G[lvl];
+    });
+  })();
+
   (function attachWeeklyHomework() {
     var hw = window.ANDRONICUS_HOMEWORK || {};
     ["beginner", "intermediate", "advanced"].forEach(function (lvl) {
@@ -2576,6 +2587,469 @@
       render: function () {
         renderChrome();
         renderTable();
+      },
+    };
+  }
+
+  /* ------------------------------------------------------------------
+   * Stars (1–3) for grammar lessons and tense exercises. Saved for signed-in students.
+   * ------------------------------------------------------------------ */
+  const guestStars = {};
+  function getStars(kind, key) {
+    const user = getActiveUser();
+    if (!user) return guestStars[kind + "|" + key] || 0;
+    const lh = ensureLearningHub(ensureStats(user));
+    return (lh[kind] && lh[kind][key]) || 0;
+  }
+  function saveStars(kind, key, n) {
+    const user = getActiveUser();
+    if (!user) {
+      guestStars[kind + "|" + key] = Math.max(guestStars[kind + "|" + key] || 0, n);
+      return;
+    }
+    const lh = ensureLearningHub(ensureStats(user));
+    if (!lh[kind] || typeof lh[kind] !== "object") lh[kind] = {};
+    if (n > (lh[kind][key] || 0)) {
+      lh[kind][key] = n;
+      saveUsers();
+    }
+  }
+  function starsText(n) {
+    let s = "";
+    for (let i = 0; i < 3; i += 1) s += i < n ? "★" : "☆";
+    return s;
+  }
+  function uiLang() {
+    return I18n.getLang() === "en" ? "en" : "fr";
+  }
+
+  /* ------------------------------------------------------------------
+   * French verb forms: split "que je sois" into pronoun + verb, and build questions per tense.
+   * ------------------------------------------------------------------ */
+  const FR_PRON = /^((?:que |qu'))?(je |j'|tu |il |elle |on |nous |vous |ils |elles )/;
+  function frSplit(form) {
+    const m = String(form).match(FR_PRON);
+    if (!m) return { pron: "", rest: String(form) };
+    return { pron: m[0], rest: String(form).slice(m[0].length) };
+  }
+  function frForms(verb, key) {
+    const table = verb[4] || {};
+    if (key === "proche") {
+      const aller = (window.ANDRONICUS_FR_VERBS || []).find(function (v) {
+        return v[0] === "aller";
+      });
+      if (!aller) return [];
+      return aller[4].present.map(function (f) {
+        return f + " " + verb[0];
+      });
+    }
+    return table[key] || [];
+  }
+  function frVariants(ans) {
+    const out = [ans];
+    if (ans.indexOf("(e)") >= 0) {
+      out.push(ans.replace(/\(e\)/g, ""), ans.replace(/\(e\)/g, "e"));
+    }
+    return out;
+  }
+  /** Questions for one French tense: more verbs and typed answers as the level goes up. */
+  function frTenseQuestions(key, base) {
+    const all = (window.ANDRONICUS_FR_VERBS || []).filter(function (v) {
+      return frForms(v, key).length;
+    });
+    const poolSize = base === "beginner" ? 8 : base === "intermediate" ? 22 : all.length;
+    const pool = all.slice(0, poolSize);
+    const otherKeys = ["present", "imparfait", "futur", "conditionnel", "subjonctif", "pc"].filter(function (k) {
+      return k !== key;
+    });
+    const qs = [];
+    const used = {};
+    let guard = 0;
+    while (qs.length < 8 && guard < 200) {
+      guard += 1;
+      const v = pool[Math.floor(Math.random() * pool.length)];
+      const forms = frForms(v, key);
+      const pi = Math.floor(Math.random() * forms.length);
+      if (used[v[0] + pi]) continue;
+      used[v[0] + pi] = true;
+      const isImp = key === "imperatif";
+      const parts = isImp ? { pron: "", rest: forms[pi] } : frSplit(forms[pi]);
+      const who = isImp ? ["(tu)", "(nous)", "(vous)"][pi] + " " : "";
+      const text = who + parts.pron + "___" + (isImp ? " !" : ".");
+      const hint = v[0] + " — " + v[1];
+      if (base === "advanced") {
+        qs.push(["type", text, hint, frVariants(parts.rest), "Forme : " + forms[pi], "Form: " + forms[pi]]);
+        continue;
+      }
+      const seen = {};
+      seen[parts.rest.toLowerCase()] = true;
+      const cands = [];
+      forms.forEach(function (f, i) {
+        if (i !== pi) cands.push(isImp ? f : frSplit(f).rest);
+      });
+      otherKeys.forEach(function (k) {
+        const o = (v[4] || {})[k];
+        if (o && o[pi]) cands.push(frSplit(o[pi]).rest);
+      });
+      const wrong = [];
+      cands
+        .sort(function () {
+          return Math.random() - 0.5;
+        })
+        .forEach(function (c) {
+          const k = String(c).toLowerCase();
+          if (wrong.length < 3 && c && !seen[k]) {
+            seen[k] = true;
+            wrong.push(c);
+          }
+        });
+      if (wrong.length < 3) continue;
+      qs.push(["mc", text, hint, parts.rest, wrong, "Forme : " + forms[pi], "Form: " + forms[pi]]);
+    }
+    return qs;
+  }
+
+  /** Other forms of the same French verb as `answer` (e.g. "sommes" -> "suis", "êtes", "serons"). */
+  let frFormIndex = null;
+  function frVerbAlternatives(answer) {
+    if (!frFormIndex) {
+      frFormIndex = {};
+      (window.ANDRONICUS_FR_VERBS || []).forEach(function (v) {
+        const all = [];
+        Object.keys(v[4] || {}).forEach(function (k) {
+          (v[4][k] || []).forEach(function (f) {
+            all.push(k === "imperatif" ? f : frSplit(f).rest);
+          });
+        });
+        all.forEach(function (rest) {
+          const key = String(rest).toLowerCase();
+          if (!frFormIndex[key]) frFormIndex[key] = all;
+        });
+      });
+    }
+    const forms = frFormIndex[String(answer || "").toLowerCase()];
+    if (!forms) return [];
+    return forms
+      .filter(function (f) {
+        return String(f).toLowerCase() !== String(answer).toLowerCase();
+      })
+      .sort(function () {
+        return Math.random() - 0.5;
+      });
+  }
+
+  function englishIrregularRows() {
+    const freq = window.ANDRONICUS_VERB_FREQUENCY || [];
+    const rank = {};
+    freq.forEach(function (v, i) {
+      rank[v] = i;
+    });
+    return irregularVerbList()
+      .slice()
+      .sort(function (a, b) {
+        const ra = a.base in rank ? rank[a.base] : 1e4;
+        const rb = b.base in rank ? rank[b.base] : 1e4;
+        if (ra !== rb) return ra - rb;
+        return a.base.localeCompare(b.base);
+      })
+      .map(function (v) {
+        return [v.base, v.past, v.pp, v.fr];
+      });
+  }
+
+  /* ------------------------------------------------------------------
+   * Tenses & verbs: a timeline of every tense (tap one for the rule, its irregular verbs and
+   * exercises), plus the full verb list as a second tab.
+   * ------------------------------------------------------------------ */
+  function mountTenses(level, panel, openFlashcardDeck) {
+    const G = window.AndGrammar;
+    if (!G) return mountIrregularVerbs(level, panel, openFlashcardDeck);
+    const course = courseOfLevel(level);
+    const base = baseLevelOf(level);
+    const tenses = (course === "fr" ? window.ANDRONICUS_TENSES_FR : window.ANDRONICUS_TENSES_EN) || [];
+
+    panel.innerHTML = "";
+    const shell = document.createElement("div");
+    shell.className = "tn";
+    const tabs = document.createElement("div");
+    tabs.className = "tn-tabs";
+    tabs.setAttribute("role", "tablist");
+    const tabLine = document.createElement("button");
+    const tabList = document.createElement("button");
+    [tabLine, tabList].forEach(function (b) {
+      b.type = "button";
+      b.className = "tn-tab";
+      b.setAttribute("role", "tab");
+      tabs.appendChild(b);
+    });
+    const lineBox = document.createElement("div");
+    lineBox.className = "tn-line";
+    const listBox = document.createElement("div");
+    listBox.className = "tn-list hidden";
+    shell.appendChild(tabs);
+    shell.appendChild(lineBox);
+    shell.appendChild(listBox);
+    panel.appendChild(shell);
+
+    const legacy =
+      course === "fr"
+        ? mountFrenchVerbs(level, listBox, openFlashcardDeck)
+        : mountIrregularVerbs(level, listBox, openFlashcardDeck);
+
+    let view = "line";
+    let openTense = null;
+
+    function opts(extra) {
+      const o = { lang: uiLang() };
+      Object.keys(extra || {}).forEach(function (k) {
+        o[k] = extra[k];
+      });
+      return o;
+    }
+
+    function setView(v) {
+      view = v;
+      tabLine.classList.toggle("is-on", v === "line");
+      tabList.classList.toggle("is-on", v === "list");
+      tabLine.setAttribute("aria-selected", v === "line" ? "true" : "false");
+      tabList.setAttribute("aria-selected", v === "list" ? "true" : "false");
+      lineBox.classList.toggle("hidden", v !== "line");
+      listBox.classList.toggle("hidden", v !== "list");
+    }
+    tabLine.addEventListener("click", function () {
+      setView("line");
+      openTense = null;
+      renderLine();
+    });
+    tabList.addEventListener("click", function () {
+      setView("list");
+    });
+
+    function setsFor(t) {
+      if (course === "fr") {
+        const out = {};
+        EN_LEVELS.forEach(function (b) {
+          out[b] = frTenseQuestions(t.key, b);
+        });
+        return out;
+      }
+      return t.sets || {};
+    }
+
+    function irregularBlock(t) {
+      const sec = G.section(
+        course === "fr" ? (uiLang() === "en" ? "Verbs in this tense" : "Les verbes à ce temps") : G.t(opts(), "irregulars"),
+        "gm-block--irreg"
+      );
+      if (course === "fr") {
+        const verbs = (window.ANDRONICUS_FR_VERBS || []).filter(function (v) {
+          return frForms(v, t.key).length;
+        });
+        const note = document.createElement("p");
+        note.className = "gm-muted";
+        note.textContent =
+          uiLang() === "en"
+            ? "Most common verbs first. Tap a verb to see all its forms in this tense."
+            : "Les verbes les plus courants d'abord. Touche un verbe pour voir toutes ses formes à ce temps.";
+        sec.appendChild(note);
+        const chips = document.createElement("div");
+        chips.className = "gm-verbchips";
+        const forms = document.createElement("ol");
+        forms.className = "gm-conj";
+        let shown = 24;
+        function showVerb(v, btn) {
+          Array.prototype.forEach.call(chips.querySelectorAll(".gm-verbchip"), function (c) {
+            c.classList.toggle("is-on", c === btn);
+          });
+          forms.innerHTML = "";
+          frForms(v, t.key).forEach(function (f) {
+            const li = document.createElement("li");
+            li.textContent = f;
+            forms.appendChild(li);
+          });
+        }
+        function drawChips() {
+          chips.innerHTML = "";
+          verbs.slice(0, shown).forEach(function (v, i) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "gm-verbchip";
+            b.textContent = v[0];
+            b.title = v[1];
+            b.addEventListener("click", function () {
+              showVerb(v, b);
+            });
+            chips.appendChild(b);
+            if (i === 0 && !forms.children.length) showVerb(v, b);
+          });
+          if (verbs.length > shown) {
+            const more = document.createElement("button");
+            more.type = "button";
+            more.className = "gm-verbchip gm-verbchip--more";
+            more.textContent = "+ " + (verbs.length - shown);
+            more.addEventListener("click", function () {
+              shown = verbs.length;
+              drawChips();
+            });
+            chips.appendChild(more);
+          }
+        }
+        drawChips();
+        sec.appendChild(chips);
+        sec.appendChild(forms);
+        return sec;
+      }
+      const note = document.createElement("p");
+      note.className = "gm-irreg-note";
+      note.textContent = G.pick(t.note, opts());
+      sec.appendChild(note);
+      if (t.irreg === "v2" || t.irreg === "v3") {
+        sec.appendChild(G.verbTable(englishIrregularRows(), opts({ col: t.irreg === "v2" ? 1 : 2, first: 20 })));
+      }
+      return sec;
+    }
+
+    function renderTense(t) {
+      lineBox.innerHTML = "";
+      const back = document.createElement("button");
+      back.type = "button";
+      back.className = "btn-text lh-lesson-view__back";
+      back.textContent = G.t(opts(), "back");
+      back.addEventListener("click", function () {
+        openTense = null;
+        renderLine();
+        window.scrollTo({ top: 0, behavior: "instant" });
+      });
+      lineBox.appendChild(back);
+      const head = document.createElement("div");
+      head.className = "tn-head";
+      const h = document.createElement("h3");
+      h.className = "tn-title";
+      h.textContent = G.pick(t.name, opts());
+      head.appendChild(h);
+      if (t.short) {
+        const sh = document.createElement("p");
+        sh.className = "tn-short";
+        sh.textContent = t.short;
+        head.appendChild(sh);
+      }
+      head.appendChild(G.miniLine(t.pos));
+      lineBox.appendChild(head);
+      lineBox.appendChild(
+        G.lessonView(
+          { rule: t.use, form: t.form, trap: t.trap, ex: t.ex, q: [] },
+          opts({
+            withPractice: false,
+            extra: irregularBlock(t),
+            trapTitle:
+              course === "fr"
+                ? uiLang() === "en"
+                  ? "The trap for English speakers"
+                  : "Le piège pour les anglophones"
+                : null,
+          })
+        )
+      );
+
+      // Exercises: one set per level; the student's level first.
+      const sets = setsFor(t);
+      const levels = EN_LEVELS.filter(function (b) {
+        return sets[b] && sets[b].length;
+      });
+      const exSec = G.section(G.t(opts(), "exercises"), "gm-block--practice");
+      const pills = document.createElement("div");
+      pills.className = "tn-levels";
+      const host = document.createElement("div");
+      let current =
+        levels.indexOf(base) >= 0
+          ? base
+          : levels.slice().sort(function (a, b) {
+              return Math.abs(G.LEVEL_RANK[a] - G.LEVEL_RANK[base]) - Math.abs(G.LEVEL_RANK[b] - G.LEVEL_RANK[base]);
+            })[0];
+      function play(b) {
+        current = b;
+        Array.prototype.forEach.call(pills.children, function (p) {
+          p.classList.toggle("is-on", p.getAttribute("data-b") === b);
+        });
+        host.innerHTML = "";
+        if (!b) {
+          host.appendChild(G.practice([], opts()));
+          return;
+        }
+        const key = t.id + "|" + b;
+        host.appendChild(
+          G.practice(
+            sets[b],
+            opts({
+              onFinish: function (n) {
+                saveStars("tenseStars", key, n);
+                bumpLearningStreak(level);
+                Array.prototype.forEach.call(pills.children, function (p) {
+                  if (p.getAttribute("data-b") === b) {
+                    const sEl = p.querySelector(".tn-levels__stars");
+                    sEl.textContent = starsText(getStars("tenseStars", key));
+                    sEl.classList.add("has-stars");
+                  }
+                });
+              },
+            })
+          )
+        );
+      }
+      levels.forEach(function (b) {
+        const p = document.createElement("button");
+        p.type = "button";
+        p.className = "tn-levels__pill";
+        p.setAttribute("data-b", b);
+        p.appendChild(document.createTextNode(I18n.t("level_" + b) + " "));
+        const st = document.createElement("span");
+        const got = getStars("tenseStars", t.id + "|" + b);
+        st.className = "tn-levels__stars" + (got ? " has-stars" : "");
+        st.textContent = starsText(got);
+        p.appendChild(st);
+        p.addEventListener("click", function () {
+          play(b);
+        });
+        pills.appendChild(p);
+      });
+      if (levels.length > 1) exSec.appendChild(pills);
+      exSec.appendChild(host);
+      lineBox.appendChild(exSec);
+      play(current);
+    }
+
+    function renderLine() {
+      tabLine.textContent = I18n.t("tn_tab_timeline");
+      tabList.textContent = I18n.t("tn_tab_list");
+      if (openTense) {
+        renderTense(openTense);
+        return;
+      }
+      lineBox.innerHTML = "";
+      lineBox.appendChild(
+        G.timeline(
+          tenses,
+          opts({
+            level: base,
+            levelName: function (b) {
+              return I18n.t("level_" + b);
+            },
+            onOpen: function (t) {
+              openTense = t;
+              renderTense(t);
+              window.scrollTo({ top: 0, behavior: "instant" });
+            },
+          })
+        )
+      );
+    }
+
+    setView("line");
+    renderLine();
+    return {
+      render: function () {
+        if (legacy && legacy.render) legacy.render();
+        renderLine();
       },
     };
   }
@@ -11896,7 +12370,7 @@
       learningToolsLangRefreshers.push(vocabPath.render);
 
       if (verbsPanel) {
-        const verbsView = mountIrregularVerbs(level, verbsPanel, function (deckName) {
+        const verbsView = mountTenses(level, verbsPanel, function (deckName) {
           enterSection("flashcards");
           const sel = root.querySelector('[data-tool-panel="flashcards"] select.flashcard-topic');
           if (sel && sel.value !== deckName) {
@@ -11995,12 +12469,9 @@
         };
       }
 
+      // The hint in brackets stays visible: without it some gaps have several right answers.
       function gapQuestionText(item) {
-        let text = item.before + " _____ " + item.after;
-        while (/\([^)]*\)\s*$/.test(text)) {
-          text = text.replace(/\s*\([^)]*\)\s*$/, "").trim();
-        }
-        return text;
+        return (item.before + " _____ " + item.after).replace(/\s+/g, " ").trim();
       }
 
       function parseLearnIntro(introFr) {
@@ -12110,24 +12581,33 @@
         q.className = "lh-gap-q";
         q.textContent = gapQuestionText(item);
         wrap.appendChild(q);
+        // Wrong options: other forms of the same verb when the answer is a conjugated verb,
+        // otherwise other answers from this lesson, then from the rest of the level. No fillers.
         const opts = [item.answer];
         const seenAns = Object.create(null);
-        seenAns[item.answer] = true;
-        for (let gi = 0; gi < pool.length * 2 && opts.length < 4; gi += 1) {
-          const o = pool[(step + 1 + gi) % pool.length].answer;
-          if (!seenAns[o]) {
-            seenAns[o] = true;
-            opts.push(o);
-          }
+        seenAns[String(item.answer).toLowerCase()] = true;
+        function addOpt(o) {
+          const k = String(o || "").toLowerCase();
+          if (!o || seenAns[k] || opts.length >= 4) return;
+          seenAns[k] = true;
+          opts.push(o);
         }
-        const pad = ["…", "-", "?"];
-        let pi = 0;
-        while (opts.length < 4 && pi < pad.length) {
-          if (!seenAns[pad[pi]]) {
-            seenAns[pad[pi]] = true;
-            opts.push(pad[pi]);
-          }
-          pi += 1;
+        frVerbAlternatives(item.answer).forEach(addOpt);
+        const lessonAnswers = pool
+          .map(function (g) {
+            return g.answer;
+          })
+          .sort(function () {
+            return Math.random() - 0.5;
+          });
+        lessonAnswers.forEach(addOpt);
+        if (opts.length < 4) {
+          (data.exercises || []).forEach(function (other) {
+            (other.examples || []).forEach(function (line) {
+              const g = parseGapLine(line);
+              if (g && g.answer.split(" ").length === String(item.answer).split(" ").length) addOpt(g.answer);
+            });
+          });
         }
         opts.sort(function () {
           return Math.random() - 0.5;
@@ -12272,10 +12752,43 @@
         h.className = "lh-topic-card__title";
         h.textContent = exerciseTopicLabel(ex);
         card.appendChild(h);
+        if (ex.q) {
+          if (ex.sub) {
+            const sub = document.createElement("span");
+            sub.className = "lh-topic-card__sub";
+            sub.textContent = ex.sub;
+            card.appendChild(sub);
+          }
+          const st = getStars("grammarStars", level + "|" + ex.topic);
+          const stars = document.createElement("span");
+          stars.className = "lh-topic-card__stars" + (st ? " has-stars" : "");
+          stars.textContent = starsText(st);
+          stars.setAttribute("aria-label", st + "/3");
+          card.appendChild(stars);
+        }
         card.addEventListener("click", function () {
           openExLesson(i);
         });
         return card;
+      }
+
+      if (courseOfLevel(level) === "en" && root.querySelector('[data-tool-panel="verbs"]')) {
+        const tensesBanner = document.createElement("div");
+        tensesBanner.className = "lh-tenses-banner";
+        const tbText = document.createElement("p");
+        tbText.setAttribute("data-i18n", "grammar_tenses_banner");
+        tbText.textContent = I18n.t("grammar_tenses_banner");
+        const tbBtn = document.createElement("button");
+        tbBtn.type = "button";
+        tbBtn.className = "flashcard-btn lh-primary-btn";
+        tbBtn.setAttribute("data-i18n", "grammar_tenses_btn");
+        tbBtn.textContent = I18n.t("grammar_tenses_btn");
+        tbBtn.addEventListener("click", function () {
+          enterSection("verbs");
+        });
+        tensesBanner.appendChild(tbText);
+        tensesBanner.appendChild(tbBtn);
+        exGridWrap.insertBefore(tensesBanner, exGridWrap.firstChild);
       }
 
       function renderExTopicList() {
@@ -12314,9 +12827,54 @@
         }
       }
 
+      /* New-style lesson (grammar-en.js): rule, formula, French trap, examples, interactive practice. */
+      function renderNewLesson(ex) {
+        exLessonPanel.innerHTML = "";
+        const G = window.AndGrammar;
+        const backBtn = document.createElement("button");
+        backBtn.type = "button";
+        backBtn.className = "btn-text lh-lesson-view__back";
+        backBtn.setAttribute("data-learning-chrome", "learning_ex_back");
+        backBtn.textContent = I18n.t("learning_ex_back");
+        backBtn.addEventListener("click", function () {
+          renderExTopicList();
+          closeExLesson();
+        });
+        const title = document.createElement("h3");
+        title.className = "lh-lesson-view__title";
+        title.textContent = exerciseTopicLabel(ex);
+        exLessonPanel.appendChild(backBtn);
+        exLessonPanel.appendChild(title);
+        if (ex.sub) {
+          const sub = document.createElement("p");
+          sub.className = "gm-lesson__sub";
+          sub.textContent = ex.sub;
+          exLessonPanel.appendChild(sub);
+        }
+        exLessonPanel.appendChild(
+          G.lessonView(ex, {
+            lang: uiLang(),
+            onFinish: function (n) {
+              saveStars("grammarStars", level + "|" + ex.topic, n);
+              if (getActiveUser() && !isExerciseTopicDone(ex.topic)) {
+                recordExerciseCompletion(level, ex.topic);
+                refreshLandingCardProgress(root, level, data);
+                renderProgressPanel();
+              } else {
+                bumpLearningStreak(level);
+              }
+            },
+          })
+        );
+      }
+
       function renderExLesson(idx) {
         const ex = data.exercises[idx];
         if (!ex) return;
+        if (ex.q && window.AndGrammar) {
+          renderNewLesson(ex);
+          return;
+        }
         exLessonPanel.innerHTML = "";
 
         const backBtn = document.createElement("button");
