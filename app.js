@@ -2909,8 +2909,41 @@
       return sec;
     }
 
+    /** Word-order questions made from a tense's examples ("I **played** tennis." -> build). */
+    function buildFromExamples(t, n) {
+      return (t.ex || [])
+        .map(function (e) {
+          return String(e).replace(/\*\*/g, "").trim();
+        })
+        .filter(function (e) {
+          const w = e.split(/\s+/).length;
+          return e.indexOf("(") < 0 && w >= 3 && w <= 9;
+        })
+        .sort(function () {
+          return Math.random() - 0.5;
+        })
+        .slice(0, n)
+        .map(function (e) {
+          return ["build", e];
+        });
+    }
+
+    function details(title, content, cls) {
+      const d = document.createElement("details");
+      d.className = "tn-fold" + (cls ? " " + cls : "");
+      const sm = document.createElement("summary");
+      sm.textContent = title;
+      d.appendChild(sm);
+      const inner = document.createElement("div");
+      inner.className = "tn-fold__body";
+      inner.appendChild(content);
+      d.appendChild(inner);
+      return d;
+    }
+
     function renderTense(t) {
       lineBox.innerHTML = "";
+      const en = uiLang() === "en";
       const back = document.createElement("button");
       back.type = "button";
       back.className = "btn-text lh-lesson-view__back";
@@ -2921,45 +2954,49 @@
         window.scrollTo({ top: 0, behavior: "instant" });
       });
       lineBox.appendChild(back);
-      const head = document.createElement("div");
-      head.className = "tn-head";
+
+      // Header + the rule in one card: short and light.
+      const quick = document.createElement("div");
+      quick.className = "tn-quick";
       const h = document.createElement("h3");
       h.className = "tn-title";
       h.textContent = G.pick(t.name, opts());
-      head.appendChild(h);
-      if (t.short) {
-        const sh = document.createElement("p");
-        sh.className = "tn-short";
-        sh.textContent = t.short;
-        head.appendChild(sh);
-      }
-      head.appendChild(G.miniLine(t.pos));
-      lineBox.appendChild(head);
-      lineBox.appendChild(
-        G.lessonView(
-          { rule: t.use, form: t.form, trap: t.trap, ex: t.ex, q: [] },
-          opts({
-            withPractice: false,
-            extra: irregularBlock(t),
-            trapTitle:
-              course === "fr"
-                ? uiLang() === "en"
-                  ? "The trap for English speakers"
-                  : "Le piège pour les anglophones"
-                : null,
-          })
-        )
-      );
+      quick.appendChild(h);
+      quick.appendChild(G.miniLine(t.pos));
+      const rule = document.createElement("p");
+      rule.className = "tn-quick__rule";
+      rule.textContent = G.pick(t.use, opts());
+      quick.appendChild(rule);
+      const formRow = document.createElement("div");
+      formRow.className = "tn-quick__form";
+      (t.form || []).forEach(function (line) {
+        const c = document.createElement("span");
+        c.className = "tn-quick__chip";
+        c.appendChild(G.rich(line));
+        formRow.appendChild(c);
+      });
+      quick.appendChild(formRow);
+      lineBox.appendChild(quick);
 
-      // Exercises: one set per level; the student's level first.
+      // The game, straight away.
       const sets = setsFor(t);
       const levels = EN_LEVELS.filter(function (b) {
         return sets[b] && sets[b].length;
       });
-      const exSec = G.section(G.t(opts(), "exercises"), "gm-block--practice");
+      const game = document.createElement("section");
+      game.className = "tn-game";
+      const gh = document.createElement("div");
+      gh.className = "tn-game__head";
+      const gt = document.createElement("h4");
+      gt.className = "tn-game__title";
+      gt.textContent = en ? "Play" : "Joue";
+      gh.appendChild(gt);
       const pills = document.createElement("div");
       pills.className = "tn-levels";
+      gh.appendChild(pills);
+      game.appendChild(gh);
       const host = document.createElement("div");
+      game.appendChild(host);
       let current =
         levels.indexOf(base) >= 0
           ? base
@@ -2977,10 +3014,12 @@
           return;
         }
         const key = t.id + "|" + b;
+        const qs = sets[b].concat(buildFromExamples(t, 3));
         host.appendChild(
           G.practice(
-            sets[b],
+            qs,
             opts({
+              theme: "desert",
               onFinish: function (n) {
                 saveStars("tenseStars", key, n);
                 bumpLearningStreak(level);
@@ -3012,10 +3051,37 @@
         });
         pills.appendChild(p);
       });
-      if (levels.length > 1) exSec.appendChild(pills);
-      exSec.appendChild(host);
-      lineBox.appendChild(exSec);
+      if (levels.length < 2) pills.classList.add("is-single");
+      lineBox.appendChild(game);
       play(current);
+
+      // Everything else folded away until wanted.
+      const more = document.createElement("div");
+      more.className = "tn-more";
+      more.appendChild(
+        details(
+          en ? "Trap & examples" : "Le piège et des exemples",
+          G.lessonView(
+            { trap: t.trap, ex: t.ex, q: [] },
+            opts({
+              withPractice: false,
+              trapTitle:
+                course === "fr"
+                  ? en
+                    ? "The trap for English speakers"
+                    : "Le piège pour les anglophones"
+                  : null,
+            })
+          ),
+          "tn-fold--trap"
+        )
+      );
+      const irr = irregularBlock(t);
+      const irrTitle = irr.querySelector(".gm-block__title");
+      const foldTitle = irrTitle ? irrTitle.textContent : "";
+      if (irrTitle) irrTitle.remove();
+      more.appendChild(details(foldTitle, irr, "tn-fold--verbs"));
+      lineBox.appendChild(more);
     }
 
     function renderLine() {
@@ -3030,6 +3096,7 @@
         G.timeline(
           tenses,
           opts({
+            theme: "desert",
             level: base,
             levelName: function (b) {
               return I18n.t("level_" + b);

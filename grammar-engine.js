@@ -153,6 +153,7 @@
 
     function finish(ok, answerText, why) {
       result = ok;
+      if (opts._onAnswer) opts._onAnswer(ok, box);
       feedback.innerHTML = "";
       feedback.className = "gm-feedback " + (ok ? "is-right" : "is-wrong");
       var head = el("strong", null, ok ? T(opts, "right") : T(opts, "wrong"));
@@ -292,11 +293,12 @@
         Array.prototype.forEach.call(box.querySelectorAll(".gm-chip"), function (c) {
           c.disabled = true;
         });
-        undoBtn.disabled = true;
+        undoBtn.hidden = true;
         finish(ok, q[1], "");
       }
-      order.forEach(function (o) {
+      order.forEach(function (o, oi) {
         var chip = el("button", "gm-chip", o.w);
+        chip.style.setProperty("--i", String(oi));
         chip.type = "button";
         chip.addEventListener("click", function () {
           if (result !== null) return;
@@ -393,11 +395,142 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* ---------- Desert scene for the tenses game ---------- */
+  var CAMEL =
+    '<svg viewBox="0 0 80 62" class="dz-camel__svg" aria-hidden="true">' +
+    '<g class="dz-leg dz-leg--a"><path d="M22 38 L21 58" /><path d="M52 38 L53 58" /></g>' +
+    '<g class="dz-leg dz-leg--b"><path d="M28 38 L29 58" /><path d="M57 37 L58 58" /></g>' +
+    '<g class="dz-camel__body">' +
+    '<path d="M15 30 Q11 36 13 42" stroke="#a8743f" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+    '<ellipse cx="36" cy="33" rx="22" ry="10" fill="#d9a066"/>' +
+    '<path d="M22 30 C24 12 44 10 48 28 Z" fill="#d9a066"/>' +
+    '<path d="M25 25 C28 15 42 14 45 25 L44 29 L26 29 Z" fill="#c0392b"/>' +
+    '<path d="M27 27 L43 27" stroke="#f3c44f" stroke-width="2"/>' +
+    '<path d="M54 32 C60 26 60 18 63 12" stroke="#d9a066" stroke-width="8" fill="none" stroke-linecap="round"/>' +
+    '<ellipse cx="68" cy="12" rx="8" ry="5" fill="#d9a066"/>' +
+    '<path d="M62 8 L63 4 L65 8 Z" fill="#b97f45"/>' +
+    '<circle cx="69" cy="10" r="1.4" fill="#2b1d12"/>' +
+    '<path d="M73 14 Q75 15 76 13" stroke="#2b1d12" stroke-width="1" fill="none"/>' +
+    "</g></svg>";
+  var PALM =
+    '<svg viewBox="0 0 70 70" class="dz-oasis__svg" aria-hidden="true">' +
+    '<ellipse cx="38" cy="62" rx="30" ry="6" fill="#4fb3d9"/><ellipse cx="38" cy="61" rx="22" ry="3.5" fill="#8fd6ee"/>' +
+    '<path d="M30 60 C28 44 30 30 36 18" stroke="#8a5a2b" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+    '<path d="M36 18 C26 12 16 14 10 22 C20 18 28 18 36 20 Z" fill="#3f9a45"/>' +
+    '<path d="M36 18 C44 8 56 8 62 16 C52 13 44 15 37 20 Z" fill="#4fb055"/>' +
+    '<path d="M36 18 C32 6 24 2 16 4 C26 6 31 11 35 19 Z" fill="#4fb055"/>' +
+    '<path d="M36 18 C44 20 52 28 54 36 C47 29 42 25 35 21 Z" fill="#3f9a45"/>' +
+    '<circle cx="35" cy="21" r="2.5" fill="#7a4a1e"/><circle cx="39" cy="21" r="2.5" fill="#7a4a1e"/></svg>';
+  var WEED =
+    '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="none" stroke="#a37b4d" stroke-width="2"/>' +
+    '<path d="M5 12 C12 4 22 8 25 18 M7 21 C12 10 20 12 24 9 M10 25 C10 16 19 20 21 25 M8 8 C15 14 13 22 20 26" stroke="#b98d5c" stroke-width="1.6" fill="none"/></svg>';
+
+  function desertTrack() {
+    var t = el("div", "dz-track");
+    t.setAttribute("aria-hidden", "true");
+    t.innerHTML =
+      '<span class="dz-sun"></span><span class="dz-dune dz-dune--back"></span><span class="dz-dune dz-dune--front"></span>' +
+      '<span class="dz-oasis">' + PALM + "</span>" +
+      '<span class="dz-camel"><span class="dz-camel__inner">' + CAMEL + "</span></span>";
+    var camel = t.querySelector(".dz-camel");
+    var inner = t.querySelector(".dz-camel__inner");
+    var walkTimer = null;
+    return {
+      node: t,
+      move: function (frac) {
+        camel.style.left = "calc((100% - 120px) * " + Math.max(0, Math.min(1, frac)).toFixed(3) + " + 4px)";
+        t.classList.add("is-walking");
+        clearTimeout(walkTimer);
+        walkTimer = setTimeout(function () {
+          t.classList.remove("is-walking");
+        }, 900);
+      },
+      cheer: function () {
+        inner.classList.remove("is-hop");
+        void inner.offsetWidth;
+        inner.classList.add("is-hop");
+        var puff = el("span", "dz-puff");
+        for (var i = 0; i < 7; i += 1) {
+          var g = el("i");
+          g.style.setProperty("--dx", (Math.random() * 60 - 30).toFixed(0) + "px");
+          g.style.setProperty("--dy", (-10 - Math.random() * 26).toFixed(0) + "px");
+          puff.appendChild(g);
+        }
+        camel.appendChild(puff);
+        setTimeout(function () {
+          puff.remove();
+        }, 800);
+      },
+      tumble: function () {
+        var w = el("span", "dz-weed");
+        w.innerHTML = WEED;
+        t.appendChild(w);
+        inner.classList.remove("is-shake");
+        void inner.offsetWidth;
+        inner.classList.add("is-shake");
+        setTimeout(function () {
+          w.remove();
+        }, 1700);
+      },
+      arrive: function () {
+        t.classList.add("is-arrived");
+      },
+      reset: function () {
+        t.classList.remove("is-arrived");
+      },
+    };
+  }
+
+  /** Sand grains bursting out of an element (the answer that was right). */
+  function sandBurst(target) {
+    if (!target || !target.getBoundingClientRect) return;
+    var b = el("span", "dz-burst");
+    for (var i = 0; i < 12; i += 1) {
+      var g = el("i");
+      var a = (i / 12) * Math.PI * 2;
+      g.style.setProperty("--dx", (Math.cos(a) * (30 + Math.random() * 30)).toFixed(0) + "px");
+      g.style.setProperty("--dy", (Math.sin(a) * (20 + Math.random() * 24)).toFixed(0) + "px");
+      b.appendChild(g);
+    }
+    target.style.position = target.style.position || "relative";
+    target.appendChild(b);
+    setTimeout(function () {
+      b.remove();
+    }, 750);
+  }
+
   function practice(questions, opts) {
     opts = opts || {};
-    var wrap = el("div", "gm-practice");
+    var desert = opts.theme === "desert";
+    var wrap = el("div", "gm-practice" + (desert ? " gm-practice--desert" : ""));
+    var track = desert ? desertTrack() : null;
+    if (track) wrap.appendChild(track.node);
+    var body = el("div", "gm-practice__body");
+    wrap.appendChild(body);
     var total = questions.length;
-    var queue, firstTry, seen, step, retries;
+    var queue, firstTry, seen, step, retries, streak;
+    var qOpts = {};
+    Object.keys(opts).forEach(function (k) {
+      qOpts[k] = opts[k];
+    });
+    qOpts._onAnswer = function (ok, box) {
+      if (!track) return;
+      if (ok) {
+        streak += 1;
+        track.cheer();
+        sandBurst(box.querySelector(".gm-option.is-right, .gm-build__answer, .gm-word.is-right, .gm-input, .gm-sort") || box);
+        if (streak >= 3) {
+          var combo = el("span", "dz-combo", "×" + streak);
+          box.appendChild(combo);
+          setTimeout(function () {
+            combo.remove();
+          }, 1100);
+        }
+      } else {
+        streak = 0;
+        track.tumble();
+      }
+    };
 
     function start() {
       queue = shuffle(
@@ -409,6 +542,11 @@
       seen = {};
       step = 0;
       retries = 0;
+      streak = 0;
+      if (track) {
+        track.reset();
+        track.move(0);
+      }
       show();
     }
 
@@ -418,36 +556,48 @@
     }
 
     function show() {
-      wrap.innerHTML = "";
+      body.innerHTML = "";
       if (!queue.length) {
         var n = stars();
+        if (track) {
+          track.move(1);
+          track.arrive();
+        }
         var res = el("div", "gm-result");
         var st = el("p", "gm-stars");
         st.setAttribute("aria-label", T(opts, "stars", { n: String(n) }));
-        for (var i = 0; i < 3; i += 1) st.appendChild(el("span", i < n ? "is-on" : "", "★"));
+        for (var i = 0; i < 3; i += 1) {
+          var sp = el("span", i < n ? "is-on" : "", "★");
+          sp.style.animationDelay = 0.15 + i * 0.18 + "s";
+          st.appendChild(sp);
+        }
         res.appendChild(st);
         res.appendChild(el("h4", "gm-result__title", T(opts, "done")));
         res.appendChild(el("p", "gm-result__score", T(opts, "score", { n: String(firstTry), t: String(total) })));
-        var again = el("button", "gm-btn gm-btn--ghost", T(opts, "again"));
+        var again = el("button", "gm-btn gm-btn--primary", T(opts, "again"));
         again.type = "button";
         again.addEventListener("click", start);
         res.appendChild(again);
-        wrap.appendChild(res);
+        body.appendChild(res);
         if (opts.onFinish) opts.onFinish(n, firstTry, total);
         return;
       }
       step += 1;
-      var bar = el("div", "gm-progress");
-      var fill = el("span");
-      fill.style.width = Math.round(((step - 1) / (total + retries)) * 100) + "%";
-      bar.appendChild(fill);
-      wrap.appendChild(bar);
+      if (track) {
+        track.move((step - 1) / (total + retries));
+      } else {
+        var bar = el("div", "gm-progress");
+        var fill = el("span");
+        fill.style.width = Math.round(((step - 1) / (total + retries)) * 100) + "%";
+        bar.appendChild(fill);
+        body.appendChild(bar);
+      }
       var item = queue[0];
       var meta = el("p", "gm-step", T(opts, "progress", { n: String(step), t: String(total + retries) }));
       if (seen[item.id]) meta.appendChild(el("span", "gm-step__retry", T(opts, "retry")));
-      wrap.appendChild(meta);
-      wrap.appendChild(
-        renderQuestion(item.q, opts, function (ok) {
+      body.appendChild(meta);
+      body.appendChild(
+        renderQuestion(item.q, qOpts, function (ok) {
           if (!seen[item.id]) {
             seen[item.id] = true;
             if (ok) firstTry += 1;
@@ -464,7 +614,7 @@
       );
     }
 
-    if (!total) wrap.appendChild(el("p", "gm-muted", T(opts, "none")));
+    if (!total) body.appendChild(el("p", "gm-muted", T(opts, "none")));
     else start();
     return wrap;
   }
@@ -473,9 +623,11 @@
   function lessonView(lesson, opts) {
     opts = opts || {};
     var wrap = el("div", "gm-lesson");
-    var rule = section(T(opts, "rule"), "gm-block--rule");
-    rule.appendChild(el("p", "gm-rule", pick(lesson.rule, opts)));
-    wrap.appendChild(rule);
+    if (lesson.rule) {
+      var rule = section(T(opts, "rule"), "gm-block--rule");
+      rule.appendChild(el("p", "gm-rule", pick(lesson.rule, opts)));
+      wrap.appendChild(rule);
+    }
 
     if (lesson.form && lesson.form.length) {
       var f = section(T(opts, "form"), "gm-block--form");
@@ -569,6 +721,12 @@
     arrow.querySelector(".gm-tl__lab--past").textContent = T(opts, "past");
     arrow.querySelector(".gm-tl__lab--future").textContent = T(opts, "future");
     arrow.querySelector(".gm-tl__now b").textContent = T(opts, "now");
+    if (opts.theme === "desert") {
+      var walker = el("span", "gm-tl__camel");
+      walker.innerHTML = CAMEL;
+      arrow.appendChild(walker);
+      wrap.classList.add("gm-timeline--desert");
+    }
     line.appendChild(arrow);
     var cols = el("div", "gm-tl__cols");
     var groups = [
@@ -578,8 +736,10 @@
       ["future", T(opts, "future")],
     ];
     var myRank = LEVEL_RANK[opts.level] || 0;
+    var chipN = 0;
     function chip(t) {
       var b = el("button", "gm-tense");
+      b.style.setProperty("--i", String(chipN++));
       b.type = "button";
       var r = LEVEL_RANK[t.level] || 0;
       if (r === myRank) b.classList.add("is-level");
