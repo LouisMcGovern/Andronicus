@@ -43,7 +43,7 @@
     words:
       '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="6.5" r="1.3"/><circle cx="17.2" cy="10.3" r="1.3"/><circle cx="15.2" cy="16.4" r="1.3"/><circle cx="8.8" cy="16.4" r="1.3"/><circle cx="6.8" cy="10.3" r="1.3"/><path d="M12 7.8l4 2.4-1.6 4.9"/></svg>',
     progress:
-      '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
+      '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>',
   };
 
   function applyLandingCardIcons(root) {
@@ -6507,68 +6507,58 @@
   }
 
   /**
-   * Progress intro: wind picks up, a tornado touches down and the title's
-   * letters are sucked up into it, then it spins off the screen.
+   * "Blown Away" intro (the section that replaced Progress): gusts sweep across the screen,
+   * the title settles in, then the wind blows its letters away one by one, with leaves.
    * Click or press a key to skip. Skipped for reduced motion.
    */
   function playWindIntro(panel) {
     if (window.__andQuietIntro) return; // switching level inside a game: no replay
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const old = document.querySelector(".wind-intro");
+    const old = document.querySelector(".breeze-intro");
     if (old) old.remove();
 
     const overlay = document.createElement("div");
-    overlay.className = "wind-intro";
+    overlay.className = "breeze-intro";
     overlay.setAttribute("aria-hidden", "true");
 
-    for (let i = 0; i < 10; i += 1) {
+    for (let i = 0; i < 12; i += 1) {
       const g = document.createElement("span");
-      g.className = "wind-intro__gust";
-      g.style.top = (12 + Math.random() * 70).toFixed(1) + "%";
-      g.style.width = (12 + Math.random() * 14).toFixed(0) + "vw";
-      g.style.setProperty("--d", (Math.random() * 0.7).toFixed(2) + "s");
+      g.className = "breeze-intro__gust";
+      g.style.top = (8 + Math.random() * 80).toFixed(1) + "%";
+      g.style.width = (14 + Math.random() * 16).toFixed(0) + "vw";
+      g.style.setProperty("--d", (Math.random() * 1.1).toFixed(2) + "s");
       g.innerHTML = gustSvg();
       overlay.appendChild(g);
     }
 
     const word = document.createElement("h2");
-    word.className = "wind-intro__word";
-    Array.from(I18n.t("learning_tab_progress")).forEach(function (ch, i) {
+    word.className = "breeze-intro__word";
+    const letters = Array.from(I18n.t("learning_tab_progress"));
+    letters.forEach(function (ch, i) {
       const sp = document.createElement("span");
-      sp.textContent = ch === " " ? " " : ch;
+      sp.textContent = ch === " " ? "\u00a0" : ch;
       sp.style.setProperty("--i", String(i));
+      // Blown away from the left-hand letters first, each on its own path.
+      sp.style.setProperty("--b", (1.05 + i * 0.045).toFixed(2) + "s");
+      sp.style.setProperty("--tx", (55 + Math.random() * 45).toFixed(0) + "vw");
+      sp.style.setProperty("--ty", (-30 + Math.random() * 40).toFixed(0) + "vh");
+      sp.style.setProperty("--spin", (200 + Math.random() * 360).toFixed(0) + "deg");
       word.appendChild(sp);
     });
     overlay.appendChild(word);
 
-    const tornado = buildTornado("wind-intro__tornado", 14);
-    overlay.appendChild(tornado);
-
-    const leafColors = ["#7fa58a", "#9cbf86", "#5f8f6e"];
-    for (let i = 0; i < 12; i += 1) {
+    const leafColors = ["#6cc48e", "#9bd37a", "#4fa874"];
+    for (let i = 0; i < 14; i += 1) {
       const l = document.createElement("span");
-      l.className = "wind-intro__leaf";
-      l.style.setProperty("--d", (0.6 + Math.random() * 0.9).toFixed(2) + "s");
-      l.style.setProperty("--a", (Math.random() * 360).toFixed(0) + "deg");
-      l.style.setProperty("--h", (20 + Math.random() * 55).toFixed(0) + "vh");
+      l.className = "breeze-intro__leaf";
+      l.style.top = (10 + Math.random() * 75).toFixed(1) + "%";
+      l.style.setProperty("--d", (0.5 + Math.random() * 1.2).toFixed(2) + "s");
+      l.style.setProperty("--dy", (-20 + Math.random() * 40).toFixed(0) + "vh");
       l.innerHTML = leafSvg(leafColors[i % 3]);
-      tornado.appendChild(l);
+      overlay.appendChild(l);
     }
 
     document.body.appendChild(overlay);
-
-    // Each letter spirals into the funnel's core
-    const tr = tornado.getBoundingClientRect();
-    const cx = tr.left + tr.width / 2;
-    const cy = tr.top + tr.height * 0.35;
-    word.querySelectorAll("span").forEach(function (sp, i, all) {
-      const r = sp.getBoundingClientRect();
-      sp.style.setProperty("--tx", (cx - (r.left + r.width / 2)).toFixed(0) + "px");
-      sp.style.setProperty("--ty", (cy - (r.top + r.height / 2)).toFixed(0) + "px");
-      const fromCentre = Math.abs(i - (all.length - 1) / 2) / Math.max(1, (all.length - 1) / 2);
-      sp.style.setProperty("--b", (1.0 + fromCentre * 0.35).toFixed(2) + "s");
-      sp.style.setProperty("--spin", (Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 360) + "deg");
-    });
 
     const shell = panel;
     if (shell) {
@@ -6582,7 +6572,7 @@
       void shell.offsetWidth;
       shell.classList.add("wind-reveal");
     }
-    const revealTimer = setTimeout(reveal, 2250);
+    const revealTimer = setTimeout(reveal, 2000);
     function finish() {
       if (finished) return;
       finished = true;
@@ -6592,7 +6582,7 @@
       overlay.remove();
       if (shell && shell.style.opacity === "0") reveal();
     }
-    const endTimer = setTimeout(finish, 2850);
+    const endTimer = setTimeout(finish, 2600);
     overlay.addEventListener("click", finish);
     document.addEventListener("keydown", finish);
   }
@@ -6628,8 +6618,6 @@
       g.innerHTML = gustSvg();
       decor.appendChild(g);
     }
-    decor.appendChild(buildTornado("wind-twister wind-twister--left", 10));
-    decor.appendChild(buildTornado("wind-twister wind-twister--right", 10));
     panel.insertBefore(decor, panel.firstChild);
   }
 
@@ -11829,7 +11817,10 @@
         if (name === "grammar") addSpaceDecor(root.querySelector('[data-tool-panel="grammar"]'));
         if (name === "verbs") addDesertDecor(root.querySelector('[data-tool-panel="verbs"]'));
         if (name === "leaderboard") addAnimalDecor(root.querySelector('[data-tool-panel="leaderboard"]'));
-        // "progress" is now the Deep Dive game: it draws its own ocean, no wind decor.
+        // "progress" is the Blown Away game: it draws its own sky; a quick wind intro plays on entry.
+        if (name === "progress" && currentTab !== "progress") {
+          playWindIntro(root.querySelector('[data-tool-panel="progress"]'));
+        }
         if (name === "leaderboard" && currentTab !== "leaderboard") {
           playAnimalIntro(root.querySelector('[data-tool-panel="leaderboard"]'));
         }
@@ -12044,7 +12035,7 @@
         return I18n.t("learning_streak_hint_html");
       }
 
-      /* The Progress section is now "La Grande Plongée" (Deep Dive), a daily rare-answer game. */
+      /* The Progress section is now "Emporté par le vent" (Blown Away), a daily rare-answer game. */
       let diveView = null;
       function renderProgressPanel() {
         if (window.AndDive && progressPanel) {
@@ -12056,6 +12047,11 @@
               lang: uiLang,
               signedIn: function () {
                 return !!getActiveUser();
+              },
+              avatar: function () {
+                const user = getActiveUser();
+                if (!user) return null;
+                return getProfile(user).avatar || window.AndAvatar.forName(user.fullName || "");
               },
               load: function () {
                 return readDiveState(courseOfLevel(level));

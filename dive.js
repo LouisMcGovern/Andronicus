@@ -1,14 +1,16 @@
-/* La Grande Plongée / Deep Dive — a daily rare-answer word game (replaces the Progress section).
+/* Emporté par le vent / Blown Away — a daily rare-answer word game (replaces the Progress section).
  *
  * Every day: 7 prompts (the same for everyone on the same course and level), 25 seconds each.
  * Any valid answer counts, but the RARER the answer, the more points it scores:
- *   Sardine 10 · Show-off 15 · Shoal 30 · Rare pearl 60 · Abyss 85 · One in a million 100.
- * Each point takes the submarine 10 m deeper (a perfect dive = 7,000 m), through the real ocean zones.
- * Also: free practice by theme, the archive of past dives, and a pass-the-phone party mode.
+ *   Light breeze 10 · Bluster 15 · Strong gust 30 · Gale 60 · Storm 85 · One in a million 100.
+ * Each point blows the player's character 10 m further (a perfect flight = 7,000 m), across
+ * a landscape: village, fields, forest, mountains and finally the open sea.
+ * Also: free practice by theme, the archive of past flights, and a pass-the-phone balloon party.
  *
  * window.AndDive.mount(panel, ctx)
  *   ctx = { course: "en" | "fr", level: base level, lang(): "fr" | "en",
- *           load(): state | null, save(state), award(n) -> bool (false for guests), signedIn() }
+ *           load(): state | null, save(state), award(n) -> bool (false for guests), signedIn(),
+ *           avatar(): saved character object or null }
  * Answer data: dive-data-<course>.js (loaded on first use), built by build_dive.py.
  */
 (function () {
@@ -23,21 +25,21 @@
   /* ---------------------------------------------------------------- text */
   var S = {
     fr: {
-      title: "La Grande Plongée",
-      tagline: "Trouve la réponse que personne d'autre ne donnera. Plus elle est rare, plus tu descends profond.",
-      daily: "Plongée du jour",
-      dailySub: "7 questions · 25 secondes chacune · la même pour tout le monde",
-      dive: "Plonger",
-      resume: "Reprendre la plongée ({n}/7)",
-      doneToday: "Plongée du jour terminée",
-      nextIn: "Prochaine plongée dans {t}",
+      title: "Emporté par le vent",
+      tagline: "Trouve la réponse que personne d'autre ne donnera. Plus elle est rare, plus le vent t'emporte loin.",
+      daily: "Vol du jour",
+      dailySub: "7 questions · 25 secondes chacune · les mêmes pour tout le monde",
+      dive: "S'envoler",
+      resume: "Reprendre le vol ({n}/7)",
+      doneToday: "Vol du jour terminé",
+      nextIn: "Prochain vol dans {t}",
       seeAnswers: "Voir mes réponses",
-      streak: "Série", best: "Record", dives: "Plongées", avg: "Moyenne",
+      streak: "Série", best: "Record", dives: "Vols", avg: "Moyenne",
       days: "jours", day: "jour",
-      practice: "Entraînement libre", practiceSub: "Choisis un thème, plonge autant que tu veux (sans points).",
-      archive: "Archives", archiveSub: "Rejoue les plongées des jours passés (sans points).",
-      party: "Fête des poissons-globes", partySub: "2 à 6 joueurs sur un même téléphone. Ne perds pas tes poissons-globes !",
-      rules: "Comment jouer", rulesSub: "Les règles et les paliers de rareté.",
+      practice: "Entraînement libre", practiceSub: "Choisis un thème, vole autant que tu veux (sans points).",
+      archive: "Archives", archiveSub: "Rejoue les vols des jours passés (sans points).",
+      party: "Fête des ballons", partySub: "2 à 6 joueurs sur un même téléphone. Ne laisse pas éclater tes ballons !",
+      rules: "Comment jouer", rulesSub: "Les règles et les forces du vent.",
       back: "← Retour",
       question: "Question {n} / 7",
       typeHere: "Ta réponse en anglais…",
@@ -55,9 +57,9 @@
       rareFinds: "Pépites rares",
       yourAnswer: "Ta réponse",
       points: "points",
-      depth: "Profondeur",
+      depth: "Distance",
       score: "Score",
-      reached: "Tu as atteint la {z}.",
+      reached: "Le vent t'a emporté jusqu'à {z}.",
       shareBtn: "Copier mon résultat",
       copied: "Copié ! Colle-le où tu veux.",
       copyFail: "Impossible de copier ici.",
@@ -67,11 +69,11 @@
       newBest: "Nouveau record !",
       chooseTheme: "Choisis un thème",
       allThemes: "Tous les thèmes",
-      startPractice: "Plonger",
-      practiceResult: "Plongée d'entraînement terminée",
-      archiveResult: "Plongée des archives terminée",
-      noArchive: "Pas encore de plongées passées.",
-      played: "jouée", notPlayed: "pas jouée",
+      startPractice: "S'envoler",
+      practiceResult: "Vol d'entraînement terminé",
+      archiveResult: "Vol des archives terminé",
+      noArchive: "Pas encore de vols passés.",
+      played: "joué", notPlayed: "pas joué",
       replay: "Rejouer",
       partyPlayers: "Joueurs",
       addPlayer: "+ Ajouter un joueur",
@@ -81,36 +83,36 @@
       partyCategory: "Catégorie",
       partyUsed: "Déjà dit",
       partyAlready: "Déjà dit ! Trouve autre chose.",
-      partyPop: "Pop ! {p} perd un poisson-globe.",
+      partyPop: "Pop ! {p} perd un ballon.",
       partyOut: "{p} est éliminé·e !",
       partyWin: "{p} gagne la fête !",
       partyAgain: "Rejouer",
       partyNewCat: "Nouvelle catégorie !",
       giveUp: "J'abandonne",
       remove: "Retirer",
-      tiers: "Les paliers",
+      tiers: "Les forces du vent",
       rulesText: [
         "Chaque jour, 7 questions ouvertes : « Nomme un fruit », « Un mot qui finit par -TION »…",
         "Tu as 25 secondes par question. Si ta réponse n'est pas dans notre liste, tu peux réessayer tant que le temps n'est pas écoulé.",
-        "Toutes les bonnes réponses comptent, mais les réponses rares valent beaucoup plus que les évidentes.",
-        "Chaque point te fait descendre de 10 mètres. Une plongée parfaite = 700 points = 7 000 m.",
-        "La plongée du jour te rapporte des points au classement (ton score ÷ 10). L'entraînement et les archives sont pour le plaisir.",
+        "Toutes les bonnes réponses comptent, mais les réponses rares soufflent beaucoup plus fort que les évidentes.",
+        "Chaque point te pousse 10 mètres plus loin. Un vol parfait = 700 points = 7 000 m.",
+        "Le vol du jour te rapporte des points au classement (ton score ÷ 10). L'entraînement et les archives sont pour le plaisir.",
       ],
-      zones: ["zone ensoleillée", "zone crépusculaire", "zone de minuit", "zone abyssale", "fosse océanique"],
+      zones: ["le village", "les champs", "la forêt", "les montagnes", "la mer"],
       level: { beginner: "Débutant", intermediate: "Intermédiaire", advanced: "Avancé" },
       packs: { food: "Nourriture", animals: "Animaux", home: "Maison", people: "Les gens", world: "Le monde", words: "Mots & orthographe", grammar: "Grammaire", school: "École" },
-      loading: "Chargement de l'océan…",
-      zoneIn: "Tu entres dans la {z} !",
+      loading: "Le vent se lève…",
+      zoneIn: "Tu survoles {z} !",
       zoneDepth: ["0 – 200 m", "200 – 1 000 m", "1 000 – 4 000 m", "4 000 – 6 000 m", "6 000 m et plus"],
       zoneFacts: [
-        "La lumière du soleil arrive jusqu'ici : c'est là que vivent la plupart des poissons.",
-        "Il fait presque noir. Certains animaux fabriquent leur propre lumière.",
-        "Noir total. Les poissons-lanternes et les calmars géants vivent ici.",
-        "L'eau est glaciale et la pression énorme. Bienvenue chez la baudroie !",
-        "Les fosses les plus profondes de la planète. Presque personne n'arrive jusqu'ici !",
+        "Les éoliennes du village transforment le vent en électricité.",
+        "Le vent transporte les graines et le pollen d'un champ à l'autre.",
+        "Les arbres freinent le vent : une forêt peut le ralentir de moitié.",
+        "En montagne, le vent souffle plus fort : il n'y a rien pour l'arrêter.",
+        "Tu as traversé tout le pays ! Presque personne ne vole aussi loin.",
       ],
-      collection: "Mon carnet de plongée",
-      collectionSub: "Les créatures que tu as trouvées dans tes plongées du jour.",
+      collection: "Mon carnet de vol",
+      collectionSub: "Les vents que tu as attrapés pendant tes vols du jour.",
       sound: "Son",
       passTo: "Passe le téléphone à {p}",
       ready: "Je suis prêt·e !",
@@ -122,23 +124,24 @@
         "Très peu de joueurs y pensent.",
         "La réponse la plus rare de toutes !",
       ],
+      start: "Départ",
     },
     en: {
-      title: "Deep Dive",
-      tagline: "Find the answer nobody else will give. The rarer it is, the deeper you go.",
-      daily: "Today's dive",
+      title: "Blown Away",
+      tagline: "Find the answer nobody else will give. The rarer it is, the further the wind carries you.",
+      daily: "Today's flight",
       dailySub: "7 prompts · 25 seconds each · the same for everyone",
-      dive: "Dive",
-      resume: "Resume the dive ({n}/7)",
-      doneToday: "Today's dive is done",
-      nextIn: "Next dive in {t}",
+      dive: "Take off",
+      resume: "Resume the flight ({n}/7)",
+      doneToday: "Today's flight is done",
+      nextIn: "Next flight in {t}",
       seeAnswers: "See my answers",
-      streak: "Streak", best: "Best", dives: "Dives", avg: "Average",
+      streak: "Streak", best: "Best", dives: "Flights", avg: "Average",
       days: "days", day: "day",
-      practice: "Free practice", practiceSub: "Pick a theme and dive as much as you like (no points).",
-      archive: "Archive", archiveSub: "Replay the dives of past days (no points).",
-      party: "Pufferfish party", partySub: "2 to 6 players on one phone. Don't lose your pufferfish!",
-      rules: "How to play", rulesSub: "The rules and the rarity tiers.",
+      practice: "Free practice", practiceSub: "Pick a theme and fly as much as you like (no points).",
+      archive: "Archive", archiveSub: "Replay the flights of past days (no points).",
+      party: "Balloon party", partySub: "2 to 6 players on one phone. Don't let your balloons pop!",
+      rules: "How to play", rulesSub: "The rules and the wind strengths.",
       back: "← Back",
       question: "Prompt {n} / 7",
       typeHere: "Your answer in English…",
@@ -156,9 +159,9 @@
       rareFinds: "Rare finds",
       yourAnswer: "Your answer",
       points: "points",
-      depth: "Depth",
+      depth: "Distance",
       score: "Score",
-      reached: "You reached the {z}.",
+      reached: "The wind carried you as far as {z}.",
       shareBtn: "Copy my result",
       copied: "Copied! Paste it anywhere.",
       copyFail: "Copying isn't possible here.",
@@ -168,10 +171,10 @@
       newBest: "New record!",
       chooseTheme: "Choose a theme",
       allThemes: "All themes",
-      startPractice: "Dive",
-      practiceResult: "Practice dive complete",
-      archiveResult: "Archive dive complete",
-      noArchive: "No past dives yet.",
+      startPractice: "Take off",
+      practiceResult: "Practice flight complete",
+      archiveResult: "Archive flight complete",
+      noArchive: "No past flights yet.",
       played: "played", notPlayed: "not played",
       replay: "Replay",
       partyPlayers: "Players",
@@ -182,36 +185,36 @@
       partyCategory: "Category",
       partyUsed: "Already said",
       partyAlready: "Already said! Find something else.",
-      partyPop: "Pop! {p} loses a pufferfish.",
+      partyPop: "Pop! {p} loses a balloon.",
       partyOut: "{p} is out!",
       partyWin: "{p} wins the party!",
       partyAgain: "Play again",
       partyNewCat: "New category!",
       giveUp: "I give up",
       remove: "Remove",
-      tiers: "The tiers",
+      tiers: "The wind strengths",
       rulesText: [
         "Every day, 7 open prompts: « Name a fruit », « A word ending in -TION »…",
         "You have 25 seconds per prompt. If your answer isn't on our list, you can try again until time runs out.",
-        "Every correct answer counts, but rare answers are worth far more than obvious ones.",
-        "Each point takes you 10 metres deeper. A perfect dive = 700 points = 7,000 m.",
-        "Today's dive earns leaderboard points (your score ÷ 10). Practice and the archive are just for fun.",
+        "Every correct answer counts, but rare answers blow far harder than obvious ones.",
+        "Each point blows you 10 metres further. A perfect flight = 700 points = 7,000 m.",
+        "Today's flight earns leaderboard points (your score ÷ 10). Practice and the archive are just for fun.",
       ],
-      zones: ["sunlight zone", "twilight zone", "midnight zone", "abyssal zone", "ocean trench"],
+      zones: ["the village", "the fields", "the forest", "the mountains", "the open sea"],
       level: { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" },
       packs: { food: "Food", animals: "Animals", home: "Home", people: "People", world: "The world", words: "Words & spelling", grammar: "Grammar", school: "School" },
-      loading: "Filling the ocean…",
-      zoneIn: "You're entering the {z}!",
-      zoneDepth: ["0 – 200 m", "200 – 1,000 m", "1,000 – 4,000 m", "4,000 – 6,000 m", "6,000 m and deeper"],
+      loading: "The wind is picking up…",
+      zoneIn: "You're flying over {z}!",
+      zoneDepth: ["0 – 200 m", "200 – 1,000 m", "1,000 – 4,000 m", "4,000 – 6,000 m", "6,000 m and beyond"],
       zoneFacts: [
-        "Sunlight reaches this far: most fish in the sea live here.",
-        "It's almost dark. Some animals make their own light.",
-        "Total darkness. Lanternfish and giant squid live here.",
-        "Freezing water and huge pressure. Welcome to the anglerfish's home!",
-        "The deepest trenches on the planet. Hardly anyone gets this far!",
+        "The village wind turbines turn the wind into electricity.",
+        "The wind carries seeds and pollen from one field to the next.",
+        "Trees slow the wind down: a forest can cut its speed in half.",
+        "Up in the mountains the wind blows harder: nothing stands in its way.",
+        "You've crossed the whole country! Hardly anyone flies this far.",
       ],
-      collection: "My dive log",
-      collectionSub: "The creatures you've found in your daily dives.",
+      collection: "My flight log",
+      collectionSub: "The winds you've caught in your daily flights.",
       sound: "Sound",
       passTo: "Pass the phone to {p}",
       ready: "I'm ready!",
@@ -223,77 +226,99 @@
         "Very few players think of this.",
         "The rarest answer of all!",
       ],
+      start: "Start",
     },
   };
 
   var TIERS = [
-    { pts: 10, fr: "Sardine", en: "Sardine", emoji: "🐟", color: "#9fb3c8" },
-    { pts: 15, fr: "Frimeur", en: "Show-off", emoji: "🐠", color: "#ff9d4d" },
-    { pts: 30, fr: "Banc de poissons", en: "Shoal", emoji: "🐡", color: "#4fd1c5" },
-    { pts: 60, fr: "Perle rare", en: "Rare pearl", emoji: "🦪", color: "#e9d8fd" },
-    { pts: 85, fr: "Abysses", en: "Abyss", emoji: "🦑", color: "#9f7aea" },
-    { pts: 100, fr: "Un sur un million", en: "One in a million", emoji: "🐋", color: "#f6c343" },
+    { pts: 10, fr: "Petite brise", en: "Light breeze", emoji: "🍃", color: "#a8e6b4" },
+    { pts: 15, fr: "Esbroufe", en: "Bluster", emoji: "💨", color: "#ff9d4d" },
+    { pts: 30, fr: "Bonne rafale", en: "Strong gust", emoji: "🌬️", color: "#4fd1c5" },
+    { pts: 60, fr: "Coup de vent", en: "Gale", emoji: "🎐", color: "#ff7a7a" },
+    { pts: 85, fr: "Tempête", en: "Storm", emoji: "⛈️", color: "#b39dff" },
+    { pts: 100, fr: "Un sur un million", en: "One in a million", emoji: "🌈", color: "#ff8fd0" },
   ];
 
-  /* Ocean zones (real names) and the colours of the water at each depth. */
+  /* Landscape zones (by distance) and the colour of the sky as the day goes on. */
   var ZONES = [0, 200, 1000, 4000, 6000];
-  var WATER = [
-    [0, "#8be3ff", "#2aa3dc"],
-    [200, "#2b8fce", "#11609e"],
-    [1000, "#124a85", "#08305c"],
-    [4000, "#06203f", "#03122b"],
-    [6000, "#030b1d", "#010612"],
-    [7000, "#01040a", "#000000"],
+  var SKY = [
+    [0, "#6ec0f0", "#d9f1ff"],
+    [1000, "#58b2ec", "#cdeeff"],
+    [4000, "#6aa0e2", "#f2dcef"],
+    [6000, "#7891dc", "#ffd8e4"],
+    [7000, "#7484d2", "#ffcfdf"],
   ];
+  /* Pixels of landscape per metre flown. */
+  var PX_PER_M = 0.8;
 
   /* ---------------------------------------------------------------- art */
   var ART = {
-    sub:
-      '<svg viewBox="0 0 120 70" aria-hidden="true"><path d="M58 14 L58 4 L70 4" stroke="#3a3a3a" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-      '<rect x="44" y="12" width="28" height="16" rx="6" fill="#f5c400"/>' +
-      '<path d="M12 40 C12 24 30 18 60 18 C92 18 110 26 110 40 C110 54 92 62 60 62 C30 62 12 56 12 40 Z" fill="#ffd60a"/>' +
-      '<path d="M12 40 C12 50 20 56 34 59" stroke="#e0b400" stroke-width="3" fill="none"/>' +
-      '<circle cx="44" cy="40" r="8" fill="#5cc8ff" stroke="#c99a00" stroke-width="3"/><circle cx="66" cy="40" r="8" fill="#5cc8ff" stroke="#c99a00" stroke-width="3"/><circle cx="88" cy="40" r="8" fill="#5cc8ff" stroke="#c99a00" stroke-width="3"/>' +
-      '<circle cx="41" cy="37" r="2.5" fill="#e8f8ff"/><circle cx="63" cy="37" r="2.5" fill="#e8f8ff"/><circle cx="85" cy="37" r="2.5" fill="#e8f8ff"/>' +
-      '<g class="dv-prop"><ellipse cx="6" cy="40" rx="3" ry="11" fill="#9a9a9a"/></g>' +
-      '<path d="M110 40 L118 34 L118 46 Z" fill="#f5c400"/></svg>',
-    sardine:
-      '<svg viewBox="0 0 100 50" aria-hidden="true"><path d="M8 25 C25 8 60 8 82 25 C60 42 25 42 8 25 Z" fill="#b8c7d6"/><path d="M8 25 C25 12 60 12 82 25" stroke="#e8f0f7" stroke-width="3" fill="none"/>' +
-      '<path d="M80 25 L98 12 L94 25 L98 38 Z" fill="#9fb3c8"/><circle cx="22" cy="23" r="3.2" fill="#1b2a3a"/><circle cx="21" cy="22" r="1" fill="#fff"/><path d="M34 18 L36 32" stroke="#93a8bd" stroke-width="1.5"/></svg>',
-    showoff:
-      '<svg viewBox="0 0 100 60" aria-hidden="true"><path d="M10 30 C22 8 62 6 78 30 C62 54 22 52 10 30 Z" fill="#ff8a2a"/><path d="M28 12 C34 22 34 38 28 48 L38 48 C44 38 44 22 38 12 Z" fill="#fff"/><path d="M56 12 C60 22 60 38 56 48 L64 46 C68 38 68 22 64 14 Z" fill="#fff"/>' +
-      '<path d="M76 30 L96 14 L92 30 L96 46 Z" fill="#ff8a2a"/><path d="M28 12 C34 22 34 38 28 48" stroke="#1b1b1b" stroke-width="1.5" fill="none"/><circle cx="20" cy="27" r="3.4" fill="#1b1b1b"/><circle cx="19" cy="26" r="1.1" fill="#fff"/></svg>',
-    shoal:
-      '<svg viewBox="0 0 110 70" aria-hidden="true"><g fill="#4fd1c5"><path d="M10 20 C20 10 38 10 48 20 C38 30 20 30 10 20 Z"/><path d="M46 20 L56 12 L54 20 L56 28 Z"/>' +
-      '<path d="M40 44 C50 34 68 34 78 44 C68 54 50 54 40 44 Z"/><path d="M76 44 L86 36 L84 44 L86 52 Z"/>' +
-      '<path d="M8 56 C16 49 30 49 38 56 C30 63 16 63 8 56 Z" opacity=".8"/><path d="M36 56 L44 50 L42 56 L44 62 Z" opacity=".8"/>' +
-      '<path d="M62 14 C70 7 84 7 92 14 C84 21 70 21 62 14 Z" opacity=".8"/><path d="M90 14 L98 8 L96 14 L98 20 Z" opacity=".8"/></g>' +
-      '<g fill="#0d3b47"><circle cx="18" cy="19" r="2"/><circle cx="48" cy="43" r="2"/><circle cx="14" cy="55" r="1.6"/><circle cx="68" cy="13" r="1.6"/></g></svg>',
-    pearl:
-      '<svg viewBox="0 0 100 70" aria-hidden="true"><path d="M10 44 C20 64 80 64 90 44 Z" fill="#a98bc9"/><path d="M14 44 C30 54 70 54 86 44" stroke="#8a6fb0" stroke-width="2" fill="none"/>' +
-      '<path d="M10 44 C14 18 86 18 90 44 C70 34 30 34 10 44 Z" fill="#c7b2e6"/><path d="M30 30 L34 40 M50 26 L50 38 M70 30 L66 40" stroke="#a98bc9" stroke-width="2"/>' +
-      '<circle cx="50" cy="47" r="10" fill="#fdfbff"/><circle cx="46" cy="43" r="3.2" fill="#fff"/><circle class="dv-shine" cx="50" cy="47" r="14" fill="none" stroke="#fff" stroke-width="1.5" opacity=".7"/></svg>',
-    abyss:
-      '<svg viewBox="0 0 110 80" aria-hidden="true"><path d="M30 4 C44 0 56 8 52 20" stroke="#5b4b7a" stroke-width="2.5" fill="none"/><circle class="dv-lure" cx="30" cy="5" r="5" fill="#b6ffea"/>' +
-      '<path d="M14 46 C14 22 50 14 74 26 C90 34 92 54 76 64 C58 76 20 72 14 46 Z" fill="#3b2f5c"/>' +
-      '<path d="M74 34 L100 22 L96 44 L100 66 L74 56 Z" fill="#2c2346"/>' +
-      '<path d="M16 48 L22 54 L26 48 L30 55 L34 48 L38 56 L42 48 L46 55 L50 49" stroke="#f1f1f1" stroke-width="2.2" fill="none"/>' +
-      '<circle cx="36" cy="34" r="6" fill="#fff4b8"/><circle cx="37" cy="34" r="3" fill="#1a1a1a"/></svg>',
+    brolly:
+      '<svg viewBox="0 0 80 62" aria-hidden="true"><path d="M4 30 C4 12 22 2 40 2 C58 2 76 12 76 30 C70 25 64 25 58 30 C52 25 46 25 40 30 C34 25 28 25 22 30 C16 25 10 25 4 30 Z" fill="#ff5a6e"/>' +
+      '<path d="M40 2 C31 10 25 20 22 30 C28 25 34 25 40 30 Z" fill="#fff"/><path d="M40 2 C49 10 55 20 58 30 C52 25 46 25 40 30 Z" fill="#fff"/>' +
+      '<path d="M40 1 V-3" stroke="#33425a" stroke-width="2.5" stroke-linecap="round"/>' +
+      '<path d="M40 30 V58 C40 62 34 62 34 58" stroke="#33425a" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>',
+    breeze:
+      '<svg viewBox="0 0 100 60" aria-hidden="true"><g fill="none" stroke="#e6f6ff" stroke-width="3.5" stroke-linecap="round"><path d="M4 20 H40"/><path d="M14 33 H36"/><path d="M6 46 H32"/></g>' +
+      '<path d="M48 48 C48 26 66 13 92 11 C90 37 72 50 48 48 Z" fill="#7ccf8f"/><path d="M50 47 C61 38 72 29 85 18" stroke="#3f8f56" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+    bluster:
+      '<svg viewBox="0 0 100 60" aria-hidden="true"><path d="M18 48 C5 48 5 30 18 30 C18 15 37 10 43 21 C49 8 71 10 71 28 C84 28 85 48 72 48 Z" fill="#fff"/>' +
+      '<circle cx="33" cy="31" r="2.8" fill="#2a3a55"/><circle cx="49" cy="31" r="2.8" fill="#2a3a55"/><circle cx="28" cy="38" r="4" fill="#ffc2cc"/><circle cx="55" cy="38" r="4" fill="#ffc2cc"/>' +
+      '<ellipse cx="65" cy="38" rx="4.2" ry="3.6" fill="#2a3a55"/><g stroke="#ff9d4d" stroke-width="3" stroke-linecap="round"><path class="dv-puff" d="M78 33 H96"/><path class="dv-puff" d="M78 42 H92"/></g></svg>',
+    gust:
+      '<svg viewBox="0 0 100 60" aria-hidden="true"><g fill="none" stroke="#4fd1c5" stroke-width="4.5" stroke-linecap="round"><path d="M4 16 H62 C76 16 80 3 68 3 C60 3 60 11 66 11"/>' +
+      '<path d="M12 31 H80 C94 31 98 46 86 46 C78 46 78 38 84 38"/><path d="M4 47 H46 C56 47 58 57 50 57"/></g></svg>',
+    gale:
+      '<svg viewBox="0 0 100 60" aria-hidden="true"><path d="M12 4 V58" stroke="#5a6b80" stroke-width="3.2" stroke-linecap="round"/>' +
+      '<polygon points="14,8 34,9.8 34,26.2 14,28" fill="#ff5a5a"/><polygon points="34,9.8 54,11.5 54,24.5 34,26.2" fill="#fff"/>' +
+      '<polygon points="54,11.5 74,13.3 74,22.7 54,24.5" fill="#ff5a5a"/><polygon points="74,13.3 94,15 94,21 74,22.7" fill="#fff"/>' +
+      '<g fill="none" stroke="#e6f6ff" stroke-width="3" stroke-linecap="round"><path d="M24 40 H70"/><path d="M34 51 H88"/></g></svg>',
+    storm:
+      '<svg viewBox="0 0 100 64" aria-hidden="true"><path d="M18 38 C5 38 5 21 18 21 C18 8 36 4 42 14 C48 2 72 4 72 21 C86 21 87 38 74 38 Z" fill="#6f7d9e"/>' +
+      '<path d="M26 22 C30 16 38 16 40 20" stroke="#8d9abb" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+      '<path class="dv-bolt" d="M48 34 L39 50 H47 L41 63 L58 44 H50 L56 34 Z" fill="#fff36b"/>' +
+      '<g stroke="#bcd7ff" stroke-width="2.5" stroke-linecap="round"><path d="M22 44 L18 54"/><path d="M30 44 L26 54"/><path d="M66 44 L62 54"/><path d="M74 44 L70 54"/></g></svg>',
     million:
-      '<svg viewBox="0 0 130 80" aria-hidden="true"><path d="M8 44 C8 22 40 12 74 16 C102 20 114 34 112 46 C110 60 88 70 56 70 C26 70 8 60 8 44 Z" fill="#f6c343"/>' +
-      '<path d="M10 50 C30 62 80 66 108 52 C96 66 70 72 50 70 C30 68 14 62 10 50 Z" fill="#fde7a1"/>' +
-      '<path d="M110 40 C118 30 128 30 128 22 C122 30 116 30 112 34 Z M110 44 C120 50 128 56 126 64 C120 56 114 52 110 48 Z" fill="#e5a91f"/>' +
-      '<circle cx="34" cy="38" r="3.4" fill="#5a3d00"/><circle cx="33" cy="37" r="1.1" fill="#fff"/><path d="M16 52 C26 56 36 56 44 52" stroke="#c78f0f" stroke-width="2" fill="none"/>' +
-      '<g class="dv-spout" fill="#bfe9ff"><circle cx="50" cy="8" r="3"/><circle cx="44" cy="4" r="2"/><circle cx="56" cy="3" r="2"/></g></svg>',
-    puffer:
-      '<svg viewBox="0 0 60 60" aria-hidden="true"><g stroke="#c98d00" stroke-width="2.4" stroke-linecap="round"><path d="M30 4 L30 10"/><path d="M30 50 L30 56"/><path d="M4 30 L10 30"/><path d="M50 30 L56 30"/><path d="M11 11 L15 15"/><path d="M45 45 L49 49"/><path d="M49 11 L45 15"/><path d="M11 49 L15 45"/></g>' +
-      '<circle cx="30" cy="30" r="19" fill="#ffd34d"/><path d="M14 34 C20 44 40 44 46 34 C40 40 20 40 14 34 Z" fill="#fff1bd"/><circle cx="23" cy="25" r="3.4" fill="#1b1b1b"/><circle cx="37" cy="25" r="3.4" fill="#1b1b1b"/><circle cx="22" cy="24" r="1" fill="#fff"/><circle cx="36" cy="24" r="1" fill="#fff"/><ellipse cx="30" cy="35" rx="3.5" ry="2.5" fill="#d9822b"/></svg>',
-    jelly:
-      '<svg viewBox="0 0 40 60" aria-hidden="true"><path d="M4 22 C4 6 36 6 36 22 Z" fill="rgba(255,170,230,.75)"/><path d="M8 22 C8 34 12 40 10 52 M16 22 C16 36 20 42 18 56 M24 22 C24 36 20 42 22 56 M32 22 C32 34 28 40 30 52" stroke="rgba(255,190,240,.7)" stroke-width="1.8" fill="none"/></svg>',
-    fish:
-      '<svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 10 C10 2 24 2 32 10 C24 18 10 18 2 10 Z" fill="currentColor"/><path d="M31 10 L39 4 L37 10 L39 16 Z" fill="currentColor"/></svg>',
+      '<svg viewBox="0 0 110 72" aria-hidden="true"><path d="M70 48 C60 58 46 50 34 60 C26 66 14 62 4 68" stroke="#fff" stroke-width="1.8" fill="none"/>' +
+      '<g><path d="M44 54 l5 -4 l1 6 z" fill="#ff6b8b"/><path d="M26 62 l5 -4 l1 6 z" fill="#4fd1c5"/><path d="M10 66 l5 -4 l1 6 z" fill="#7b8cff"/></g>' +
+      '<polygon points="70,2 48,24 70,24" fill="#ff6b8b"/><polygon points="70,2 92,24 70,24" fill="#ffa94d"/>' +
+      '<polygon points="48,24 70,48 70,24" fill="#4fd1c5"/><polygon points="92,24 70,48 70,24" fill="#7b8cff"/>' +
+      '<path d="M70 2 V48 M48 24 H92" stroke="#fff" stroke-width="1.6"/><polygon class="dv-shine" points="70,2 92,24 70,48 48,24" fill="none" stroke="#fff" stroke-width="2"/></svg>',
+    balloon:
+      '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 3 C16 3 10 15 10 23 C10 35 22 43 30 45 C38 43 50 35 50 23 C50 15 44 3 30 3 Z" fill="#ff5a7a"/>' +
+      '<path d="M27 45 L33 45 L30 49 Z" fill="#e0405f"/><path d="M30 49 C26 53 34 55 30 60" stroke="#5a6b80" stroke-width="1.6" fill="none"/>' +
+      '<ellipse cx="22" cy="16" rx="4" ry="7" fill="#fff" opacity=".5" transform="rotate(-25 22 16)"/></svg>',
+    house:
+      '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 21 L20 6 L37 21 Z" fill="#e8706a"/><rect x="8" y="20" width="24" height="20" fill="#fff8f2"/>' +
+      '<rect x="17" y="27" width="7" height="13" fill="#6f84a6"/><rect x="10.5" y="24" width="5" height="5" fill="#9ed2f0"/><rect x="27" y="10" width="4" height="7" fill="#c9545a"/></svg>',
+    turbine:
+      '<svg viewBox="0 0 40 80" aria-hidden="true"><path d="M18.6 22 L17.4 80 H22.6 L21.4 22 Z" fill="#f4f8fb"/>' +
+      '<g class="dv-blades"><path d="M19 20 L20 2 L21.4 20 Z" fill="#fff"/><path d="M19 20 L20 2 L21.4 20 Z" fill="#fff" transform="rotate(120 20 20)"/><path d="M19 20 L20 2 L21.4 20 Z" fill="#fff" transform="rotate(240 20 20)"/></g>' +
+      '<circle cx="20" cy="20" r="2.4" fill="#c8d4e0"/></svg>',
+    tree:
+      '<svg viewBox="0 0 30 46" aria-hidden="true"><rect x="13" y="30" width="4" height="16" fill="#5d7268"/><circle cx="15" cy="18" r="13" fill="#56b37a"/><circle cx="10" cy="14" r="5" fill="#6cc48e"/></svg>',
+    pine:
+      '<svg viewBox="0 0 30 56" aria-hidden="true"><rect x="13" y="42" width="4" height="14" fill="#5d7268"/><path d="M15 2 L27 22 H21 L29 36 H21 L28 46 H2 L9 36 H1 L9 22 H3 Z" fill="#2f8a5c"/></svg>',
+    fence:
+      '<svg viewBox="0 0 60 20" aria-hidden="true"><g fill="#fdfdfd"><rect x="2" y="2" width="4" height="18"/><rect x="20" y="2" width="4" height="18"/><rect x="38" y="2" width="4" height="18"/><rect x="56" y="2" width="4" height="18"/><rect x="0" y="6" width="60" height="3"/><rect x="0" y="13" width="60" height="3"/></g></svg>',
+    mountain:
+      '<svg viewBox="0 0 160 90" aria-hidden="true"><path d="M0 90 L62 10 L86 40 L104 20 L160 90 Z" fill="#8aa1c4"/><path d="M62 10 L84 90 H40 Z" fill="#7b93b8" opacity=".6"/>' +
+      '<path d="M62 10 L50 26 L58 23 L64 30 L72 21 Z" fill="#fff"/><path d="M104 20 L96 30 L102 29 L107 33 L112 28 Z" fill="#fff"/></svg>',
+    lighthouse:
+      '<svg viewBox="0 0 26 66" aria-hidden="true"><path d="M7 66 L9 18 H17 L19 66 Z" fill="#fff"/><path d="M8.4 30 H17.6 L17.9 38 H8.1 Z M7.7 46 H18.3 L18.6 54 H7.4 Z" fill="#ff5a5a"/>' +
+      '<rect x="8" y="10" width="10" height="8" fill="#fff36b"/><path d="M6 10 L13 3 L20 10 Z" fill="#ff5a5a"/><rect x="5" y="17" width="16" height="2" fill="#33425a"/></svg>',
+    boat:
+      '<svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 2 V26" stroke="#33425a" stroke-width="1.6"/><path d="M21 4 L36 24 H21 Z" fill="#fff"/><path d="M19 8 L8 24 H19 Z" fill="#ff8a8a"/><path d="M3 27 H37 L31 35 H9 Z" fill="#33425a"/></svg>',
+    flag:
+      '<svg viewBox="0 0 30 40" aria-hidden="true"><path d="M5 2 V40" stroke="#33425a" stroke-width="2.5" stroke-linecap="round"/><path class="dv-flagcloth" d="M6 3 C14 0 18 8 28 4 V18 C18 22 14 14 6 17 Z" fill="#ff5a6e"/></svg>',
+    leaf:
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21 C3 11 9 4 21 3 C20 15 13 21 3 21 Z" fill="currentColor"/><path d="M4 20 C9 15 13 11 18 6" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1.2" stroke-linecap="round"/></svg>',
+    bird:
+      '<svg viewBox="0 0 30 14" aria-hidden="true"><path d="M1 3 C6 1 10 4 15 10 C20 4 24 1 29 3" stroke="#3b4a66" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>',
+    cloud:
+      '<svg viewBox="0 0 100 50" aria-hidden="true"><path d="M18 46 C4 46 4 28 18 28 C18 12 40 8 46 20 C52 6 76 8 76 26 C92 26 94 46 78 46 Z" fill="#fff"/></svg>',
   };
-  var TIER_ART = ["sardine", "showoff", "shoal", "pearl", "abyss", "million"];
+  var TIER_ART = ["breeze", "bluster", "gust", "gale", "storm", "million"];
 
   /* ---------------------------------------------------------------- helpers */
   function el(tag, cls, text) {
@@ -413,8 +438,8 @@
       localStorage.setItem("andronicus_dive_sound", on ? "on" : "off");
     } catch (e) {}
   }
-  /** Tiny synthesised sounds: "bubble", "good", "rare", "bad", "tick", "pop", "zone". */
-  function sfx(kind) {
+  /** Tiny synthesised sounds: "bubble", "good", "rare", "bad", "tick", "pop", "zone", "whoosh" (len = seconds). */
+  function sfx(kind, len) {
     if (!soundOn()) return;
     try {
       if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
@@ -433,6 +458,31 @@
         g.connect(audio.destination);
         o.start(t0 + start);
         o.stop(t0 + start + dur + 0.05);
+      }
+      if (kind === "whoosh") {
+        // Filtered noise that rises and falls like a gust of wind.
+        var d = Math.max(0.5, Math.min(3.5, len || 1));
+        var buf = audio.createBuffer(1, Math.floor(audio.sampleRate * d), audio.sampleRate);
+        var ch = buf.getChannelData(0);
+        for (var n = 0; n < ch.length; n += 1) ch[n] = Math.random() * 2 - 1;
+        var src = audio.createBufferSource();
+        src.buffer = buf;
+        var bp = audio.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.Q.value = 0.9;
+        bp.frequency.setValueAtTime(300, t0);
+        bp.frequency.exponentialRampToValueAtTime(1400, t0 + d * 0.3);
+        bp.frequency.exponentialRampToValueAtTime(350, t0 + d);
+        var wg = audio.createGain();
+        wg.gain.setValueAtTime(0.0001, t0);
+        wg.gain.exponentialRampToValueAtTime(0.22, t0 + d * 0.25);
+        wg.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+        src.connect(bp);
+        bp.connect(wg);
+        wg.connect(audio.destination);
+        src.start(t0);
+        src.stop(t0 + d + 0.05);
+        return;
       }
       if (kind === "bubble") tone(380, 0, 0.12, "sine", 0.12, 900);
       else if (kind === "good") {
@@ -665,16 +715,16 @@
     var bl = Math.round((pa & 255) * (1 - f) + (pb & 255) * f);
     return "rgb(" + r + "," + g + "," + bl + ")";
   }
-  function waterAt(depth) {
-    for (var i = 0; i < WATER.length - 1; i += 1) {
-      var a = WATER[i];
-      var b = WATER[i + 1];
+  function skyAt(depth) {
+    for (var i = 0; i < SKY.length - 1; i += 1) {
+      var a = SKY[i];
+      var b = SKY[i + 1];
       if (depth <= b[0]) {
         var f = (depth - a[0]) / (b[0] - a[0]);
         return [mix(a[1], b[1], f), mix(a[2], b[2], f)];
       }
     }
-    return [WATER[WATER.length - 1][1], WATER[WATER.length - 1][2]];
+    return [SKY[SKY.length - 1][1], SKY[SKY.length - 1][2]];
   }
   function metres(n, lang) {
     return Math.round(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB") + " m";
@@ -698,54 +748,103 @@
     var root = el("div", "dv");
     panel.appendChild(root);
 
-    /* The ocean stays behind every screen. */
-    var ocean = el("div", "dv-ocean");
-    ocean.innerHTML =
-      '<span class="dv-rays"></span><span class="dv-bubbles"></span><span class="dv-snow"></span><span class="dv-life"></span>' +
-      '<span class="dv-gauge"><span class="dv-gauge__fill"></span><span class="dv-gauge__mark"></span></span>';
-    var bubbles = ocean.querySelector(".dv-bubbles");
-    for (var b = 0; b < 14; b += 1) {
-      var bb = el("i");
-      bb.style.left = Math.round(Math.random() * 100) + "%";
-      bb.style.animationDelay = (Math.random() * 8).toFixed(2) + "s";
-      bb.style.animationDuration = (6 + Math.random() * 6).toFixed(2) + "s";
-      var sz = 4 + Math.random() * 10;
-      bb.style.width = bb.style.height = sz.toFixed(1) + "px";
-      bubbles.appendChild(bb);
+    /* The sky stays behind every screen. The flight strip at the top shows the landscape
+       your character is blown across: the rarer the answer, the bigger the gust. */
+    var sky = el("div", "dv-sky");
+    sky.innerHTML = '<span class="dv-clouds"></span>';
+    var cloudBox = sky.querySelector(".dv-clouds");
+    for (var c0 = 0; c0 < 6; c0 += 1) {
+      var cl = el("i", "dv-cloud");
+      cl.innerHTML = ART.cloud;
+      // Clouds keep to the sides, away from the reading area.
+      cl.style.left = (c0 % 2 ? 78 + Math.random() * 14 : -4 + Math.random() * 10).toFixed(1) + "%";
+      cl.style.top = (22 + c0 * 12 + Math.random() * 6).toFixed(1) + "%";
+      cl.style.width = (54 + Math.random() * 50).toFixed(0) + "px";
+      cl.style.animationDelay = (-Math.random() * 12).toFixed(1) + "s";
+      cl.style.animationDuration = (9 + Math.random() * 6).toFixed(1) + "s";
+      cloudBox.appendChild(cl);
     }
-    var snow = ocean.querySelector(".dv-snow");
-    for (var s2 = 0; s2 < 26; s2 += 1) {
-      var sn = el("i");
-      sn.style.left = Math.round(Math.random() * 100) + "%";
-      sn.style.animationDelay = (Math.random() * 10).toFixed(2) + "s";
-      sn.style.animationDuration = (9 + Math.random() * 8).toFixed(2) + "s";
-      snow.appendChild(sn);
+    root.appendChild(sky);
+
+    var flight = el("div", "dv-flight");
+    flight.setAttribute("aria-hidden", "true");
+    flight.innerHTML =
+      '<span class="dv-flight__far"></span><span class="dv-world"></span><span class="dv-streaks"></span>' +
+      '<span class="dv-char"><span class="dv-char__brolly"></span><span class="dv-char__face"></span></span>' +
+      '<span class="dv-odo"><b class="dv-odo__m">0 m</b><span class="dv-odo__z"></span></span>' +
+      '<span class="dv-track"><span class="dv-track__fill"></span><span class="dv-track__mark"></span></span>';
+    var far = flight.querySelector(".dv-flight__far");
+    var world = flight.querySelector(".dv-world");
+    var charEl = flight.querySelector(".dv-char");
+    var odoM = flight.querySelector(".dv-odo__m");
+    var odoZ = flight.querySelector(".dv-odo__z");
+    charEl.querySelector(".dv-char__brolly").innerHTML = ART.brolly;
+    function setFace() {
+      var face = charEl.querySelector(".dv-char__face");
+      var av = null;
+      try {
+        av = ctx.avatar ? ctx.avatar() : null;
+      } catch (e) {}
+      face.innerHTML = window.AndAvatar ? window.AndAvatar.svg(av || {}) : '<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#ffb37a"/></svg>';
     }
-    var life = ocean.querySelector(".dv-life");
-    [
-      ["fish", "dv-c dv-c--fish1", 0],
-      ["fish", "dv-c dv-c--fish2", 0],
-      ["fish", "dv-c dv-c--fish3", 0],
-      ["jelly", "dv-c dv-c--jelly1", 1],
-      ["jelly", "dv-c dv-c--jelly2", 1],
-      ["abyss", "dv-c dv-c--angler", 3],
-    ].forEach(function (c) {
-      var x = el("span", c[1]);
-      x.innerHTML = ART[c[0]];
-      x.setAttribute("data-zone", c[2]);
-      life.appendChild(x);
+    setFace();
+
+    // Streaks of wind and leaves, shown while a gust is blowing.
+    var streaks = flight.querySelector(".dv-streaks");
+    for (var s0 = 0; s0 < 9; s0 += 1) {
+      var st0 = el("i", "dv-streak");
+      st0.style.top = (6 + Math.random() * 70).toFixed(1) + "%";
+      st0.style.width = (40 + Math.random() * 90).toFixed(0) + "px";
+      st0.style.animationDelay = (-Math.random() * 0.8).toFixed(2) + "s";
+      st0.style.animationDuration = (0.45 + Math.random() * 0.4).toFixed(2) + "s";
+      streaks.appendChild(st0);
+    }
+    var leafCols = ["#6cc48e", "#9bd37a", "#4fa874"];
+    for (var l0 = 0; l0 < 6; l0 += 1) {
+      var lf = el("i", "dv-flyleaf");
+      lf.innerHTML = ART.leaf;
+      lf.style.color = leafCols[l0 % 3];
+      lf.style.top = (15 + Math.random() * 60).toFixed(1) + "%";
+      lf.style.animationDelay = (-Math.random() * 1.2).toFixed(2) + "s";
+      lf.style.animationDuration = (0.8 + Math.random() * 0.6).toFixed(2) + "s";
+      streaks.appendChild(lf);
+    }
+
+    // The landscape: ground colour per zone, then houses, turbines, trees, mountains and the sea.
+    [[-900, 200, "#a6dc8f"], [200, 1000, "#b5e08f"], [1000, 4000, "#7cc58a"], [4000, 6000, "#b7c7dc"], [6000, 9000, "#5ab4e6"]].forEach(function (g) {
+      var seg = el("i", "dv-ground" + (g[0] >= 6000 ? " is-sea" : ""));
+      seg.style.left = (g[0] * PX_PER_M).toFixed(0) + "px";
+      seg.style.width = ((g[1] - g[0]) * PX_PER_M + 1).toFixed(0) + "px";
+      seg.style.background = g[2];
+      world.appendChild(seg);
     });
-    for (var g = 0; g < 12; g += 1) {
-      var glow = el("i", "dv-glow");
-      glow.style.left = Math.round(Math.random() * 100) + "%";
-      glow.style.top = Math.round(20 + Math.random() * 70) + "%";
-      glow.style.animationDelay = (Math.random() * 4).toFixed(2) + "s";
-      life.appendChild(glow);
+    function put(art, m, cls) {
+      var x = el("span", "dv-thing dv-thing--" + (cls || art));
+      x.innerHTML = ART[art];
+      x.style.left = (m * PX_PER_M).toFixed(0) + "px";
+      world.appendChild(x);
+      return x;
     }
-    var sub = el("span", "dv-sub");
-    sub.innerHTML = ART.sub;
-    ocean.appendChild(sub);
-    root.appendChild(ocean);
+    var R = rng(20261216);
+    var m0;
+    [-520, -440, -370, -290, -220, -150, -80].forEach(function (m, k) {
+      put(k % 3 === 1 ? "turbine" : k % 3 === 2 ? "tree" : "house", m);
+    });
+    put("flag", 0);
+    for (m0 = 40; m0 < 200; m0 += 40 + R() * 30) put(R() < 0.55 ? "house" : "turbine", m0);
+    for (m0 = 230; m0 < 1000; m0 += 60 + R() * 60) put(R() < 0.4 ? "fence" : R() < 0.75 ? "tree" : "turbine", m0);
+    for (m0 = 1030; m0 < 4000; m0 += 30 + R() * 45) put(R() < 0.65 ? "pine" : "tree", m0);
+    for (m0 = 4020; m0 < 5900; m0 += 220 + R() * 160) put("mountain", m0);
+    for (m0 = 4100; m0 < 5900; m0 += 110 + R() * 120) put("pine", m0, "pine is-small");
+    put("lighthouse", 5960);
+    for (m0 = 6250; m0 < 8600; m0 += 280 + R() * 220) put("boat", m0);
+    for (var km = 1; km <= 7; km += 1) {
+      var sign = el("span", "dv-km", km + " km");
+      sign.style.left = (km * 1000 * PX_PER_M).toFixed(0) + "px";
+      world.appendChild(sign);
+    }
+    root.appendChild(flight);
+
     var screen = el("div", "dv-screen");
     root.appendChild(screen);
 
@@ -768,48 +867,81 @@
         b.remove();
       }, 3700);
     }
-    function paintWater(d) {
-      var w = waterAt(d);
-      ocean.style.background = "linear-gradient(180deg," + w[0] + " 0%," + w[1] + " 100%)";
+    function paintSky(d, lift, tilt) {
+      var w = skyAt(d);
+      var grad = "linear-gradient(180deg," + w[0] + " 0%," + w[1] + " 100%)";
+      sky.style.background = grad;
+      flight.style.background = grad;
       var z = zoneOf(d);
       if (z > lastZone && root.classList.contains("is-playing") && !root.classList.contains("is-party")) zoneBanner(z);
       lastZone = z;
       root.setAttribute("data-zone", String(z));
       var frac = Math.min(1, d / 7000);
-      ocean.querySelector(".dv-gauge__fill").style.height = (frac * 100).toFixed(1) + "%";
-      ocean.querySelector(".dv-gauge__mark").style.top = (frac * 100).toFixed(1) + "%";
-      sub.style.top = (12 + frac * 58).toFixed(1) + "%";
-      root.classList.toggle("is-dark", d >= 1000);
+      flight.querySelector(".dv-track__fill").style.width = (frac * 100).toFixed(1) + "%";
+      flight.querySelector(".dv-track__mark").style.left = (frac * 100).toFixed(1) + "%";
+      world.style.transform = "translate3d(" + (-d * PX_PER_M).toFixed(1) + "px,0,0)";
+      far.style.backgroundPosition = (-d * PX_PER_M * 0.22).toFixed(1) + "px 100%";
+      odoM.textContent = metres(d, lang());
+      odoZ.textContent = T("zones")[z];
+      charEl.style.transform = "translate(-50%," + (-(lift || 0)).toFixed(1) + "px) rotate(" + (tilt || 0).toFixed(1) + "deg)";
     }
-    /** Animate the depth from where it is to `to` metres; onTick(m) for counters. */
-    function sinkTo(to, onTick) {
+    /** Put the character at `to` metres straight away (no gust). */
+    function jumpTo(to) {
       if (depthAnim) cancelAnimationFrame(depthAnim);
+      depthAnim = null;
+      flight.classList.remove("is-blowing", "is-gale");
+      currentDepth = to;
+      lastZone = zoneOf(to);
+      paintSky(to, 0, 0);
+    }
+    /**
+     * A gust blows the character from where it is to `to` metres. The bigger the jump, the longer,
+     * higher and wilder the flight. Going backwards (a new flight) is instant. onTick(m) for counters.
+     */
+    function flyTo(to, onTick) {
+      if (depthAnim) cancelAnimationFrame(depthAnim);
+      depthAnim = null;
       var from = currentDepth;
-      if (reduced() || from === to) {
-        currentDepth = to;
-        paintWater(to);
+      if (reduced() || to <= from) {
+        if (to < from) lastZone = zoneOf(to);
+        jumpTo(to);
         if (onTick) onTick(to);
         return;
       }
+      var gain = to - from;
+      var dur = Math.min(3400, 900 + gain * 2.2);
+      var height = 6 + Math.min(1, gain / 1000) * 30;
+      var lean = Math.min(26, 8 + gain / 45);
+      flight.classList.add("is-blowing");
+      flight.classList.toggle("is-gale", gain >= 550);
+      sfx("whoosh", dur / 1000);
       var start = null;
-      var dur = Math.min(1800, 500 + Math.abs(to - from) * 1.2);
-      sub.classList.add("is-diving");
       function step(ts) {
         if (start === null) start = ts;
         var f = Math.min(1, (ts - start) / dur);
-        var e = 1 - Math.pow(1 - f, 3);
-        currentDepth = from + (to - from) * e;
-        paintWater(currentDepth);
+        // Quick take-off, long glide, soft landing.
+        var e = f < 0.35 ? 0.5 * Math.pow(f / 0.35, 2) * 0.7 : 0.35 + 0.65 * (1 - Math.pow(1 - (f - 0.35) / 0.65, 2.2));
+        e = Math.min(1, Math.max(0, f < 0.35 ? e : e));
+        currentDepth = from + gain * e;
+        var arc = Math.sin(Math.PI * f);
+        var wobble = Math.sin(ts / 85) * 3 * arc;
+        paintSky(currentDepth, arc * height, arc * lean + wobble);
         if (onTick) onTick(currentDepth);
         if (f < 1) depthAnim = requestAnimationFrame(step);
         else {
           depthAnim = null;
-          sub.classList.remove("is-diving");
+          currentDepth = to;
+          paintSky(to, 0, 0);
+          if (onTick) onTick(to);
+          flight.classList.remove("is-blowing", "is-gale");
+          charEl.classList.remove("is-landing");
+          void charEl.offsetWidth;
+          charEl.classList.add("is-landing");
         }
       }
       depthAnim = requestAnimationFrame(step);
     }
-    paintWater(0);
+    jumpTo(0);
 
     /* ---------------------------------------------------------------- state */
     function load() {
@@ -910,10 +1042,12 @@
       clearInterval(lobbyTimer);
       screen.innerHTML = "";
       root.className = "dv is-lobby";
-      sinkTo(0);
+      setFace();
       var st = load();
       var today = dateKey();
       var day = st.days[today];
+      // Show where today's gusts left you (or the start line).
+      jumpTo(day && day.done ? day.score * 10 : 0);
 
       var head = el("div", "dv-hero");
       head.appendChild(el("h3", "dv-hero__title", T("title")));
@@ -1020,7 +1154,7 @@
         var btn = el("button", "dv-mode dv-mode--" + m[0]);
         btn.type = "button";
         var icon = el("span", "dv-mode__icon");
-        icon.innerHTML = m[0] === "party" ? ART.puffer : m[0] === "rules" ? ART.pearl : m[0] === "archive" ? ART.shoal : ART.sardine;
+        icon.innerHTML = m[0] === "party" ? ART.balloon : m[0] === "rules" ? ART.million : m[0] === "archive" ? ART.gale : ART.breeze;
         btn.appendChild(icon);
         var txt = el("span", "dv-mode__txt");
         txt.appendChild(el("strong", null, m[1]));
@@ -1119,7 +1253,7 @@
       var i = answers.length;
       var score = answers.reduce(function (a, x) { return a + (x.pts || 0); }, 0);
       root.className = "dv is-playing";
-      sinkTo(score * 10);
+      flyTo(score * 10);
 
       function next() {
         stopTimer();
@@ -1197,7 +1331,7 @@
           score += entry.pts;
           if (opts.onAnswer) opts.onAnswer(answers);
           reveal(card, p, entry, how, result && result.corrected);
-          sinkTo(score * 10, function (m) {
+          flyTo(score * 10, function (m) {
             depthLab.textContent = metres(m, lang());
           });
           var dot = dots.children[i];
@@ -1272,7 +1406,7 @@
         var pts = el("span", "dv-reveal__pts", "+" + t.pts);
         box.appendChild(pts);
         vibrate(entry.tier >= 4 ? [15, 40, 15, 40, 30] : 12);
-        if (entry.tier === 5) burst(card, 26, "#f6c343");
+        if (entry.tier === 5) burst(card, 26, "#ff8fd0");
         else if (entry.tier >= 3) burst(card, 14, t.color);
       } else {
         box.appendChild(el("p", "dv-reveal__miss", how === "time" ? T("timeUp") : T("skipped")));
@@ -1317,7 +1451,7 @@
     function shareText(day, prompts) {
       var lines = [];
       var dt = new Date();
-      lines.push("🌊 Andronicus · " + T("title") + " · " + (day && day.date ? day.date : dateKey(dt).split("-").reverse().slice(0, 2).join("/")));
+      lines.push("🌬️ Andronicus · " + T("title") + " · " + (day && day.date ? day.date : dateKey(dt).split("-").reverse().slice(0, 2).join("/")));
       lines.push(
         (day.answers || [])
           .map(function (a) {
@@ -1325,7 +1459,7 @@
           })
           .join(" ")
       );
-      lines.push("⬇ " + metres(day.score * 10, lang()) + " · " + day.score + " " + T("points"));
+      lines.push("➡ " + metres(day.score * 10, lang()) + " · " + day.score + " " + T("points"));
       return lines.join("\n");
     }
 
@@ -1337,7 +1471,7 @@
       var answers = day.answers || [];
       var score = answers.reduce(function (a, x) { return a + (x.pts || 0); }, 0);
       day.score = score;
-      sinkTo(score * 10);
+      flyTo(score * 10);
       var title = o.mode === "practice" ? T("practiceResult") : o.mode === "archive" ? T("archiveResult") : T("daily");
       screen.appendChild(topBar(title, lobby));
 
@@ -1363,7 +1497,7 @@
         else depthNum.textContent = metres(target, lang());
       }
       requestAnimationFrame(count);
-      if (score >= 500) burst(big, 30, "#f6c343");
+      if (score >= 500) burst(big, 30, "#ff8fd0");
 
       var list = el("ol", "dv-list");
       (o.prompts || []).forEach(function (id, k) {
@@ -1418,7 +1552,7 @@
       clearInterval(lobbyTimer);
       screen.innerHTML = "";
       root.className = "dv is-menu";
-      sinkTo(0);
+      flyTo(0);
       screen.appendChild(topBar(T("practice"), lobby));
       screen.appendChild(el("p", "dv-sub", T("chooseTheme")));
       var grid = el("div", "dv-packs");
@@ -1456,7 +1590,7 @@
       clearInterval(lobbyTimer);
       screen.innerHTML = "";
       root.className = "dv is-menu";
-      sinkTo(0);
+      flyTo(0);
       screen.appendChild(topBar(T("archive"), lobby));
       var st = load();
       var list = el("div", "dv-archive");
@@ -1523,7 +1657,7 @@
       clearInterval(lobbyTimer);
       screen.innerHTML = "";
       root.className = "dv is-menu";
-      sinkTo(150);
+      jumpTo(150);
       screen.appendChild(topBar(T("party"), lobby));
       screen.appendChild(el("p", "dv-sub", T("partySub")));
       if (!partyNames.length) partyNames = [T("player", { n: "1" }), T("player", { n: "2" })];
@@ -1533,7 +1667,7 @@
         partyNames.forEach(function (name, k) {
           var row = el("div", "dv-player");
           var ic = el("span", "dv-player__icon");
-          ic.innerHTML = ART.puffer;
+          ic.innerHTML = ART.balloon;
           row.appendChild(ic);
           var inp = el("input", "dv-input");
           inp.type = "text";
@@ -1588,7 +1722,7 @@
       var cat = null;
       var used = {};
       root.className = "dv is-playing is-party";
-      sinkTo(300);
+      jumpTo(300);
 
       function alive() {
         return players.filter(function (p) {
@@ -1615,7 +1749,7 @@
         var card = el("div", "dv-card dv-card--pass");
         if (flash) card.appendChild(el("p", "dv-flash", flash));
         var ic = el("div", "dv-pass__art");
-        ic.innerHTML = ART.puffer;
+        ic.innerHTML = ART.balloon;
         card.appendChild(ic);
         card.appendChild(el("h4", "dv-card__q", T("passTo", { p: players[turn].name })));
         var ok = el("button", "dv-btn dv-btn--big", T("ready"));
@@ -1653,7 +1787,7 @@
           var lives = el("span", "dv-lives");
           for (var l = 0; l < PARTY_LIVES; l += 1) {
             var f = el("span", "dv-life" + (l < pl.lives ? "" : " is-gone"));
-            f.innerHTML = ART.puffer;
+            f.innerHTML = ART.balloon;
             lives.appendChild(f);
           }
           c.appendChild(lives);
@@ -1724,7 +1858,7 @@
           }
           sfx("pop");
           var pop = el("div", "dv-pop");
-          pop.innerHTML = ART.puffer;
+          pop.innerHTML = ART.balloon;
           card.appendChild(pop);
           setTimeout(function () {
             if (alive().length <= 1) return partyEnd();
@@ -1760,6 +1894,7 @@
           vibrate(10);
           sfx("good");
           burst(card, 10, TIERS[res.tier].color);
+          flyTo(Math.min(7000, currentDepth + TIERS[res.tier].pts * 10));
           setTimeout(function () {
             turn = nextAlive(turn);
             handOver();
@@ -1779,7 +1914,7 @@
         box.appendChild(art);
         box.appendChild(el("p", "dv-final__depth", T("partyWin", { p: w.name })));
         screen.appendChild(box);
-        burst(box, 30, "#f6c343");
+        burst(box, 30, "#ff8fd0");
         var again = el("button", "dv-btn dv-btn--big", T("partyAgain"));
         again.type = "button";
         again.addEventListener("click", function () {
