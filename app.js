@@ -3920,7 +3920,9 @@
       const text =
         tool === "homework" && !hasClassAccess()
           ? I18n.t("hw_card_locked")
-          : tool === "words" || tool === "dictation"
+          : tool === "progress"
+            ? diveCardText(lvl)
+            : tool === "words" || tool === "dictation"
             ? landingCardProgressText(tool, lvl, data, stats, lh)
             : user && stats && lh && tool !== "progress"
               ? landingCardProgressText(tool, lvl, data, stats, lh)
@@ -3963,6 +3965,42 @@
 
   const POINTS_REFRESH_MS = 3 * 60 * 1000;
   const POINTS_TOAST_KEY = "andronicus_points_toasted_v1";
+
+  /** Deep Dive state: saved with the student's stats when signed in, in this browser for guests. */
+  function readDiveState(course) {
+    const user = getActiveUser();
+    if (user) {
+      const lh = ensureLearningHub(ensureStats(user));
+      return (lh.dive && lh.dive[course]) || null;
+    }
+    try {
+      return JSON.parse(localStorage.getItem("andronicus_dive_" + course) || "null");
+    } catch (e) {
+      return null;
+    }
+  }
+  function writeDiveState(course, st) {
+    const user = getActiveUser();
+    if (user) {
+      const lh = ensureLearningHub(ensureStats(user));
+      if (!lh.dive || typeof lh.dive !== "object") lh.dive = {};
+      lh.dive[course] = st;
+      saveUsers();
+      return;
+    }
+    try {
+      localStorage.setItem("andronicus_dive_" + course, JSON.stringify(st));
+    } catch (e) {}
+  }
+
+  function diveCardText(lvl) {
+    const st = readDiveState(courseOfLevel(lvl));
+    const d = new Date();
+    const key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const day = st && st.days && st.days[key];
+    if (day && day.done) return I18n.t("dive_card_done", { m: (day.score * 10).toLocaleString(I18n.getLang() === "en" ? "en-GB" : "fr-FR") });
+    return I18n.t("dive_card_todo");
+  }
 
   /** Vocabulary points from saved stats. Older progress (before points existed) is counted once. */
   function vocabPointsFromStats(stats) {
@@ -11791,10 +11829,7 @@
         if (name === "grammar") addSpaceDecor(root.querySelector('[data-tool-panel="grammar"]'));
         if (name === "verbs") addDesertDecor(root.querySelector('[data-tool-panel="verbs"]'));
         if (name === "leaderboard") addAnimalDecor(root.querySelector('[data-tool-panel="leaderboard"]'));
-        if (name === "progress") addWindDecor(root.querySelector('[data-tool-panel="progress"]'));
-        if (name === "progress" && currentTab !== "progress") {
-          playWindIntro(root.querySelector('[data-tool-panel="progress"]'));
-        }
+        // "progress" is now the Deep Dive game: it draws its own ocean, no wind decor.
         if (name === "leaderboard" && currentTab !== "leaderboard") {
           playAnimalIntro(root.querySelector('[data-tool-panel="leaderboard"]'));
         }
@@ -12009,7 +12044,44 @@
         return I18n.t("learning_streak_hint_html");
       }
 
+      /* The Progress section is now "La Grande Plongée" (Deep Dive), a daily rare-answer game. */
+      let diveView = null;
       function renderProgressPanel() {
+        if (window.AndDive && progressPanel) {
+          if (!diveView) {
+            progressPanel.innerHTML = "";
+            diveView = window.AndDive.mount(progressPanel, {
+              course: courseOfLevel(level),
+              level: baseLevelOf(level),
+              lang: uiLang,
+              signedIn: function () {
+                return !!getActiveUser();
+              },
+              load: function () {
+                return readDiveState(courseOfLevel(level));
+              },
+              save: function (st) {
+                writeDiveState(courseOfLevel(level), st);
+              },
+              award: function (n) {
+                const user = getActiveUser();
+                if (!user) return false;
+                const stats = ensureStats(user);
+                const lh = ensureLearningHub(stats);
+                lh.vocabPoints = Math.max(0, vocabPointsFromStats(stats) + n);
+                renderPointsBadge({ bump: true });
+                saveUsers();
+                return true;
+              },
+            });
+            learningToolsLangRefreshers.push(diveView.render);
+          }
+          return;
+        }
+        legacyRenderProgressPanel();
+      }
+
+      function legacyRenderProgressPanel() {
         Array.from(progressPanel.children).forEach(function (c) {
           if (!c.classList.contains("wind-decor")) c.remove();
         });
