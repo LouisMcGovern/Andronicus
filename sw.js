@@ -4,7 +4,7 @@
  * - Images and fonts: saved copy first (they rarely change), refreshed in the background.
  * - Supabase, Stripe and other outside services are never cached.
  * Bump VERSION to clear old saved copies. */
-var VERSION = "andronicus-v5";
+var VERSION = "andronicus-v6";
 var CORE = [
   "/",
   "/index.html",

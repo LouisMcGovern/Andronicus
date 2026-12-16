@@ -15570,3 +15570,10 @@ body.game-open #content-levels .dv-flight { height: clamp(150px, 26vh, 230px); }
   /* Odd number of games: the last tile takes the full width */
   .level-landing__grid > .level-landing__card:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 6.4rem; }
 }
+.dv-msg.is-suggest { color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.dv-suggest {
+  padding: 0.35rem 0.85rem; border: 0; border-radius: 999px; cursor: pointer;
+  background: #fff; color: #0d3a66; font: inherit; font-size: 0.85rem; font-weight: 800;
+  box-shadow: 0 3px 0 #8fb3cf;
+}
+.dv-suggest:active { transform: translateY(2px); box-shadow: 0 1px 0 #8fb3cf; }

@@ -49,6 +49,8 @@
       notInList: "Pas dans notre liste. Essaie autre chose !",
       tooShort: "Écris un mot.",
       corrected: "On a compris « {w} ».",
+      didYouMean: "Tu voulais dire « {w} » ?",
+      yesThat: "Oui, c'est ça",
       timeUp: "Temps écoulé !",
       skipped: "Question passée.",
       next: "Question suivante →",
@@ -151,6 +153,8 @@
       notInList: "Not on our list. Try something else!",
       tooShort: "Type a word.",
       corrected: "We read « {w} ».",
+      didYouMean: "Did you mean « {w} »?",
+      yesThat: "Yes, that's it",
       timeUp: "Time's up!",
       skipped: "Prompt skipped.",
       next: "Next prompt →",
@@ -415,6 +419,21 @@
     }
     return prev[b.length];
   }
+  /**
+   * Show « Did you mean X? » under the input, with a button to accept X.
+   * res.suggest is the answer it would count as; onYes(suggest) when the player accepts.
+   */
+  function showSuggestion(msg, question, yesText, suggest, onYes) {
+    msg.innerHTML = "";
+    msg.className = "dv-msg is-suggest";
+    msg.appendChild(document.createTextNode(question + " "));
+    var yes = el("button", "dv-suggest", yesText);
+    yes.type = "button";
+    yes.addEventListener("click", function () {
+      onYes(suggest);
+    });
+    msg.appendChild(yes);
+  }
   function vibrate(p) {
     try {
       if (navigator.vibrate) navigator.vibrate(p);
@@ -638,10 +657,11 @@
       if (hit) return { ok: true, w: hit.w, tier: hit.tier, corrected: false };
     }
     if (exact) return { ok: false };
-    // Small typos: 1 letter for words of 5+, 2 letters for 9+. Only if one answer is clearly closest.
+    // Small typos are not accepted on their own: the player is asked « Did you mean … ? ».
+    // Only for close spellings (1 letter off for words of 4+, 2 for 8+) and only if one answer is clearly closest.
     var k0 = key(tries[tries.length - 1]);
     var kt = key(t);
-    var maxD = kt.length >= 9 ? 2 : kt.length >= 5 ? 1 : 0;
+    var maxD = kt.length >= 8 ? 2 : kt.length >= 4 ? 1 : 0;
     if (!maxD) return { ok: false };
     var best = null;
     var bestD = maxD + 1;
@@ -655,7 +675,7 @@
         tie = false;
       } else if (d === bestD) tie = true;
     });
-    if (best && bestD <= maxD && !tie) return { ok: true, w: idx[best].w, tier: idx[best].tier, corrected: true };
+    if (best && bestD <= maxD && !tie) return { ok: false, suggest: { ok: true, w: idx[best].w, tier: idx[best].tier, corrected: false } };
     return { ok: false };
   }
 
@@ -1359,6 +1379,13 @@
           if (res.ok) {
             sfx(res.tier >= 3 ? "rare" : "good");
             settle(res, "answer");
+          } else if (res.suggest) {
+            sfx("tick");
+            showSuggestion(msg, T("didYouMean", { w: res.suggest.w }), T("yesThat"), res.suggest, function (sg) {
+              if (settled) return;
+              sfx(sg.tier >= 3 ? "rare" : "good");
+              settle(sg, "answer");
+            });
           } else {
             sfx("bad");
             msg.textContent = res.empty ? T("tooShort") : T("notInList");
@@ -1871,6 +1898,14 @@
           e.preventDefault();
           if (over) return;
           var res = check(cat, input.value, ctx.course);
+          if (!res.ok && res.suggest) {
+            showSuggestion(msg, T("didYouMean", { w: res.suggest.w }), T("yesThat"), res.suggest, function (sg) {
+              if (over) return;
+              input.value = sg.w;
+              form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event("submit", { cancelable: true }));
+            });
+            return;
+          }
           if (!res.ok) {
             msg.textContent = res.empty ? T("tooShort") : T("notInList");
             msg.className = "dv-msg is-bad";
