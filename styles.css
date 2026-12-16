@@ -15407,3 +15407,105 @@ body.wind-zone .content-breadcrumb__current { color: #0d2f4c; }
 @keyframes breeze-away { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(var(--spin)); } }
 @keyframes breeze-leaf { from { transform: translate(0, 0) rotate(0deg); } to { transform: translate(calc(100vw + 60px), var(--dy)) rotate(720deg); } }
 @media (prefers-reduced-motion: reduce) { .breeze-intro { display: none; } }
+
+/* ==========================================================================
+   Level button: one small "Level ›" pill that opens Beginner / Intermediate / Advanced
+   ========================================================================== */
+.lvl-switch { position: relative; display: inline-block; padding: 0; border: 0; background: none; box-shadow: none; border-radius: 0; }
+.lvl-switch__toggle {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  height: 2rem; padding: 0 0.55rem 0 0.75rem; border-radius: 999px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+  background: rgba(255, 255, 255, 0.78); color: var(--ink-heading, #1b3426);
+  font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(13, 27, 42, 0.08);
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+.lvl-switch__toggle:hover { background: #fff; }
+.lvl-switch__toggle:active { transform: scale(0.97); }
+.lvl-switch__toggle:focus-visible { outline: 2px solid var(--accent, #2f6b47); outline-offset: 2px; }
+.lvl-switch__toggle-lab { font-weight: 600; color: var(--muted, #557258); }
+.lvl-switch__toggle .lvl-switch__meter { color: var(--accent, #2f6b47); }
+.lvl-switch__chev { display: inline-flex; transition: transform 0.25s ease; color: var(--muted, #557258); }
+.lvl-switch.is-open .lvl-switch__chev { transform: rotate(90deg); }
+.lvl-switch__menu {
+  position: absolute; top: calc(100% + 0.4rem); right: 0; z-index: 1100;
+  display: grid; gap: 0.2rem; min-width: 11rem; padding: 0.35rem;
+  border-radius: 16px; background: #fff; border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+  box-shadow: 0 14px 34px rgba(13, 27, 42, 0.18);
+  opacity: 0; visibility: hidden; transform: translateY(-6px) scale(0.98); transform-origin: top right;
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
+}
+.lvl-switch.is-open .lvl-switch__menu { opacity: 1; visibility: visible; transform: none; transition: opacity 0.18s ease, transform 0.18s ease; }
+.lvl-switch__menu .lvl-switch__btn { justify-content: flex-start; width: 100%; padding: 0.55rem 0.75rem; border-radius: 11px; font-size: 0.86rem; }
+.lvl-switch__menu .lvl-switch__btn:hover { background: rgba(13, 27, 42, 0.06); }
+.lvl-switch__menu .lvl-switch__btn.is-on:hover { background: var(--accent, #2f6b47); }
+@media (max-width: 640px) {
+  .lvl-switch { gap: 0; padding: 0; }
+  .lvl-switch__toggle-lab { display: none; }
+}
+
+/* ==========================================================================
+   Games open like an app: the game fills the whole screen under one slim bar
+   (back arrow · Andronicus · Level › · EN/FR). No breadcrumb, no frame around the game.
+   ========================================================================== */
+body.game-open #content-breadcrumb { display: none !important; }
+body.game-open.content-panel-open .panel-toolbar {
+  height: 3rem; padding: 0 0.6rem;
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(13, 27, 42, 0.08);
+}
+body.game-open.content-panel-open .panel-toolbar .btn-back-arrow { width: 2.1rem; height: 2.1rem; }
+body.game-open.content-panel-open .panel-toolbar__brand { font-size: 1.3rem !important; }
+
+/* Language: a small EN | FR pill */
+body.game-open .lang-switch--fixed {
+  top: 0.5rem; right: 0.6rem; height: 2rem; padding: 2px; gap: 2px;
+  border-radius: 999px; box-shadow: none; background: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+}
+body.game-open .lang-switch__btn {
+  font-size: 0; line-height: 1; padding: 0 0.6rem; border: 0; border-radius: 999px; min-width: 2.2rem;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+body.game-open .lang-switch__btn::after { content: attr(data-lang); text-transform: uppercase; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; }
+
+/* Level button sits in the top bar, left of the language pill */
+body.game-open #content-levels .lh-level-row {
+  position: fixed; top: 0.5rem; right: 6.3rem; z-index: 1001; margin: 0; display: block;
+}
+body.game-open #content-levels .lh-level-row.hidden { display: none; }
+/* The stepping-stones card had its own level switch: the top bar has it now */
+body.game-open #content-levels .vp-level .lvl-switch { display: none; }
+
+/* The game itself: edge to edge, at least a full screen tall */
+body.game-open #panel-content #content-levels { padding: 0; }
+body.game-open #panel-content #content-levels .level-article { padding: 0 !important; margin: 0; max-width: none; }
+body.game-open #panel-content #content-levels .learning-tools.learning-hub { margin: 0; max-width: none; }
+body.game-open #panel-content #content-levels .learning-hub__workspace,
+body.game-open #panel-content #content-levels .learning-hub__body { margin: 0; padding: 0; max-width: none; }
+body.game-open #panel-content #content-levels .tool-panel.learning-hub__panel {
+  margin: 0; max-width: none; width: 100%;
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  min-height: calc(100dvh - 3rem);
+  padding: 1.2rem clamp(0.8rem, 4vw, 3rem) calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+/* Blown Away: the sky is the whole screen */
+body.game-open #panel-content #content-levels .tool-panel[data-tool-panel="progress"] { padding: 0 !important; }
+body.game-open #content-levels .dv { border-radius: 0; box-shadow: none; min-height: calc(100dvh - 3rem); }
+body.game-open #content-levels .dv-screen { max-width: 880px; margin: 0 auto; }
+body.game-open #content-levels .dv-flight { height: clamp(150px, 26vh, 230px); }
+
+@media (max-width: 640px) {
+  body.game-open.content-panel-open .panel-toolbar__brand { font-size: 1.15rem !important; margin-left: 0.4rem; }
+  body.game-open #content-levels .lh-level-row { right: 6rem; }
+  body.game-open #panel-content #content-levels .tool-panel.learning-hub__panel {
+    padding: 0.8rem 0.7rem calc(1rem + env(safe-area-inset-bottom));
+    min-height: calc(100svh - 3rem);
+  }
+}
+@media (max-width: 400px) {
+  body.game-open.content-panel-open .panel-toolbar__brand { display: none; }
+}

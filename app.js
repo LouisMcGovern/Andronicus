@@ -7352,43 +7352,98 @@
     }
   }
 
-  /** getTool() says which game is open when a level is picked. */
+  /**
+   * getTool() says which game is open when a level is picked.
+   * Collapsed to one small "Level ›" button (current level + meter); tapping it opens the
+   * three levels, so the choice doesn't take up space in the game.
+   */
   function buildLevelSwitch(level, getTool) {
     const wrap = document.createElement("div");
     wrap.className = "lvl-switch";
-    wrap.setAttribute("role", "group");
-    wrap.setAttribute("data-i18n-aria", "level_switch_aria");
-    wrap.setAttribute("aria-label", I18n.t("level_switch_aria"));
-    const lab = document.createElement("span");
-    lab.className = "lvl-switch__lab";
-    lab.setAttribute("data-i18n", "vocab_path_difficulty");
-    lab.textContent = I18n.t("vocab_path_difficulty");
-    wrap.appendChild(lab);
     const prefix = courseOfLevel(level) === "fr" ? "fr-" : "";
     const here = baseLevelOf(level);
-    EN_LEVELS.forEach(function (base, i) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "lvl-switch__btn" + (base === here ? " is-on" : "");
-      b.setAttribute("aria-pressed", base === here ? "true" : "false");
+    const hereIdx = Math.max(0, EN_LEVELS.indexOf(here));
+
+    function makeMeter(idx) {
       const meter = document.createElement("span");
       meter.className = "lvl-switch__meter";
       meter.setAttribute("aria-hidden", "true");
       for (let k = 0; k < 3; k += 1) {
         const bar = document.createElement("i");
-        if (k <= i) bar.className = "is-on";
+        if (k <= idx) bar.className = "is-on";
         meter.appendChild(bar);
       }
+      return meter;
+    }
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "lvl-switch__toggle";
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("data-i18n-aria", "level_switch_aria");
+    toggle.setAttribute("aria-label", I18n.t("level_switch_aria"));
+    const tLab = document.createElement("span");
+    tLab.className = "lvl-switch__toggle-lab";
+    tLab.setAttribute("data-i18n", "level_switch_btn");
+    tLab.textContent = I18n.t("level_switch_btn");
+    const tCur = document.createElement("span");
+    tCur.className = "lvl-switch__toggle-cur";
+    tCur.setAttribute("data-i18n", "level_" + here);
+    tCur.textContent = I18n.t("level_" + here);
+    const chev = document.createElement("span");
+    chev.className = "lvl-switch__chev";
+    chev.setAttribute("aria-hidden", "true");
+    chev.innerHTML =
+      '<svg viewBox="0 0 24 24" width="14" height="14"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    toggle.appendChild(tLab);
+    toggle.appendChild(makeMeter(hereIdx));
+    toggle.appendChild(tCur);
+    toggle.appendChild(chev);
+    wrap.appendChild(toggle);
+
+    const menu = document.createElement("div");
+    menu.className = "lvl-switch__menu";
+    menu.setAttribute("role", "group");
+    menu.setAttribute("data-i18n-aria", "level_switch_aria");
+    menu.setAttribute("aria-label", I18n.t("level_switch_aria"));
+    EN_LEVELS.forEach(function (base, i) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "lvl-switch__btn" + (base === here ? " is-on" : "");
+      b.setAttribute("aria-pressed", base === here ? "true" : "false");
       const txt = document.createElement("span");
       txt.setAttribute("data-i18n", "level_" + base);
       txt.textContent = I18n.t("level_" + base);
-      b.appendChild(meter);
+      b.appendChild(makeMeter(i));
       b.appendChild(txt);
       b.addEventListener("click", function () {
+        setOpen(false);
         if (base === here) return;
         switchLevelKeepTool(prefix + base, getTool());
       });
-      wrap.appendChild(b);
+      menu.appendChild(b);
+    });
+    wrap.appendChild(menu);
+
+    function onDoc(e) {
+      if (!wrap.contains(e.target)) setOpen(false);
+    }
+    function onKey(e) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    function setOpen(on) {
+      wrap.classList.toggle("is-open", on);
+      toggle.setAttribute("aria-expanded", on ? "true" : "false");
+      if (on) {
+        document.addEventListener("pointerdown", onDoc, true);
+        document.addEventListener("keydown", onKey);
+      } else {
+        document.removeEventListener("pointerdown", onDoc, true);
+        document.removeEventListener("keydown", onKey);
+      }
+    }
+    toggle.addEventListener("click", function () {
+      setOpen(!wrap.classList.contains("is-open"));
     });
     return wrap;
   }
@@ -11840,7 +11895,8 @@
           playWordsIntro(root.querySelector('[data-tool-panel="words"]'));
         }
         currentTab = name;
-        if (levelRow) levelRow.classList.toggle("hidden", name === "vocab" || name === "leaderboard");
+        // The leaderboard covers every level; every other game gets the level button in the top bar.
+        if (levelRow) levelRow.classList.toggle("hidden", name === "leaderboard");
         workspaceTabs.forEach(function (b) {
           const on = b.getAttribute("data-tool") === name;
           b.classList.toggle("is-active", on);
