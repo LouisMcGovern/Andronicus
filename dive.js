@@ -714,6 +714,37 @@
     return shuffle(picked, rand);
   }
 
+  /**
+   * The daily prompts: everyone on the same course and level gets the same 7, and the level's
+   * whole list is worked through (in a shuffled order) before any
+   * prompt comes back.
+   */
+  function pickDaily(data, level, dayKeyStr, course, n) {
+    var pool = (data[level] || []).slice();
+    var li = LEVELS.indexOf(level);
+    for (var step = 1; pool.length < n * 5 && step < 2; step += 1) {
+      [li - step, li + step].forEach(function (j) {
+        if (j >= 0 && j < LEVELS.length) pool = pool.concat(data[LEVELS[j]] || []);
+      });
+    }
+    pool.sort(function (a, b) {
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    });
+    var len = pool.length;
+    if (!len) return [];
+    var p = dayKeyStr.split("-").map(Number);
+    var dayNum = Math.floor(Date.UTC(p[0], p[1] - 1, p[2]) / 86400000);
+    // One fixed shuffled order per course and level, walked through 7 a day: a prompt only comes back
+    // once all the others have been asked (66 prompts = about 9 days apart).
+    var deck = shuffle(pool, rng(hash("daily|" + course + "|" + level)));
+    var picked = [];
+    for (var k = 0; picked.length < Math.min(n, len); k += 1) {
+      var q = deck[(((dayNum * n + k) % len) + len) % len];
+      if (picked.indexOf(q) < 0) picked.push(q);
+    }
+    return picked;
+  }
+
   function findPrompt(data, id) {
     for (var i = 0; i < LEVELS.length; i += 1) {
       var list = data[LEVELS[i]] || [];
@@ -1192,7 +1223,7 @@
       var today = dateKey();
       var day = st.days[today];
       if (!day) {
-        var prompts = pickPrompts(data, ctx.level, today + "|" + ctx.course + "|" + ctx.level, PER_DIVE);
+        var prompts = pickDaily(data, ctx.level, today, ctx.course, PER_DIVE);
         day = { level: ctx.level, prompts: prompts.map(function (p) { return p.id; }), answers: [], done: false, score: 0 };
         st.days[today] = day;
         // Keep the last 60 days only.
@@ -1634,7 +1665,7 @@
           btn.type = "button";
           btn.addEventListener("click", function () {
             var lvl = day && day.level ? day.level : ctx.level;
-            var prompts = day && day.prompts ? day.prompts.map(function (id) { return findPrompt(data, id); }).filter(Boolean) : pickPrompts(data, lvl, dk + "|" + ctx.course + "|" + lvl, PER_DIVE);
+            var prompts = day && day.prompts ? day.prompts.map(function (id) { return findPrompt(data, id); }).filter(Boolean) : pickDaily(data, lvl, dk, ctx.course, PER_DIVE);
             play({
               mode: "archive",
               prompts: prompts,
