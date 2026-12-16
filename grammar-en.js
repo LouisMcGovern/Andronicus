@@ -402,6 +402,9 @@ window.ANDRONICUS_GRAMMAR_EN.intermediate = [
       ["mc", "My mum ___ me to be home by ten.", "", "told", ["said", "say", "talked"], "Une personne après (me) → told.", "A person after it (me) → told."],
       ["spot", "He *said me* that he was sorry.", "told me", "Avec une personne → told me.", "With a person → told me."],
       ["type", "« I saw the film. » → He said he had ___ the film.", "see", ["seen"], "Passé → had + participe passé (seen).", "Past → had + past participle (seen)."],
+      ["build", "She told me she was very tired."],
+      ["build", "He said he would call me later."],
+      ["build", "They said they had seen the film."],
     ],
   },
   {

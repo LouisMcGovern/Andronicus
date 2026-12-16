@@ -12858,6 +12858,278 @@
         exGridWrap.insertBefore(tensesBanner, exGridWrap.firstChild);
       }
 
+      /* ------------------------------------------------------------------
+       * Sentence builder game: pick a level and a topic, rebuild 10 sentences from word tiles.
+       * 2 points per sentence right first time, +5 for a perfect round (same points as the other games).
+       * ------------------------------------------------------------------ */
+      const SG_ROUND = 10;
+      const SG_POINTS = 2;
+      const SG_BONUS = 5;
+      const sgCourse = courseOfLevel(level);
+
+      function sgTopics(b) {
+        const G = window.AndGrammar;
+        const en = uiLang() === "en";
+        const out = [];
+        if (sgCourse === "en") {
+          ((window.ANDRONICUS_GRAMMAR_EN || {})[b] || []).forEach(function (l) {
+            out.push({ id: l.topic, label: en ? l.title.en : l.title.fr, sentences: G.sentencesFrom(l) });
+          });
+          (window.ANDRONICUS_TENSES_EN || []).forEach(function (t) {
+            if (t.level !== b) return;
+            const qs = [];
+            Object.keys(t.sets || {}).forEach(function (k) {
+              Array.prototype.push.apply(qs, t.sets[k]);
+            });
+            out.push({ id: t.id, label: (en ? "Tense: " : "Temps : ") + G.pick(t.name, { lang: uiLang() }), sentences: G.sentencesFrom({ ex: t.ex, q: qs }) });
+          });
+        } else {
+          const lv = learningData["fr-" + b];
+          ((lv && lv.exercises) || []).forEach(function (ex) {
+            const sentences = [];
+            (ex.examples || []).forEach(function (line) {
+              const g = parseGapLine(line);
+              if (!g) return;
+              const sx = (g.before + " " + g.answer + " " + g.after)
+                .replace(/\s*\([^)]*\)/g, "")
+                .replace(/\s+([.,!?])/g, "$1")
+                .replace(/\s+/g, " ")
+                .trim();
+              const n = sx.split(" ").length;
+              if (n >= 3 && n <= 12 && !/___|→|«|…/.test(sx) && sentences.indexOf(sx) < 0) sentences.push(sx);
+            });
+            out.push({ id: ex.topic, label: exerciseTopicLabel(ex), sentences: sentences });
+          });
+          (window.ANDRONICUS_TENSES_FR || []).forEach(function (t) {
+            if (t.level !== b) return;
+            out.push({ id: t.id, label: (en ? "Tense: " : "Temps : ") + G.pick(t.name, { lang: uiLang() }), sentences: G.sentencesFrom({ ex: t.ex }) });
+          });
+        }
+        return out.filter(function (x) {
+          return x.sentences.length >= 3;
+        });
+      }
+
+      function sgAward(n) {
+        const user = getActiveUser();
+        if (!user || !n) return;
+        const stats = ensureStats(user);
+        const lh = ensureLearningHub(stats);
+        lh.vocabPoints = Math.max(0, vocabPointsFromStats(stats) + n);
+        renderPointsBadge({ bump: n > 0 });
+        saveUsers();
+      }
+
+      let sgLevel = baseLevelOf(level);
+      let sgTopic = "mix";
+
+      function openSentenceGame() {
+        window.scrollTo({ top: 0, behavior: "instant" });
+        exLessonOpen = true;
+        activeExIdx = -1;
+        exGridWrap.classList.add("is-hidden-panel");
+        exLessonPanel.classList.remove("is-hidden-panel");
+        renderSentencePicker();
+      }
+
+      function sgShell() {
+        exLessonPanel.innerHTML = "";
+        const en = uiLang() === "en";
+        const backBtn = document.createElement("button");
+        backBtn.type = "button";
+        backBtn.className = "btn-text lh-lesson-view__back";
+        backBtn.textContent = I18n.t("learning_ex_back");
+        backBtn.addEventListener("click", function () {
+          renderExTopicList();
+          closeExLesson();
+        });
+        exLessonPanel.appendChild(backBtn);
+        const head = document.createElement("div");
+        head.className = "sg-head";
+        const h = document.createElement("h3");
+        h.className = "sg-title";
+        h.textContent = en ? "Sentence builder" : "Construis la phrase";
+        const sub = document.createElement("p");
+        sub.className = "sg-sub";
+        sub.textContent = en
+          ? "Put the words back in order. " + SG_POINTS + " points for each sentence right first time, +" + SG_BONUS + " for a perfect round."
+          : "Remets les mots dans l'ordre. " + SG_POINTS + " points par phrase réussie du premier coup, +" + SG_BONUS + " pour un sans-faute.";
+        head.appendChild(h);
+        head.appendChild(sub);
+        exLessonPanel.appendChild(head);
+        return en;
+      }
+
+      function renderSentencePicker() {
+        const en = sgShell();
+        const pick = document.createElement("div");
+        pick.className = "sg-pick";
+
+        const lvLab = document.createElement("p");
+        lvLab.className = "sg-label";
+        lvLab.textContent = en ? "1. Choose your level" : "1. Choisis ton niveau";
+        pick.appendChild(lvLab);
+        const lvRow = document.createElement("div");
+        lvRow.className = "sg-levels";
+        EN_LEVELS.forEach(function (b, i) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "sg-level" + (b === sgLevel ? " is-on" : "");
+          const meter = document.createElement("span");
+          meter.className = "lvl-switch__meter";
+          for (let k = 0; k < 3; k += 1) {
+            const bar = document.createElement("i");
+            if (k <= i) bar.className = "is-on";
+            meter.appendChild(bar);
+          }
+          btn.appendChild(meter);
+          btn.appendChild(document.createTextNode(I18n.t("level_" + b)));
+          btn.addEventListener("click", function () {
+            sgLevel = b;
+            sgTopic = "mix";
+            renderSentencePicker();
+          });
+          lvRow.appendChild(btn);
+        });
+        pick.appendChild(lvRow);
+
+        const tpLab = document.createElement("p");
+        tpLab.className = "sg-label";
+        tpLab.textContent = en ? "2. Choose a topic" : "2. Choisis un thème";
+        pick.appendChild(tpLab);
+        const topics = sgTopics(sgLevel);
+        const tpRow = document.createElement("div");
+        tpRow.className = "sg-topics";
+        const all = [{ id: "mix", label: en ? "Mix of the whole level" : "Mélange de tout le niveau", sentences: [] }].concat(topics);
+        all.forEach(function (tp) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "sg-topic" + (tp.id === sgTopic ? " is-on" : "") + (tp.id === "mix" ? " sg-topic--mix" : "");
+          btn.textContent = tp.label;
+          btn.addEventListener("click", function () {
+            sgTopic = tp.id;
+            Array.prototype.forEach.call(tpRow.children, function (c) {
+              c.classList.toggle("is-on", c === btn);
+            });
+          });
+          tpRow.appendChild(btn);
+        });
+        pick.appendChild(tpRow);
+
+        const go = document.createElement("button");
+        go.type = "button";
+        go.className = "sg-go";
+        go.textContent = en ? "Launch! 🚀" : "Décollage ! 🚀";
+        go.addEventListener("click", function () {
+          startSentenceRound(topics);
+        });
+        pick.appendChild(go);
+        exLessonPanel.appendChild(pick);
+      }
+
+      function startSentenceRound(topics) {
+        const en = sgShell();
+        let pool = [];
+        topics.forEach(function (tp) {
+          if (sgTopic === "mix" || tp.id === sgTopic) pool = pool.concat(tp.sentences);
+        });
+        pool = pool
+          .filter(function (x, i) {
+            return pool.indexOf(x) === i;
+          })
+          .sort(function () {
+            return Math.random() - 0.5;
+          })
+          .slice(0, SG_ROUND);
+        const topicName =
+          sgTopic === "mix"
+            ? (en ? "Mix · " : "Mélange · ") + I18n.t("level_" + sgLevel)
+            : (topics.find(function (x) {
+                return x.id === sgTopic;
+              }) || {}).label || "";
+        const bar = document.createElement("div");
+        bar.className = "sg-bar";
+        const tName = document.createElement("span");
+        tName.className = "sg-bar__topic";
+        tName.textContent = topicName;
+        const pts = document.createElement("span");
+        pts.className = "sg-bar__pts";
+        let earned = 0;
+        function drawPts() {
+          pts.textContent = "★ " + earned + (en ? " points" : " points");
+        }
+        drawPts();
+        bar.appendChild(tName);
+        bar.appendChild(pts);
+        exLessonPanel.appendChild(bar);
+
+        const change = document.createElement("button");
+        change.type = "button";
+        change.className = "gm-btn gm-btn--ghost";
+        change.textContent = en ? "Change topic" : "Changer de thème";
+        change.addEventListener("click", renderSentencePicker);
+
+        exLessonPanel.appendChild(
+          window.AndGrammar.practice(
+            pool.map(function (x) {
+              return ["build", x];
+            }),
+            {
+              lang: uiLang(),
+              theme: "space",
+              againLabel: en ? "New round" : "Nouvelle partie",
+              doneLabel: en ? "Round complete!" : "Partie terminée !",
+              onAgain: function () {
+                startSentenceRound(topics);
+              },
+              extraButton: change,
+              onAnswer: function (ok, first) {
+                if (!ok || !first) return 0;
+                earned += SG_POINTS;
+                drawPts();
+                sgAward(SG_POINTS);
+                return SG_POINTS;
+              },
+              onFinish: function (stars, firstTry, total) {
+                bumpLearningStreak(level);
+                let note = "";
+                if (firstTry === total && total > 0) {
+                  earned += SG_BONUS;
+                  drawPts();
+                  sgAward(SG_BONUS);
+                  note = en ? "Perfect round! +" + SG_BONUS + " bonus. " : "Sans-faute ! +" + SG_BONUS + " de bonus. ";
+                }
+                note += en ? "You earned " + earned + " points." : "Tu as gagné " + earned + " points.";
+                if (!getActiveUser()) {
+                  note += en ? " Sign in to keep your points." : " Connecte-toi pour garder tes points.";
+                }
+                return note;
+              },
+            }
+          )
+        );
+      }
+
+      {
+        const gameCard = document.createElement("button");
+        gameCard.type = "button";
+        gameCard.className = "sg-card";
+        gameCard.innerHTML =
+          '<span class="sg-card__art" aria-hidden="true"><i></i><i></i><i></i><b>🚀</b></span><span class="sg-card__text"><strong></strong><span></span></span><span class="sg-card__go"></span>';
+        function labelGameCard() {
+          const en = uiLang() === "en";
+          gameCard.querySelector("strong").textContent = en ? "Game: Sentence builder" : "Jeu : Construis la phrase";
+          gameCard.querySelector(".sg-card__text span").textContent = en
+            ? "Put the words in order, pick your level and topic, win points."
+            : "Remets les mots dans l'ordre, choisis ton niveau et ton thème, gagne des points.";
+          gameCard.querySelector(".sg-card__go").textContent = en ? "Play →" : "Jouer →";
+        }
+        labelGameCard();
+        learningToolsLangRefreshers.push(labelGameCard);
+        gameCard.addEventListener("click", openSentenceGame);
+        exGridWrap.insertBefore(gameCard, exGridWrap.firstChild);
+      }
+
       function renderExTopicList() {
         const exercises = data.exercises || [];
         let doneCount = 0;

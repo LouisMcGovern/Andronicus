@@ -499,11 +499,129 @@
     }, 750);
   }
 
+  /* ---------- Space scene for the grammar game ---------- */
+  var ROCKET =
+    '<svg viewBox="0 0 80 40" class="sp-rocket__svg" aria-hidden="true">' +
+    '<g class="sp-flame"><path d="M14 20 L-6 13 L0 20 L-6 27 Z" fill="#ffb02e"/><path d="M14 20 L2 16 L5 20 L2 24 Z" fill="#fff2a8"/></g>' +
+    '<path d="M22 12 L12 4 L16 14 Z" fill="#e2483d"/><path d="M22 28 L12 36 L16 26 Z" fill="#e2483d"/>' +
+    '<path d="M14 14 C30 6 56 6 72 20 C56 34 30 34 14 26 Z" fill="#f4f6fb"/>' +
+    '<path d="M60 12 C66 14 70 17 72 20 C70 23 66 26 60 28 Z" fill="#e2483d"/>' +
+    '<circle cx="44" cy="20" r="6" fill="#4a7dd8" stroke="#c9d3e6" stroke-width="2.5"/>' +
+    '<circle cx="42" cy="18" r="1.8" fill="#bcd4ff"/></svg>';
+  var PLANET =
+    '<svg viewBox="0 0 70 70" class="sp-planet__svg" aria-hidden="true">' +
+    '<circle cx="35" cy="35" r="20" fill="#7b6cf0"/><circle cx="29" cy="29" r="5" fill="#968af5"/><circle cx="42" cy="42" r="3.5" fill="#6658d8"/>' +
+    '<ellipse cx="35" cy="37" rx="32" ry="7" fill="none" stroke="#f2b632" stroke-width="3" transform="rotate(-14 35 37)"/>' +
+    '<path class="sp-flag" d="M35 15 L35 3 L46 7 L35 11" fill="#e2483d" stroke="#fff" stroke-width="1"/></svg>';
+  var ROCK =
+    '<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M6 10 L13 4 L23 6 L28 15 L23 25 L12 27 L4 19 Z" fill="#8c8a99"/>' +
+    '<circle cx="12" cy="12" r="3" fill="#6f6d7c"/><circle cx="20" cy="19" r="2.4" fill="#6f6d7c"/></svg>';
+
+  function spaceTrack() {
+    var t = el("div", "sp-track");
+    t.setAttribute("aria-hidden", "true");
+    var stars = "";
+    for (var i = 0; i < 26; i += 1) {
+      stars +=
+        '<i style="left:' + (Math.random() * 100).toFixed(1) + "%;top:" + (Math.random() * 100).toFixed(1) +
+        "%;animation-delay:" + (Math.random() * 3).toFixed(2) + "s;opacity:" + (0.4 + Math.random() * 0.6).toFixed(2) + '"></i>';
+    }
+    t.innerHTML =
+      '<span class="sp-stars">' + stars + "</span>" +
+      '<span class="sp-planet">' + PLANET + "</span>" +
+      '<span class="sp-rocket"><span class="sp-rocket__inner">' + ROCKET + "</span></span>";
+    var rocket = t.querySelector(".sp-rocket");
+    var inner = t.querySelector(".sp-rocket__inner");
+    var boostTimer = null;
+    return {
+      node: t,
+      move: function (frac) {
+        rocket.style.left = "calc((100% - 130px) * " + Math.max(0, Math.min(1, frac)).toFixed(3) + " + 8px)";
+        t.classList.add("is-flying");
+        clearTimeout(boostTimer);
+        boostTimer = setTimeout(function () {
+          t.classList.remove("is-flying");
+        }, 900);
+      },
+      cheer: function () {
+        inner.classList.remove("is-boost");
+        void inner.offsetWidth;
+        inner.classList.add("is-boost");
+        var puff = el("span", "sp-spark");
+        for (var i = 0; i < 8; i += 1) {
+          var g = el("i");
+          var a = (i / 8) * Math.PI * 2;
+          g.style.setProperty("--dx", (Math.cos(a) * 26).toFixed(0) + "px");
+          g.style.setProperty("--dy", (Math.sin(a) * 18).toFixed(0) + "px");
+          puff.appendChild(g);
+        }
+        rocket.appendChild(puff);
+        setTimeout(function () {
+          puff.remove();
+        }, 800);
+      },
+      tumble: function () {
+        var r = el("span", "sp-rock");
+        r.innerHTML = ROCK;
+        t.appendChild(r);
+        inner.classList.remove("is-shake");
+        void inner.offsetWidth;
+        inner.classList.add("is-shake");
+        setTimeout(function () {
+          r.remove();
+        }, 1500);
+      },
+      arrive: function () {
+        t.classList.add("is-arrived");
+      },
+      reset: function () {
+        t.classList.remove("is-arrived");
+      },
+    };
+  }
+
+  /** Every full sentence a lesson can give for word-order practice. */
+  function sentencesFrom(lesson) {
+    var out = [];
+    function add(sx) {
+      sx = String(sx || "")
+        .replace(/\*\*/g, "")
+        .replace(/\s*\([^)]*\)/g, "")
+        .replace(/\s+([.,!?])/g, "$1")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!sx || /___|→|«|»|…|\/| — |^—/.test(sx)) return;
+      var n = sx.split(" ").length;
+      if (n < 3 || n > 12) return;
+      if (!/^[A-Z]/.test(sx)) sx = sx.charAt(0).toUpperCase() + sx.slice(1);
+      if (out.indexOf(sx) < 0) out.push(sx);
+    }
+    (lesson.ex || []).forEach(add);
+    (lesson.q || []).forEach(function (q) {
+      if (q[0] === "build") add(q[1]);
+      else if (q[0] === "mc" || q[0] === "type") {
+        var ans = q[0] === "mc" ? q[3] : Array.isArray(q[3]) ? q[3][0] : q[3];
+        var parts = String(q[1]).split("___");
+        var bits = String(ans).split(" / ");
+        if (bits.length !== parts.length - 1) {
+          if (parts.length !== 2) return;
+          bits = [ans];
+        }
+        var sx = parts[0];
+        for (var i = 0; i < bits.length; i += 1) sx += (bits[i] === "—" ? "" : bits[i]) + parts[i + 1];
+        add(sx);
+      }
+    });
+    return out;
+  }
+
   function practice(questions, opts) {
     opts = opts || {};
     var desert = opts.theme === "desert";
-    var wrap = el("div", "gm-practice" + (desert ? " gm-practice--desert" : ""));
-    var track = desert ? desertTrack() : null;
+    var space = opts.theme === "space";
+    var wrap = el("div", "gm-practice" + (desert ? " gm-practice--desert" : "") + (space ? " gm-practice--space" : ""));
+    var track = desert ? desertTrack() : space ? spaceTrack() : null;
+    var current = null;
     if (track) wrap.appendChild(track.node);
     var body = el("div", "gm-practice__body");
     wrap.appendChild(body);
@@ -514,6 +632,17 @@
       qOpts[k] = opts[k];
     });
     qOpts._onAnswer = function (ok, box) {
+      var first = current && !seen[current.id];
+      if (opts.onAnswer) {
+        var pts = opts.onAnswer(ok, first);
+        if (pts > 0) {
+          var pop = el("span", "gm-pts", "+" + pts);
+          box.appendChild(pop);
+          setTimeout(function () {
+            pop.remove();
+          }, 1200);
+        }
+      }
       if (!track) return;
       if (ok) {
         streak += 1;
@@ -572,14 +701,16 @@
           st.appendChild(sp);
         }
         res.appendChild(st);
-        res.appendChild(el("h4", "gm-result__title", T(opts, "done")));
+        res.appendChild(el("h4", "gm-result__title", opts.doneLabel || T(opts, "done")));
         res.appendChild(el("p", "gm-result__score", T(opts, "score", { n: String(firstTry), t: String(total) })));
-        var again = el("button", "gm-btn gm-btn--primary", T(opts, "again"));
+        var note = opts.onFinish ? opts.onFinish(n, firstTry, total) : null;
+        if (note) res.appendChild(el("p", "gm-result__note", note));
+        var again = el("button", "gm-btn gm-btn--primary", opts.againLabel || T(opts, "again"));
         again.type = "button";
-        again.addEventListener("click", start);
+        again.addEventListener("click", opts.onAgain || start);
         res.appendChild(again);
+        if (opts.extraButton) res.appendChild(opts.extraButton);
         body.appendChild(res);
-        if (opts.onFinish) opts.onFinish(n, firstTry, total);
         return;
       }
       step += 1;
@@ -593,6 +724,7 @@
         body.appendChild(bar);
       }
       var item = queue[0];
+      current = item;
       var meta = el("p", "gm-step", T(opts, "progress", { n: String(step), t: String(total + retries) }));
       if (seen[item.id]) meta.appendChild(el("span", "gm-step__retry", T(opts, "retry")));
       body.appendChild(meta);
@@ -795,6 +927,7 @@
     practice: practice,
     timeline: timeline,
     verbTable: verbTable,
+    sentencesFrom: sentencesFrom,
     miniLine: miniLine,
     section: section,
     t: T,
