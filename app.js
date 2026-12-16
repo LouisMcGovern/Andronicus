@@ -10719,6 +10719,29 @@
     updateContentBreadcrumb();
   });
 
+  /* Phones: the language pill slides away while scrolling down and comes back on scrolling up,
+     so it never sits on top of the text being read. */
+  (function () {
+    let lastY = window.scrollY;
+    let ticking = false;
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(function () {
+          const y = window.scrollY;
+          if (Math.abs(y - lastY) > 6) {
+            document.body.classList.toggle("scrolling-down", y > lastY && y > 80);
+            lastY = y;
+          }
+          ticking = false;
+        });
+      },
+      { passive: true }
+    );
+  })();
+
   function setContentPanelOpen(on) {
     document.body.classList.toggle("content-panel-open", on);
     syncVocabZone();
@@ -10863,6 +10886,7 @@
     function applyHomeView() {
       panelHome.classList.remove("hidden");
       panels.forEach((p) => p.classList.add("hidden"));
+      document.body.classList.remove("section-open");
       mainNav.classList.remove("hidden");
       btnHome.classList.add("hidden");
       setContentPanelOpen(false);
@@ -10938,6 +10962,8 @@
 
     function applySectionView() {
       setContentPanelOpen(id === "content");
+      // Lets phones shrink the big header while About, Booking, Account… are open.
+      document.body.classList.toggle("section-open", id !== "home");
       panelHome.classList.add("hidden");
       panels.forEach((p) => {
         p.classList.toggle("hidden", p.id !== "panel-" + id);
