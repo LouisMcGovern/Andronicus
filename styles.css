@@ -15577,3 +15577,9 @@ body.game-open #content-levels .dv-flight { height: clamp(150px, 26vh, 230px); }
   box-shadow: 0 3px 0 #8fb3cf;
 }
 .dv-suggest:active { transform: translateY(2px); box-shadow: 0 1px 0 #8fb3cf; }
+.dict__accent { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; margin: 0.6rem 0 0.2rem; border-radius: 18px; }
+@media (max-width: 640px) {
+  .dict__accent { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; border-radius: 999px; }
+  .dict__accent .dict__voicelabel { display: none; }
+  .dict__accent .dict__voicebtn { padding: 0.35rem 0.1rem; font-size: 0.74rem; text-align: center; white-space: nowrap; }
+}

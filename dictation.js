@@ -177,6 +177,29 @@
     } catch (e) {}
   }
 
+  /* Accent for the English course: neutral (default), American, Irish or British. */
+  var ACCENT_PREF_KEY = "andronicus_dictation_accent";
+  var ACCENTS = ["neutral", "us", "ie", "gb"];
+  function getAccent() {
+    try {
+      var a = localStorage.getItem(ACCENT_PREF_KEY);
+      if (ACCENTS.indexOf(a) >= 0) return a;
+    } catch (e) {}
+    return "neutral";
+  }
+  function setAccent(a) {
+    try {
+      localStorage.setItem(ACCENT_PREF_KEY, a);
+    } catch (e) {}
+  }
+  /* Which device-voice locales suit each accent, best first (used when the human-sounding voices aren't available). */
+  var ACCENT_LOCALES = {
+    neutral: ["en-ca", "en-us", "en-gb", "en-ie", "en-au", "en-nz"],
+    us: ["en-us", "en-ca"],
+    ie: ["en-ie", "en-gb"],
+    gb: ["en-gb", "en-ie", "en-au"],
+  };
+
   function langOf(v) {
     return String(v.lang || "").replace("_", "-").toLowerCase();
   }
@@ -232,6 +255,17 @@
       });
       return { voice: top, exact: !top || genderOf(top) === gender || !genderOf(top) };
     }
+    /* English: keep only voices with the chosen accent when the device has any. */
+    var locs = ACCENT_LOCALES[getAccent()] || ACCENT_LOCALES.neutral;
+    var withAccent = list.filter(function (v) {
+      return locs.indexOf(langOf(v)) >= 0;
+    });
+    var pref = locs[0];
+    var strict = withAccent.filter(function (v) {
+      return langOf(v) === pref;
+    });
+    if (strict.length) list = strict;
+    else if (withAccent.length) list = withAccent;
     var best = null;
     var bestAny = null;
     list.forEach(function (v) {
@@ -246,8 +280,83 @@
     if (typeof synth.addEventListener === "function") synth.addEventListener("voiceschanged", function () {});
   }
 
+  /* ---------- human-sounding voices (/api/tts, Azure neural voices) ----------
+     Each sentence is fetched once as an mp3, then cached. If the service isn't set up or fails,
+     the device's own voices are used instead. */
+  var neuralOff = false;
+  var audioEl = null;
+  function neuralVoiceKey(gender, lang) {
+    if (lang === "fr") return "fr-" + gender;
+    var a = getAccent();
+    return "en-" + (a === "neutral" ? "neutral" : a) + "-" + gender;
+  }
+  function stopAudio() {
+    if (audioEl) {
+      try {
+        audioEl.onended = audioEl.onerror = null;
+        audioEl.pause();
+      } catch (e) {}
+    }
+  }
+  function speakNeural(text, rate, gender, onStart, onEnd, lang, fallback) {
+    stopAudio();
+    if (synth) synth.cancel();
+    var url =
+      "/api/tts?v=" + encodeURIComponent(neuralVoiceKey(gender, lang)) +
+      "&r=" + (rate < RATE_NORMAL ? "slow" : "normal") +
+      "&t=" + encodeURIComponent(text);
+    var a = new Audio();
+    audioEl = a;
+    var started = false;
+    var failed = false;
+    function fail() {
+      if (failed || started) return;
+      failed = true;
+      neuralOff = true;
+      fallback();
+    }
+    a.preload = "auto";
+    a.onplaying = function () {
+      if (started) return;
+      started = true;
+      if (onStart) onStart();
+    };
+    a.onended = function () {
+      if (onEnd) onEnd();
+    };
+    a.onerror = function () {
+      if (started) {
+        if (onEnd) onEnd();
+      } else fail();
+    };
+    a.src = url;
+    var p = a.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(function (err) {
+        // Autoplay refusal isn't a broken service: let the device voice speak this time only.
+        if (err && err.name === "NotAllowedError") {
+          if (!started && !failed) {
+            failed = true;
+            fallback();
+          }
+        } else fail();
+      });
+    }
+    return true;
+  }
+
   function speak(text, rate, gender, onStart, onEnd, lang) {
+    if (!neuralOff && typeof Audio !== "undefined" && location.protocol.indexOf("http") === 0) {
+      return speakNeural(text, rate, gender, onStart, onEnd, lang, function () {
+        speakDevice(text, rate, gender, onStart, onEnd, lang);
+      });
+    }
+    return speakDevice(text, rate, gender, onStart, onEnd, lang);
+  }
+
+  function speakDevice(text, rate, gender, onStart, onEnd, lang) {
     if (!synth) return false;
+    stopAudio();
     synth.cancel();
     var picked = pickVoice(gender, lang);
     var u = new SpeechSynthesisUtterance(text);
@@ -257,8 +366,8 @@
     /* No voice of the right gender on this device: shift the pitch instead. */
     if (!picked.exact) {
       var g = picked.voice ? genderOf(picked.voice) : "";
-      if (gender === "male" && g !== "male") u.pitch = 0.85;
-      if (gender === "female" && g !== "female") u.pitch = 1.12;
+      if (gender === "male" && g !== "male") u.pitch = 0.9;
+      if (gender === "female" && g !== "female") u.pitch = 1.07;
     }
     u.onstart = onStart || null;
     u.onend = u.onerror = onEnd || null;
@@ -329,6 +438,7 @@
 
     function goTo(i) {
       if (i < 0 || i > state.best || i >= list.length) return;
+      stopAudio();
       if (synth) synth.cancel();
       state.pos = i;
       var k = String(i);
@@ -406,6 +516,31 @@
         top.appendChild(seg);
       }
       card.appendChild(top);
+
+      /* Accent (English course): neutral by default, or American, Irish, British. */
+      if (lang === "en") {
+        var acc = el("div", "dict__voice dict__accent");
+        acc.setAttribute("role", "group");
+        acc.setAttribute("aria-label", t("dict_accent"));
+        acc.appendChild(el("span", "dict__voicelabel", t("dict_accent")));
+        ACCENTS.forEach(function (a) {
+          var on = getAccent() === a;
+          var b = el("button", "dict__voicebtn" + (on ? " is-on" : ""), t("dict_accent_" + a));
+          b.type = "button";
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+          b.addEventListener("click", function () {
+            setAccent(a);
+            acc.querySelectorAll(".dict__voicebtn").forEach(function (x) {
+              var o = x === b;
+              x.classList.toggle("is-on", o);
+              x.setAttribute("aria-pressed", o ? "true" : "false");
+            });
+            play(RATE_NORMAL, playBtn);
+          });
+          acc.appendChild(b);
+        });
+        card.appendChild(acc);
+      }
 
       if (!synth) {
         card.appendChild(el("p", "dict__warn", t("dict_no_speech")));
@@ -724,6 +859,7 @@
         render(false);
       },
       stop: function () {
+        stopAudio();
         if (synth) synth.cancel();
       },
     };

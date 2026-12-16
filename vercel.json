@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/tts.js": {
+      "includeFiles": "dictation-data*.js"
+    }
+  }
+}
