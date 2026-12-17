@@ -304,7 +304,7 @@ window.ANDRONICUS_DICTATION = {
     "3|Her enthusiasm was hardly contagious.",
     "1|Time will tell.",
     "2|The proposal was shelved indefinitely.",
-    "3|The subtle debt was finally acknowledged.",
+    "3|The subtle hint about his debt was ignored.",
     "2|It's no use complaining about it now.",
     "3|Thoroughness is what distinguishes the best researchers.",
     "1|Fair enough.",

@@ -745,6 +745,63 @@
     return picked;
   }
 
+  /**
+   * Free practice: the next prompts of a shuffled order kept on this device (per course, level
+   * and theme), so practice works through every prompt before any comes back.
+   */
+  function pickPractice(data, level, course, n, pack) {
+    var pool = (data[level] || []).slice();
+    var li = LEVELS.indexOf(level);
+    if (pack) {
+      pool = [];
+      LEVELS.forEach(function (l) {
+        pool = pool.concat((data[l] || []).filter(function (p) {
+          return p.pack === pack;
+        }));
+      });
+    } else if (pool.length < n * 5) {
+      [li - 1, li + 1].forEach(function (j) {
+        if (j >= 0 && j < LEVELS.length) pool = pool.concat(data[LEVELS[j]] || []);
+      });
+    }
+    pool.sort(function (a, b) {
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    });
+    var len = pool.length;
+    if (!len) return [];
+    var key = "practice|" + course + "|" + level + "|" + (pack || "all");
+    var store = {};
+    try {
+      store = JSON.parse(localStorage.getItem("andronicus_dive_rotation") || "{}") || {};
+    } catch (e) {}
+    var r = store[key];
+    if (!r || r.n !== len || !r.order || r.order.length !== len) r = { n: len, order: shuffle(seqTo(len)), pos: 0 };
+    var out = [];
+    while (out.length < Math.min(n, len)) {
+      if (r.pos >= len) {
+        var used = out.slice();
+        var fresh = shuffle(seqTo(len));
+        r.order = fresh.filter(function (i) { return used.indexOf(i) < 0; }).concat(used);
+        r.pos = 0;
+      }
+      var i = r.order[r.pos];
+      r.pos += 1;
+      if (out.indexOf(i) < 0) out.push(i);
+    }
+    store[key] = r;
+    try {
+      localStorage.setItem("andronicus_dive_rotation", JSON.stringify(store));
+    } catch (e) {}
+    return out.map(function (i) {
+      return pool[i];
+    });
+  }
+  function seqTo(n) {
+    var a = [];
+    for (var i = 0; i < n; i += 1) a.push(i);
+    return a;
+  }
+
   function findPrompt(data, id) {
     for (var i = 0; i < LEVELS.length; i += 1) {
       var list = data[LEVELS[i]] || [];
@@ -1627,7 +1684,7 @@
         b.appendChild(el("span", null, pk ? packs[pk] + " ×" : ""));
         b.addEventListener("click", function () {
           lastPack = pk;
-          var prompts = pickPrompts(data, ctx.level, "practice|" + Date.now() + "|" + Math.random(), PER_DIVE, pk || null);
+          var prompts = pickPractice(data, ctx.level, ctx.course, PER_DIVE, pk || null);
           play({
             mode: "practice",
             prompts: prompts,

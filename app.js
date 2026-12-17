@@ -633,7 +633,7 @@
           { front: "Attic", back: "Grenier" },
           { front: "Garden", back: "Jardin" },
           { front: "Gate", back: "Portail" },
-          { front: "Key", back: "Clef" },
+          { front: "Doorknob", back: "Poignée de porte" },
           { front: "Lock", back: "Serrure" },
           { front: "Smoke alarm", back: "Détecteur de fumée" },
           { front: "Bin / trash", back: "Poubelle" },
@@ -2652,6 +2652,71 @@
     }
     return out;
   }
+  /**
+   * `count` different indices out of 0..n-1, walking through a shuffled order that is kept
+   * on this device under `key`: nothing comes back until every item has been used once.
+   * When the list changes size, a new order starts.
+   */
+  const ROTATION_STORE = "andronicus_rotation";
+  function rotatingPick(key, n, count) {
+    count = Math.min(count, n);
+    if (n <= 0 || count <= 0) return [];
+    let store = {};
+    try {
+      store = JSON.parse(localStorage.getItem(ROTATION_STORE) || "{}") || {};
+    } catch (e) {
+      store = {};
+    }
+    function freshOrder() {
+      const a = [];
+      for (let i = 0; i < n; i += 1) a.push(i);
+      for (let i = n - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = a[i];
+        a[i] = a[j];
+        a[j] = t;
+      }
+      return a;
+    }
+    let r = store[key];
+    if (!r || r.n !== n || !Array.isArray(r.order) || r.order.length !== n) r = { n: n, order: freshOrder(), pos: 0 };
+    const out = [];
+    let guard = 0;
+    while (out.length < count && guard < n * 3) {
+      guard += 1;
+      if (r.pos >= n) {
+        // New round: what was just shown goes to the end of the new order.
+        const recent = {};
+        out.forEach(function (i) {
+          recent[i] = true;
+        });
+        (r.last || []).forEach(function (i) {
+          recent[i] = true;
+        });
+        const fresh = freshOrder();
+        r.order = fresh
+          .filter(function (i) {
+            return !recent[i];
+          })
+          .concat(
+            fresh.filter(function (i) {
+              return recent[i];
+            })
+          );
+        r.pos = 0;
+      }
+      const i = r.order[r.pos];
+      r.pos += 1;
+      if (out.indexOf(i) < 0) out.push(i);
+    }
+    r.last = out.slice(0, 60);
+    store[key] = r;
+    try {
+      localStorage.setItem(ROTATION_STORE, JSON.stringify(store));
+    } catch (e) {}
+    return out;
+  }
+
   /** Questions for one French tense: more verbs and typed answers as the level goes up. */
   function frTenseQuestions(key, base) {
     const all = (window.ANDRONICUS_FR_VERBS || []).filter(function (v) {
@@ -2662,16 +2727,19 @@
     const otherKeys = ["present", "imparfait", "futur", "conditionnel", "subjonctif", "pc"].filter(function (k) {
       return k !== key;
     });
+    // Every (verb, person) of the level in turn: a form only comes back once all the others have been asked.
+    const pairs = [];
+    pool.forEach(function (v) {
+      frForms(v, key).forEach(function (f, i) {
+        pairs.push([v, i]);
+      });
+    });
+    const order = rotatingPick("frt|" + key + "|" + base, pairs.length, 8);
     const qs = [];
-    const used = {};
-    let guard = 0;
-    while (qs.length < 8 && guard < 200) {
-      guard += 1;
-      const v = pool[Math.floor(Math.random() * pool.length)];
+    for (let oi = 0; oi < order.length && qs.length < 8; oi += 1) {
+      const v = pairs[order[oi]][0];
       const forms = frForms(v, key);
-      const pi = Math.floor(Math.random() * forms.length);
-      if (used[v[0] + pi]) continue;
-      used[v[0] + pi] = true;
+      const pi = pairs[order[oi]][1];
       const isImp = key === "imperatif";
       const parts = isImp ? { pron: "", rest: forms[pi] } : frSplit(forms[pi]);
       const who = isImp ? ["(tu)", "(nous)", "(vous)"][pi] + " " : "";
@@ -4972,6 +5040,7 @@
     });
     const bank = {
       level: baseLevelOf(level),
+      course: courseOfLevel(level),
       words: words,
       byKey: byKey,
       order: order,
@@ -5348,10 +5417,46 @@
     };
   }
 
-  function vocabLookalikeScore(word, cand, answerField, prompt, level) {
+  /**
+   * What kind of item a word is, read from its English side: a question, a whole phrase
+   * ("I'm hungry", "Help!"), a verb ("to swim"), a noun with an article ("the bakery") or
+   * anything else. Wrong options must be the same kind as the answer: a question offered
+   * next to three nouns makes no sense and gives the answer away.
+   */
+  const VOCAB_LINKERS = {};
+  (
+    "however|therefore|thus|hence|indeed|nevertheless|nonetheless|furthermore|moreover|besides|in short|all in all|" +
+    "admittedly|on the other hand|on the one hand|finally|then|next|first|firstly|secondly|lastly|so|because|because of|since|" +
+    "although|even though|even if|yet|still|instead|instead of|thanks to|suddenly|at the same time|rather|quite|" +
+    "from time to time|every day|usually|in fact|actually|of course|in addition|also|in conclusion|to sum up|for example|" +
+    "in other words|that is to say|whereas|unless|provided that|as long as|in the long run|in the short term|at first|" +
+    "at first glance|so far|for the time being|in the meantime|by contrast|overall|consequently|as a result|despite|" +
+    "in spite of the fact that|regardless of|given that|assuming that|not to mention|let alone|on balance|by and large|" +
+    "to a certain extent|in theory|in practice|arguably|undeniably|apparently|allegedly|supposedly|ironically|surprisingly|" +
+    "inevitably|essentially|primarily|ultimately|eventually|currently|hopefully|thereby|whereby|notably|rightly|both|" +
+    "all the same|personally|in general|maybe|perhaps|probably|now|today|tomorrow|yesterday|later|here|there|soon|late|early"
+  )
+    .split("|")
+    .forEach(function (x) {
+      VOCAB_LINKERS[x] = true;
+    });
+  function vocabKind(w, course) {
+    const t = String(course === "fr" ? w.fr : w.en).trim().toLowerCase();
+    const first = t.split("/")[0].replace(/\([^)]*\)/g, "").replace(/[.…!]+$/, "").trim();
+    if (VOCAB_LINKERS[first]) return "link";
+    if (/\?\s*$/.test(t)) return "q";
+    if (/^to /.test(t)) return "verb";
+    if (/^(the|a|an) /.test(t)) return "noun";
+    if (/(!|…|\.\.\.)\s*$/.test(t)) return "phrase";
+    if (/^(i|i'm|i'd|i've|i'll|it's|it|let's|let|we|we're|you|you're|he|she|they|that's|there's|there|what|how|where|why|when|who|can|could|do|does|is|are|please|see|have|good|thank|thanks)\b/.test(t) && t.split(" ").length > 1) return "phrase";
+    return "other";
+  }
+
+  function vocabLookalikeScore(word, cand, answerField, prompt, level, course) {
     const a = vocabShape(word[answerField]);
     const c = vocabShape(cand[answerField]);
     let s = 0;
+    if (vocabKind(word, course) !== vocabKind(cand, course)) s -= 8;
     if (cand.deck === word.deck) s += 3;
     // Same shape: the number of words is the first thing students use to rule options out.
     const dw = Math.abs(a.tokens.length - c.tokens.length);
@@ -5401,7 +5506,7 @@
         return w.key !== key && !vocabSameMeaning(word, w);
       })
       .map(function (w) {
-        return { w: w, s: vocabLookalikeScore(word, w, answerField, prompt, level) + Math.random() * 0.5 };
+        return { w: w, s: vocabLookalikeScore(word, w, answerField, prompt, level, bank.course) + Math.random() * 0.5 };
       })
       .sort(function (a, b) {
         return b.s - a.s;
@@ -5411,7 +5516,9 @@
     // like the answer (or like the word being asked). Fall back to the rest only if
     // a topic is too small to fill the options.
     const ans = vocabShape(word[answerField]);
+    const ansKind = vocabKind(word, bank.course);
     function isTrap(w) {
+      if (vocabKind(w, bank.course) !== ansKind) return false;
       if (w.deck === word.deck) return true;
       const c = vocabShape(w[answerField]);
       if (ans.main.length >= 4 && c.main.length >= 4) {
@@ -5441,7 +5548,20 @@
       advanced: [3, 3],
     };
     const win = windows[level] || windows.beginner;
-    const size = Math.max(optionCount - 1, Math.round(win[0] + (win[1] - win[0]) * t));
+    let size = Math.max(optionCount - 1, Math.round(win[0] + (win[1] - win[0]) * t));
+    // Same kind first (questions with questions, verbs with verbs…), and never draw from
+    // other kinds while there are enough of the right kind to fill the options.
+    const sameKind = pool.filter(function (p) {
+      return vocabKind(p.w, bank.course) === ansKind;
+    });
+    if (sameKind.length >= optionCount - 1) {
+      const otherKind = pool.filter(function (p) {
+        return vocabKind(p.w, bank.course) !== ansKind;
+      });
+      pool.length = 0;
+      Array.prototype.push.apply(pool, sameKind.concat(otherKind));
+      size = Math.min(size, sameKind.length);
+    }
     const picks = shuffleInPlace(pool.slice(0, size)).concat(pool.slice(size));
 
     const answer = word[answerField];
@@ -9084,23 +9204,16 @@
     return "mastered";
   }
 
-  function buildFlashcardSessionIndices(deckLen) {
+  function buildFlashcardSessionIndices(deckLen, rotationKey) {
     if (deckLen <= 0) return [];
     if (deckLen <= FLASHCARD_SESSION_CAP) {
       const arr = [];
       for (let i = 0; i < deckLen; i += 1) arr.push(i);
       return arr;
     }
-    const picked = {};
-    const out = [];
-    while (out.length < FLASHCARD_SESSION_CAP) {
-      const r = Math.floor(Math.random() * deckLen);
-      if (!picked[r]) {
-        picked[r] = true;
-        out.push(r);
-      }
-    }
-    return out.sort(function (a, b) {
+    // Big decks: each session takes the next 48 cards of a shuffled order, so the whole
+    // deck is seen before any card comes back.
+    return rotatingPick("fc|" + (rotationKey || deckLen), deckLen, FLASHCARD_SESSION_CAP).sort(function (a, b) {
       return a - b;
     });
   }
@@ -13187,10 +13300,12 @@
           .filter(function (x, i) {
             return pool.indexOf(x) === i;
           })
-          .sort(function () {
-            return Math.random() - 0.5;
-          })
-          .slice(0, SG_ROUND);
+          .sort();
+        // Next sentences of this topic's rotation: none comes back until all have been built.
+        const pickIdx = rotatingPick("sg|" + sgLevel + "|" + sgTopic, pool.length, SG_ROUND);
+        pool = pickIdx.map(function (i) {
+          return pool[i];
+        });
         const topicName =
           sgTopic === "mix"
             ? (en ? "Mix · " : "Mélange · ") + I18n.t("level_" + sgLevel)
@@ -13962,7 +14077,7 @@
             if (wrongKeyFilter.has(flashcardCardKey(deck[i]))) sessionIndices.push(i);
           }
         } else {
-          sessionIndices = buildFlashcardSessionIndices(deck.length);
+          sessionIndices = buildFlashcardSessionIndices(deck.length, level + "|" + activeTopic);
         }
         if (!sessionIndices.length) {
           sessionPos = 0;

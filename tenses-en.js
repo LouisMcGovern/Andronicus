@@ -87,7 +87,7 @@ window.ANDRONICUS_TENSES_EN = [
       intermediate: [
         ["mc", "I ___ my grandparents this weekend. It's all arranged.", "visit", "am visiting", ["visit", "visits", "will visiting"], "Projet organisé → présent continu.", "Arranged plan → present continuous."],
         ["mc", "I ___ what you mean.", "understand", "understand", ["am understanding", "understanding", "am understand"], "understand ne se met pas en -ing.", "understand doesn't take -ing."],
-        ["mc", "She ___ her mum a lot these days.", "help", "is helping", ["helps", "help", "helping"], "these days (en ce moment, temporaire) → continu.", "these days (temporary) → continuous."],
+        ["mc", "She ___ her mum a lot these days.", "help", "is helping", ["is help", "help", "helping"], "these days (en ce moment, temporaire) → continu.", "these days (temporary) → continuous."],
         ["spot", "I *am knowing* the answer.", "know", "know ne se met pas en -ing.", "know doesn't take -ing."],
         ["sort", ["Maintenant", "Right now"], ["Habitude", "Habit"], [["I'm reading a book.", 0], ["I read every night.", 1], ["She's cooking dinner.", 0], ["She cooks on Sundays.", 1]]],
       ],
@@ -252,7 +252,7 @@ window.ANDRONICUS_TENSES_EN = [
     },
     sets: {
       intermediate: [
-        ["mc", "When we got to the station, the train ___.", "leave", "had left", ["left", "has left", "was leaving"], "Le train est parti AVANT notre arrivée → had left.", "The train left BEFORE we arrived → had left."],
+        ["mc", "When we got to the station, the train ___.", "leave", "had left", ["had leave", "has left", "have left"], "Le train est parti AVANT notre arrivée → had left.", "The train left BEFORE we arrived → had left."],
         ["mc", "I was nervous because I ___ on a plane before.", "never, be", "had never been", ["have never been", "was never", "never was"], "Avant ce moment passé → had never been.", "Before that past moment → had never been."],
         ["mc", "She couldn't pay because she ___ her purse.", "lose", "had lost", ["lost", "has lost", "had lose"], "Perdu avant de vouloir payer → had lost.", "Lost before trying to pay → had lost."],
         ["type", "By the time I woke up, everyone had ___ breakfast.", "eat", ["eaten"], "eat → eaten.", "eat → eaten."],
@@ -454,7 +454,7 @@ window.ANDRONICUS_TENSES_EN = [
         ["build", "Can you help me, please?"],
       ],
       intermediate: [
-        ["mc", "You look tired. You ___ go to bed.", "conseil", "should", ["must", "can", "have"], "Un conseil → should.", "Advice → should."],
+        ["mc", "You look tired. You ___ go to bed.", "conseil", "should", ["ought", "musts", "have"], "Un conseil → should.", "Advice → should."],
         ["mc", "You ___ smoke in the hospital. It's forbidden.", "", "mustn't", ["don't have to", "shouldn't to", "can"], "Interdit → mustn't.", "Forbidden → mustn't."],
         ["mc", "Tomorrow is Saturday, so I ___ get up early.", "pas obligé", "don't have to", ["mustn't", "haven't", "can't to"], "Pas obligé → don't have to.", "Not necessary → don't have to."],
         ["mc", "In my school we ___ wear a uniform. It's the rule.", "", "have to", ["has to", "should", "can"], "Règle → have to.", "Rule → have to."],
