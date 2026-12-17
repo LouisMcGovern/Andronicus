@@ -116,7 +116,7 @@ window.ANDRONICUS_FRENCH_GRAMMAR = {
         "2) ___ tu t'appelles ? Je m'appelle Paul. -> Comment",
         "3) ___ heure est-il ? -> Quelle",
         "4) ___ tu ne manges pas ? Parce que je n'ai pas faim. -> Pourquoi",
-        "5) ___ est-ce que tu as de frères ? -> Combien",
+        "5) ___ de frères est-ce que tu as ? -> Combien",
         "6) ___ est ton anniversaire ? En mai. -> Quand",
         "7) ___ est-ce que tu fais ce week-end ? -> Qu'",
         "8) ___ est ton prof de maths ? M. Martin. -> Qui",
@@ -350,7 +350,7 @@ window.ANDRONICUS_FRENCH_GRAMMAR = {
         "10) Partons avant qu'il ne ___ (pleuvoir). -> pleuve",
       ],
       practice:
-        "Write 10 pieces of advice for a new student at your school beginning with Il faut que…, Il est important que… or Je conseille que…, using at least 5 irregular subjunctives.",
+        "Write 10 pieces of advice for a new student at your school beginning with Il faut que…, Il est important que… or Il vaut mieux que…, using at least 5 irregular subjunctives.",
     },
     {
       topic: "The conditional and si clauses",

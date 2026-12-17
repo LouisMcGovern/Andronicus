@@ -132,7 +132,7 @@ window.ANDRONICUS_DICTATION = {
     "3|I would have called you if I'd known.",
     "2|The museum is closed on Mondays.",
     "1|My sister is a nurse.",
-    "3|Those clothes are too tight through the shoulders.",
+    "3|Those clothes are too tight across the shoulders.",
     "2|We ran out of milk this morning.",
     "3|Who's the woman whose car was stolen?",
     "1|Let's meet outside the station.",

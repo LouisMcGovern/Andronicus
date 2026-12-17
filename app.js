@@ -2731,7 +2731,8 @@
     const pairs = [];
     pool.forEach(function (v) {
       frForms(v, key).forEach(function (f, i) {
-        pairs.push([v, i]);
+        // Impersonal verbs (falloir, pleuvoir) only have an "il" form: skip the empty persons.
+        if (f) pairs.push([v, i]);
       });
     });
     const order = rotatingPick("frt|" + key + "|" + base, pairs.length, 8);
@@ -2777,33 +2778,61 @@
     return qs;
   }
 
-  /** Other forms of the same French verb as `answer` (e.g. "sommes" -> "suis", "êtes", "serons"). */
+  /**
+   * Wrong options for a conjugated French verb `answer` (e.g. "sommes"): the same verb in the same
+   * tense with another person ("suis", "êtes", "sont"). Those are always wrong for the subject in
+   * the sentence; another tense could also be right ("nous serons fatigués" as well as "nous sommes").
+   * `context` (the question) picks the verb when two verbs share a form ("suis": être / suivre).
+   */
   let frFormIndex = null;
-  function frVerbAlternatives(answer) {
+  function frVerbAlternatives(answer, context) {
     if (!frFormIndex) {
       frFormIndex = {};
       (window.ANDRONICUS_FR_VERBS || []).forEach(function (v) {
-        const all = [];
         Object.keys(v[4] || {}).forEach(function (k) {
-          (v[4][k] || []).forEach(function (f) {
-            all.push(k === "imperatif" ? f : frSplit(f).rest);
+          (v[4][k] || []).forEach(function (f, i) {
+            if (!f) return;
+            const rest = String(k === "imperatif" ? f : frSplit(f).rest).toLowerCase();
+            (frFormIndex[rest] = frFormIndex[rest] || []).push({ v: v, k: k, i: i });
           });
-        });
-        all.forEach(function (rest) {
-          const key = String(rest).toLowerCase();
-          if (!frFormIndex[key]) frFormIndex[key] = all;
         });
       });
     }
-    const forms = frFormIndex[String(answer || "").toLowerCase()];
-    if (!forms) return [];
-    return forms
-      .filter(function (f) {
-        return String(f).toLowerCase() !== String(answer).toLowerCase();
-      })
-      .sort(function () {
-        return Math.random() - 0.5;
+    const ans = String(answer || "").toLowerCase();
+    let hits = frFormIndex[ans] || [];
+    const ctx = String(context || "").toLowerCase();
+    if (!hits.length) {
+      // A regular -er verb named in the hint ("(parler)"): the other persons of its present.
+      const m = ctx.match(/\(([a-zàâçéèêëîïôûù]+er)\)/);
+      if (!m || m[1] === "aller") return [];
+      const stem = m[1].slice(0, -2);
+      const nous = /g$/.test(stem) ? stem + "eons" : /c$/.test(stem) ? stem.slice(0, -1) + "çons" : stem + "ons";
+      const forms = [stem + "e", stem + "es", nous, stem + "ez", stem + "ent"];
+      if (forms.indexOf(ans) < 0) return [];
+      return forms
+        .filter(function (f) {
+          return f !== ans;
+        })
+        .sort(function () {
+          return Math.random() - 0.5;
+        });
+    }
+    const named = hits.filter(function (h) {
+      return ctx.indexOf("(" + String(h.v[0]).toLowerCase()) >= 0;
+    });
+    if (named.length) hits = named;
+    const out = [];
+    hits.forEach(function (h) {
+      (h.v[4][h.k] || []).forEach(function (f, i) {
+        if (!f || i === h.i) return;
+        const rest = h.k === "imperatif" ? f : frSplit(f).rest;
+        if (String(rest).toLowerCase() === ans || out.indexOf(rest) >= 0) return;
+        out.push(rest);
       });
+    });
+    return out.sort(function () {
+      return Math.random() - 0.5;
+    });
   }
 
   function englishIrregularRows() {
@@ -2931,6 +2960,7 @@
           });
           forms.innerHTML = "";
           frForms(v, t.key).forEach(function (f) {
+            if (!f) return;
             const li = document.createElement("li");
             li.textContent = f;
             forms.appendChild(li);
@@ -5320,6 +5350,26 @@
     ["To speak your mind", "Outspoken"],
     ["To keep your fingers crossed", "Hopefully"],
     ["To get cold feet", "To have second thoughts"],
+    ["Discount", "Special offer", "Any discount?"],
+    ["Boss", "Employer"],
+    // French course (keys are the French words)
+    ["Bonjour", "Salut"],
+    ["Au revoir", "Salut"],
+    ["Excusez-moi", "Pardon"],
+    ["se reposer", "se détendre"],
+    ["le travail", "l'emploi", "le métier"],
+    ["À mon avis", "Je pense que…", "Je trouve que…"],
+    ["Néanmoins", "Toutefois", "Certes…, mais…"],
+    ["Bref", "En somme"],
+    ["souligner", "mettre en évidence", "mettre en valeur"],
+    ["entraîner", "engendrer", "aboutir à"],
+    ["faire face à", "se heurter à", "relever un défi"],
+    ["dépassé", "démodé", "révolu"],
+    ["contestable", "discutable"],
+    ["le réchauffement climatique", "le changement climatique"],
+    ["les doigts dans le nez", "ce n'est pas la mer à boire"],
+    ["avoir la tête dans les nuages", "être dans la lune"],
+    ["avoir la flemme", "avoir un poil dans la main"],
   ];
 
   // French words that look like ordinary English words with a different meaning
@@ -13090,7 +13140,7 @@
           seenAns[k] = true;
           opts.push(o);
         }
-        frVerbAlternatives(item.answer).forEach(addOpt);
+        frVerbAlternatives(item.answer, gapQuestionText(item)).forEach(addOpt);
         const lessonAnswers = pool
           .map(function (g) {
             return g.answer;
@@ -13152,7 +13202,7 @@
             btn.classList.remove("is-correct", "is-wrong");
           });
           continueBtn.hidden = true;
-          onAnswered(pendingOk);
+          onAnswered(item, pendingOk);
         });
         wrap.appendChild(row);
         wrap.appendChild(continueBtn);

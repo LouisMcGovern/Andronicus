@@ -48,7 +48,31 @@
     "can't": "cannot", "couldn't": "could not", "shouldn't": "should not",
     "mustn't": "must not", "needn't": "need not",
     "should've": "should have", "would've": "would have", "could've": "could have",
+    "whoever's": "whoever is", "where's": "where is", "here's": "here is", "how's": "how is",
   };
+  /* "It's been…" is "it has", "I'd known" is "I had": by ear the student can't tell, so a
+     contracted 's or 'd matches either full form ("is" or "has", "would" or "had"). */
+  var EITHER = { "is": "is|has", "would": "would|had" };
+  function sameWord(a, b) {
+    if (a === b) return true;
+    if (a.indexOf("|") >= 0 && b.indexOf("|") < 0) return a.split("|").indexOf(b) >= 0;
+    if (b.indexOf("|") >= 0 && a.indexOf("|") < 0) return b.split("|").indexOf(a) >= 0;
+    return false;
+  }
+  /* Digits typed for a number said aloud: 333000 -> "three hundred and thirty three thousand". */
+  var UNITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
+    "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+  var TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+  function numberWords(n) {
+    if (n < 20) return UNITS[n];
+    if (n < 100) return TENS[Math.floor(n / 10)] + (n % 10 ? " " + UNITS[n % 10] : "");
+    if (n < 1000) return UNITS[Math.floor(n / 100)] + " hundred" + (n % 100 ? " and " + numberWords(n % 100) : "");
+    if (n < 1000000) {
+      var rest = n % 1000;
+      return numberWords(Math.floor(n / 1000)) + " thousand" + (rest ? (rest < 100 ? " and " : " ") + numberWords(rest) : "");
+    }
+    return String(n);
+  }
   var NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
   /** French: letters keep their accents for display; comparison ignores them (see wordsFr). */
@@ -100,17 +124,20 @@
     String(s || "")
       .toLowerCase()
       .replace(/[‘’ʼ`]/g, "'")
+      .replace(/(\d),(?=\d{3}\b)/g, "$1")
       .replace(/-/g, " ")
       .replace(/[^a-z0-9' ]+/g, " ")
       .split(/\s+/)
       .forEach(function (w) {
         w = w.replace(/^'+|'+$/g, "");
         if (!w) return;
-        if (/^\d+$/.test(w) && NUMBERS[+w]) w = NUMBERS[+w];
+        if (/^\d+$/.test(w) && +w < 1000000) w = NUMBERS[+w] || numberWords(+w);
         if (w === "cannot") w = "can not";
         var exp = CONTRACTIONS[w];
         if (exp === "cannot") exp = "can not";
-        (exp || w).split(" ").forEach(function (p) {
+        var parts = (exp || w).split(" ");
+        if (exp && /'(s|d)$/.test(w)) parts[parts.length - 1] = EITHER[parts[parts.length - 1]] || parts[parts.length - 1];
+        parts.forEach(function (p) {
           out.push(p);
         });
       });
@@ -134,14 +161,14 @@
     }
     for (i = n - 1; i >= 0; i--) {
       for (var j = m - 1; j >= 0; j--) {
-        dp[i][j] = expected[i] === typed[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+        dp[i][j] = sameWord(expected[i], typed[j]) ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
       }
     }
     var flags = new Array(n).fill(false);
     i = 0;
     j = 0;
     while (i < n && j < m) {
-      if (expected[i] === typed[j]) {
+      if (sameWord(expected[i], typed[j])) {
         flags[i] = true;
         i++;
         j++;
@@ -779,7 +806,7 @@
       var expected = words(p.text, lang);
       var got = words(typed, lang);
       var perfect = expected.length === got.length && expected.every(function (w, i) {
-        return w === got[i];
+        return sameWord(w, got[i]);
       });
       if (!perfect) {
         phase = "wrong";
