@@ -15617,3 +15617,247 @@ body.game-open #content-levels .dv-flight { height: clamp(150px, 26vh, 230px); }
 @media (max-width: 640px) {
   .dv-char__word { top: 40px; font-size: 0.78rem; }
 }
+
+/* ==========================================================================
+   Vocabulary – the river scene (Dec 2026): sky, far bank, flowing water,
+   lily pads, reeds, a dragonfly, jumping fish and the player's avatar.
+   Light follows the time of day (.is-day / .is-dusk / .is-night).
+   ========================================================================== */
+.vp-river.vp-scene {
+  position: relative;
+  isolation: isolate;
+  margin: 0.8rem 0 0.4rem;
+  padding: 6.2rem 0.6rem 2.9rem;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #7fb7b0;
+  box-shadow: inset 0 0 0 1px rgba(30, 70, 60, 0.18), 0 6px 18px rgba(30, 58, 40, 0.12);
+}
+@supports (overflow: clip) {
+  .vp-river.vp-scene { overflow: clip; }
+}
+.vp-scene > .vp-sky,
+.vp-scene > .vp-farbank,
+.vp-scene > .vp-water,
+.vp-scene > .vp-nearbank { position: absolute; left: 0; right: 0; pointer-events: none; }
+
+/* Sky */
+.vp-sky { top: 0; height: 44%; z-index: 0; background: linear-gradient(180deg, #9fd3f0 0%, #cfeaf2 70%, #e6f3ec 100%); transition: background 0.6s; }
+.vp-sun {
+  position: absolute; right: 9%; top: 14%; width: 2.6rem; height: 2.6rem; border-radius: 50%;
+  background: radial-gradient(circle, #fff7c2 0 45%, #ffe27a 60%, rgba(255, 226, 122, 0) 72%);
+  box-shadow: 0 0 30px 8px rgba(255, 233, 150, 0.55);
+  animation: vp-sun-glow 5s ease-in-out infinite alternate;
+}
+@keyframes vp-sun-glow { to { box-shadow: 0 0 40px 14px rgba(255, 233, 150, 0.7); } }
+.vp-cloud {
+  position: absolute; height: 0.9rem; border-radius: 999px; background: rgba(255, 255, 255, 0.9);
+  filter: drop-shadow(0 2px 2px rgba(90, 130, 150, 0.12));
+  animation: vp-cloud 46s linear infinite;
+}
+.vp-cloud::before, .vp-cloud::after { content: ""; position: absolute; border-radius: 50%; background: inherit; }
+.vp-cloud::before { width: 55%; height: 170%; left: 14%; bottom: 20%; }
+.vp-cloud::after { width: 40%; height: 130%; left: 48%; bottom: 25%; }
+.vp-cloud--a { width: 4.2rem; top: 18%; left: -20%; }
+.vp-cloud--b { width: 3rem; top: 34%; left: -20%; animation-duration: 64s; animation-delay: -30s; opacity: 0.8; }
+@keyframes vp-cloud { from { transform: translateX(0); } to { transform: translateX(calc(100cqw + 140%)); } }
+.vp-scene { container-type: inline-size; }
+.vp-stars {
+  position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s;
+  background:
+    radial-gradient(circle at 12% 22%, #fff 0 1px, transparent 1.6px),
+    radial-gradient(circle at 28% 48%, #fff 0 1px, transparent 1.6px),
+    radial-gradient(circle at 44% 16%, #fff 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 58% 40%, #fff 0 0.8px, transparent 1.4px),
+    radial-gradient(circle at 70% 18%, #fff 0 1px, transparent 1.6px),
+    radial-gradient(circle at 34% 30%, #fff 0 0.7px, transparent 1.3px),
+    radial-gradient(circle at 8% 52%, #fff 0 0.8px, transparent 1.4px),
+    radial-gradient(circle at 92% 46%, #fff 0 1px, transparent 1.6px);
+  animation: vp-twinkle 3s ease-in-out infinite alternate;
+}
+@keyframes vp-twinkle { from { filter: brightness(0.7); } to { filter: brightness(1.3); } }
+
+/* Far bank: rolling hills and a line of trees, reflected softly in the water */
+.vp-farbank {
+  top: 13%; height: 30%; z-index: 1;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='60' viewBox='0 0 240 60' preserveAspectRatio='none'%3E%3Cg fill='%23477e5a'%3E%3Cpath d='M14 60 L14 40 L4 40 L14 22 L8 22 L18 6 L28 22 L22 22 L32 40 L22 40 L22 60z'/%3E%3Ccircle cx='52' cy='34' r='13'/%3E%3Crect x='50' y='40' width='4' height='20'/%3E%3Cpath d='M86 60 L86 42 L76 42 L86 26 L80 26 L90 12 L100 26 L94 26 L104 42 L94 42 L94 60z'/%3E%3Ccircle cx='128' cy='38' r='11'/%3E%3Ccircle cx='140' cy='32' r='12'/%3E%3Cpath d='M170 60 L170 38 L160 38 L170 20 L164 20 L174 4 L184 20 L178 20 L188 38 L178 38 L178 60z'/%3E%3Ccircle cx='212' cy='36' r='14'/%3E%3C/g%3E%3C/svg%3E") repeat-x 0 100% / 240px 70%,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='60' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath d='M0 40 C 60 10, 120 12, 180 30 S 300 8, 400 34 L400 60 L0 60z' fill='%2389b98b'/%3E%3Cpath d='M0 50 C 80 30, 160 36, 240 46 S 340 36, 400 48 L400 60 L0 60z' fill='%236ea374'/%3E%3C/svg%3E") repeat-x 0 100% / 400px 100%;
+}
+
+/* Water */
+.vp-water {
+  top: 41%; bottom: 0; z-index: 1; overflow: hidden;
+  background: linear-gradient(180deg, #5f9e98 0%, #4f8f8c 40%, #3f7d7e 100%);
+  box-shadow: inset 0 6px 8px -4px rgba(255, 255, 255, 0.35);
+}
+.vp-flow {
+  position: absolute; inset: -10% -50%;
+  background: repeating-linear-gradient(174deg, transparent 0 10px, rgba(255, 255, 255, 0.16) 10px 11.5px, transparent 11.5px 26px);
+  animation: vp-flow 9s linear infinite;
+}
+.vp-flow--slow {
+  background: repeating-linear-gradient(178deg, transparent 0 18px, rgba(200, 240, 235, 0.12) 18px 21px, transparent 21px 44px);
+  animation-duration: 16s; animation-direction: reverse;
+}
+@keyframes vp-flow { from { transform: translateX(-60px); } to { transform: translateX(60px); } }
+.vp-glint {
+  position: absolute; width: 1.1rem; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+  animation: vp-glint 3.2s ease-in-out infinite;
+}
+@keyframes vp-glint { 0%, 100% { opacity: 0; transform: scaleX(0.4); } 45% { opacity: 0.9; transform: scaleX(1); } }
+
+/* Lily pads drifting with the current */
+.vp-pad {
+  position: absolute; width: 2.2rem; height: 1rem; border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #5fae5e 0 55%, #3f8a48 100%);
+  box-shadow: 0 2px 0 rgba(20, 60, 50, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  -webkit-mask: conic-gradient(from 80deg, #000 0 340deg, transparent 340deg); mask: conic-gradient(from 80deg, #000 0 340deg, transparent 340deg);
+  animation: vp-drift 38s linear infinite;
+}
+.vp-pad--a { top: 70%; left: -10%; }
+.vp-pad--b { top: 22%; left: -10%; width: 1.5rem; height: 0.7rem; animation-duration: 52s; animation-delay: -20s; opacity: 0.85; }
+.vp-pad--c { top: 82%; left: -10%; width: 1.8rem; height: 0.8rem; animation-duration: 44s; animation-delay: -34s; }
+.vp-lotus {
+  position: absolute; left: 30%; top: -45%; width: 0.75rem; height: 0.75rem; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: radial-gradient(circle at 50% 70%, #ffe27a 0 22%, #f6a6c1 26%, #f08bb0 100%);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.15);
+}
+@keyframes vp-drift { from { transform: translateX(0) rotate(0deg); } to { transform: translateX(calc(100cqw + 4rem)) rotate(40deg); } }
+
+/* Stepping stones sit in the water, with a wet ring where they meet it */
+.vp-scene .vp-stones { position: relative; z-index: 3; align-items: center; min-height: 3.6rem; }
+.vp-scene .vp-stone {
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.16),
+    0 3px 0 rgba(30, 60, 58, 0.45),
+    0 7px 0 -2px rgba(30, 80, 80, 0.35),
+    0 9px 12px rgba(20, 50, 50, 0.3);
+}
+.vp-scene .vp-stone.is-here {
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.14),
+    0 0 0 3px rgba(255, 255, 255, 0.8),
+    0 0 18px 4px rgba(255, 244, 190, 0.55),
+    0 8px 0 -2px rgba(30, 80, 80, 0.35),
+    0 10px 14px rgba(20, 50, 50, 0.3);
+}
+/* Moss and a tiny flower grow on stones already crossed */
+.vp-scene .vp-stone.is-crossed::before {
+  content: ""; position: absolute; left: 8%; top: -3px; width: 42%; height: 7px; border-radius: 6px 10px 4px 8px;
+  background: linear-gradient(180deg, #8cc36b, #5e9a4c);
+  box-shadow: 14px 1px 0 -2px #7bb562;
+}
+.vp-scene .vp-stone.is-crossed:nth-child(3n)::after {
+  content: ""; position: absolute; right: 14%; top: -5px; width: 7px; height: 7px; border-radius: 50%;
+  background: radial-gradient(circle, #ffe27a 0 30%, #fff 34%);
+}
+/* The goal: a small grassy island with the flag */
+.vp-scene .vp-stone.is-goal {
+  --stone: #6fae5c; --stone-dark: #3f7d3c;
+  width: clamp(3rem, 9vw, 4.4rem);
+  border-radius: 50% 50% 46% 46% / 60% 60% 40% 40%;
+}
+
+/* The player: their avatar, standing on the stone */
+.vp-scene .vp-me {
+  width: 2.3rem; height: 2.3rem; margin-left: -1.15rem; margin-bottom: 0.05rem;
+  border: 3px solid #fff; background: #fff; padding: 0; overflow: visible;
+  box-shadow: 0 3px 0 rgba(20, 50, 50, 0.25), 0 6px 10px rgba(20, 50, 50, 0.25);
+  transform-origin: 50% 100%;
+}
+.vp-me__face { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; }
+.vp-me__face svg { display: block; }
+.vp-scene .vp-me::after {
+  /* a soft shadow on the stone below */
+  content: ""; position: absolute; left: 50%; bottom: -0.45rem; width: 70%; height: 0.35rem; transform: translateX(-50%);
+  border-radius: 50%; background: rgba(0, 0, 0, 0.18); z-index: -1;
+}
+.vp-scene .vp-stone.is-here .vp-me { animation: vp-idle 2.4s ease-in-out infinite; }
+@keyframes vp-idle { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-2px) rotate(-3deg); } }
+
+/* Near bank: reeds and bulrushes in front of the water */
+.vp-nearbank {
+  bottom: -2px; height: 2.8rem; z-index: 4;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='50' viewBox='0 0 180 50'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M10 50 Q 8 30 2 14' stroke='%23447a3e' stroke-width='2.4'/%3E%3Cpath d='M16 50 Q 18 28 26 10' stroke='%23589a4c' stroke-width='2.4'/%3E%3Cpath d='M20 50 Q 22 34 20 6' stroke='%23447a3e' stroke-width='2'/%3E%3Cpath d='M118 50 Q 116 32 108 18' stroke='%23589a4c' stroke-width='2.4'/%3E%3Cpath d='M124 50 Q 126 30 124 8' stroke='%23447a3e' stroke-width='2'/%3E%3Cpath d='M130 50 Q 134 34 144 22' stroke='%23589a4c' stroke-width='2.4'/%3E%3C/g%3E%3Crect x='17.5' y='4' width='5' height='13' rx='2.5' fill='%236b4a2b'/%3E%3Crect x='121.5' y='6' width='5' height='12' rx='2.5' fill='%236b4a2b'/%3E%3Cpath d='M0 50 C 30 40, 60 46, 90 42 S 150 40, 180 46 L180 50z' fill='%23558e4b'/%3E%3Cpath d='M60 50 q 4 -10 8 0 q 4 -12 8 0 q 4 -9 8 0z' fill='%2367a05a'/%3E%3C/svg%3E") repeat-x 0 100% / 180px 100%;
+}
+
+/* A dragonfly darting across the scene (by day) */
+.vp-dragonfly {
+  position: absolute; z-index: 5; top: 34%; left: 0; width: 1.4rem; height: 0.5rem; pointer-events: none;
+  animation: vp-dragonfly 17s ease-in-out infinite;
+}
+.vp-dragonfly i {
+  position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 10'%3E%3Cellipse cx='9' cy='3' rx='7' ry='2.4' fill='%23bfe6ff' fill-opacity='.8'/%3E%3Cellipse cx='19' cy='3' rx='7' ry='2.4' fill='%23bfe6ff' fill-opacity='.8'/%3E%3Crect x='2' y='4' width='24' height='2.2' rx='1.1' fill='%232a7fa8'/%3E%3Ccircle cx='26' cy='5' r='2' fill='%231f5f80'/%3E%3C/svg%3E") no-repeat center / contain;
+  animation: vp-wings 0.12s linear infinite alternate;
+}
+@keyframes vp-wings { to { transform: scaleY(0.75); } }
+@keyframes vp-dragonfly {
+  0% { transform: translate(-3rem, 0); }
+  18% { transform: translate(22cqw, -1.2rem); }
+  26% { transform: translate(24cqw, -1rem); }
+  44% { transform: translate(52cqw, 0.8rem); }
+  52% { transform: translate(53cqw, 0.6rem); }
+  72% { transform: translate(78cqw, -0.8rem); }
+  100% { transform: translate(calc(100cqw + 3rem), -0.2rem); }
+}
+.vp-firefly {
+  position: absolute; z-index: 5; width: 5px; height: 5px; border-radius: 50%; display: none; pointer-events: none;
+  background: #fff7a8; box-shadow: 0 0 8px 3px rgba(255, 240, 140, 0.8);
+  animation: vp-firefly 5s ease-in-out infinite;
+}
+@keyframes vp-firefly {
+  0%, 100% { transform: translate(0, 0); opacity: 0.2; }
+  30% { transform: translate(14px, -8px); opacity: 1; }
+  60% { transform: translate(-6px, -16px); opacity: 0.4; }
+  80% { transform: translate(8px, -4px); opacity: 1; }
+}
+
+/* Splashes and jumping fish */
+.vp-drop {
+  position: absolute; z-index: 6; width: 5px; height: 5px; border-radius: 50%; pointer-events: none;
+  background: #e9fbff; box-shadow: 0 0 0 1px rgba(80, 150, 170, 0.35);
+}
+.vp-fish {
+  position: absolute; top: 58%; width: 1.4rem; height: 0.7rem; z-index: 2; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 14'%3E%3Cpath d='M2 7 C 6 1, 16 0, 21 7 C 16 14, 6 13, 2 7z' fill='%23f39a3b'/%3E%3Cpath d='M20 7 L 27 2 L 26 7 L 27 12z' fill='%23e5762a'/%3E%3Ccircle cx='7' cy='6' r='1.3' fill='%23222'/%3E%3Cpath d='M11 3 q 3 4 0 8' stroke='%23ffd08a' fill='none'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+
+/* Evening: warm sky, sun low; night: moon, stars and fireflies */
+.vp-scene.is-dusk .vp-sky { background: linear-gradient(180deg, #f2a07b 0%, #f7c98e 55%, #f3e1b4 100%); }
+.vp-scene.is-dusk .vp-sun { top: 52%; background: radial-gradient(circle, #fff0c4 0 40%, #ffb36b 62%, rgba(255, 179, 107, 0) 72%); box-shadow: 0 0 34px 12px rgba(255, 170, 100, 0.55); }
+.vp-scene.is-dusk .vp-water { background: linear-gradient(180deg, #7e9c91 0%, #5f8784 45%, #456f73 100%); }
+.vp-scene.is-dusk .vp-cloud { background: rgba(255, 228, 210, 0.9); }
+.vp-scene.is-dusk .vp-firefly { display: block; }
+.vp-scene.is-night .vp-sky { background: linear-gradient(180deg, #13284a 0%, #234069 70%, #2d4f6f 100%); }
+.vp-scene.is-night .vp-stars { opacity: 1; }
+.vp-scene.is-night .vp-sun {
+  background: radial-gradient(circle at 38% 40%, #fdfbe9 0 50%, rgba(253, 251, 233, 0) 52%);
+  box-shadow: 0 0 22px 4px rgba(230, 240, 255, 0.35); animation: none; width: 2.1rem; height: 2.1rem;
+}
+.vp-scene.is-night .vp-cloud { opacity: 0.25; }
+.vp-scene.is-night .vp-farbank { filter: brightness(0.45) saturate(0.7); }
+.vp-scene.is-night .vp-water { background: linear-gradient(180deg, #2c5560 0%, #214652 50%, #183943 100%); }
+.vp-scene.is-night .vp-nearbank { filter: brightness(0.55); }
+.vp-scene.is-night .vp-dragonfly { display: none; }
+.vp-scene.is-night .vp-firefly { display: block; }
+.vp-scene.is-night .vp-stone { filter: brightness(0.92); }
+
+/* Phones and the full-screen game: same scene, a little shorter */
+@media (max-width: 640px) {
+  .vp-river.vp-scene,
+  body.game-open #content-levels .vp-river.vp-scene { padding: 5.4rem 0.4rem 2.5rem; margin: 0.6rem 0 0.2rem; }
+  .vp-scene .vp-me { width: 2.05rem; height: 2.05rem; margin-left: -1.03rem; }
+  .vp-sun { width: 2.1rem; height: 2.1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vp-scene *, .vp-scene *::before, .vp-scene *::after { animation: none !important; }
+  .vp-cloud--a { left: 18%; } .vp-cloud--b { left: 55%; }
+  .vp-pad--a { left: 14%; } .vp-pad--b { left: 70%; } .vp-pad--c { left: 46%; }
+  .vp-dragonfly { display: none; }
+}

@@ -6775,7 +6775,19 @@
       '  <div class="vp-level"></div>' +
       "</div>" +
       '<div class="vp-bar"><div class="vp-bar__fill"></div></div>' +
-      '<div class="vp-river" aria-hidden="true"><div class="vp-stones"></div></div>' +
+      '<div class="vp-river vp-scene" aria-hidden="true">' +
+      '  <div class="vp-sky"><span class="vp-sun"></span><span class="vp-cloud vp-cloud--a"></span><span class="vp-cloud vp-cloud--b"></span><span class="vp-stars"></span></div>' +
+      '  <div class="vp-farbank"></div>' +
+      '  <div class="vp-water"><span class="vp-flow"></span><span class="vp-flow vp-flow--slow"></span>' +
+      '    <span class="vp-glint" style="left:12%;top:30%"></span><span class="vp-glint" style="left:38%;top:68%;animation-delay:-1.3s"></span>' +
+      '    <span class="vp-glint" style="left:63%;top:40%;animation-delay:-2.1s"></span><span class="vp-glint" style="left:86%;top:72%;animation-delay:-0.6s"></span>' +
+      '    <span class="vp-pad vp-pad--a"><i class="vp-lotus"></i></span><span class="vp-pad vp-pad--b"></span><span class="vp-pad vp-pad--c"></span>' +
+      '  </div>' +
+      '  <div class="vp-stones"></div>' +
+      '  <div class="vp-nearbank"></div>' +
+      '  <span class="vp-dragonfly"><i></i></span>' +
+      '  <span class="vp-firefly" style="left:18%;top:38%"></span><span class="vp-firefly" style="left:52%;top:30%;animation-delay:-2s"></span><span class="vp-firefly" style="left:80%;top:44%;animation-delay:-3.4s"></span>' +
+      "</div>" +
       '<p class="vp-pending hidden"></p>' +
       '<div class="vp-play">' +
       '  <p class="vp-instruction"></p>' +
@@ -6806,6 +6818,77 @@
       '<p class="vp-foot"></p>';
     shell.appendChild(card);
     panel.appendChild(shell);
+
+    /* The river scene: light follows the time of day, and now and then a fish jumps. */
+    const scene = card.querySelector(".vp-scene");
+    (function setDaylight() {
+      const h = new Date().getHours();
+      scene.classList.remove("is-day", "is-dusk", "is-night");
+      scene.classList.add(h >= 21 || h < 6 ? "is-night" : h >= 18 || h < 8 ? "is-dusk" : "is-day");
+    })();
+    function vpFishJump() {
+      if (vpReducedMotionScene() || !scene.isConnected || !scene.offsetParent || document.hidden) return;
+      const water = scene.querySelector(".vp-water");
+      if (!water || !water.animate) return;
+      const fish = document.createElement("span");
+      fish.className = "vp-fish";
+      const fromLeft = Math.random() < 0.5;
+      const x = 8 + Math.random() * 80;
+      fish.style.left = x + "%";
+      water.appendChild(fish);
+      const dir = fromLeft ? 1 : -1;
+      fish.animate(
+        [
+          { transform: "translate(0, 0) rotate(" + -40 * dir + "deg) scaleX(" + dir + ")", opacity: 0 },
+          { transform: "translate(" + 14 * dir + "px, -34px) rotate(" + -10 * dir + "deg) scaleX(" + dir + ")", opacity: 1, offset: 0.4 },
+          { transform: "translate(" + 30 * dir + "px, -38px) rotate(" + 20 * dir + "deg) scaleX(" + dir + ")", opacity: 1, offset: 0.6 },
+          { transform: "translate(" + 44 * dir + "px, 4px) rotate(" + 60 * dir + "deg) scaleX(" + dir + ")", opacity: 0 },
+        ],
+        { duration: 1100, easing: "ease-in-out" }
+      ).onfinish = function () {
+        fish.remove();
+      };
+      vpSplashAt(water, x, 62, 5, 0);
+      const splash2 = setTimeout(function () {
+        vpSplashAt(water, x + (44 / Math.max(1, water.offsetWidth)) * 100 * dir, 62, 6, 0);
+      }, 1000);
+      void splash2;
+    }
+    function vpReducedMotionScene() {
+      return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    }
+    /** Little drops of water thrown up at (x%, y%) of a box. */
+    function vpSplashAt(box, xPct, yPct, n, delay) {
+      if (vpReducedMotionScene() || !box.animate) return;
+      for (let i = 0; i < n; i += 1) {
+        const d = document.createElement("span");
+        d.className = "vp-drop";
+        d.style.left = xPct + "%";
+        d.style.top = yPct + "%";
+        box.appendChild(d);
+        const ang = Math.PI * (0.15 + (0.7 * i) / Math.max(1, n - 1)) + (Math.random() - 0.5) * 0.3;
+        const dist = 14 + Math.random() * 16;
+        const dx = -Math.cos(ang) * dist;
+        const dy = -Math.sin(ang) * dist;
+        d.animate(
+          [
+            { transform: "translate(-50%, -50%) scale(1)", opacity: 0.95 },
+            { transform: "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px)) scale(0.9)", opacity: 0.9, offset: 0.5 },
+            { transform: "translate(calc(-50% + " + dx * 1.4 + "px), calc(-50% + " + (dy + 18) + "px)) scale(0.5)", opacity: 0 },
+          ],
+          { duration: 620, delay: delay || 0, easing: "cubic-bezier(0.2, 0.6, 0.4, 1)", fill: "backwards" }
+        ).onfinish = function () {
+          d.remove();
+        };
+      }
+    }
+    (function fishLoop() {
+      setTimeout(function () {
+        if (!scene.isConnected) return; // this game was closed and rebuilt
+        vpFishJump();
+        fishLoop();
+      }, 6000 + Math.random() * 7000);
+    })();
 
     const el = {
       title: card.querySelector(".vp-title"),
@@ -7013,6 +7096,7 @@
           { duration: 420, easing: "ease-out" }
         );
         vpRipple(stone, 60);
+        vpSplashAt(stone, 50, 30, 9, 120);
       }
     }
 
@@ -7059,6 +7143,15 @@
         if (i === here) {
           const me = document.createElement("span");
           me.className = "vp-me" + (hop && !animate ? " is-landing" : "");
+          const face = document.createElement("span");
+          face.className = "vp-me__face";
+          let av = null;
+          try {
+            const u = getActiveUser();
+            if (u) av = getProfile(u).avatar || window.AndAvatar.forName(u.fullName || "");
+          } catch (e) {}
+          face.innerHTML = window.AndAvatar ? window.AndAvatar.svg(av || {}) : "";
+          me.appendChild(face);
           stone.appendChild(me);
         }
         el.stones.appendChild(stone);
@@ -7128,6 +7221,7 @@
           { duration: 900, easing: "ease-out" }
         );
         vpRipple(land, 540);
+        vpSplashAt(land, 50, 40, 7, 520);
       }
       // 4. The stone just left behind turns green with a bounce.
       const crossed = el.stones.querySelector('.vp-stone[data-n="' + here + '"]');

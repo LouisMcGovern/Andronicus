@@ -45,6 +45,7 @@ for _s in wn.all_synsets():
         if _n.islower() and re.fullmatch(r"[a-z]+", _n):
             WN_COMMON.add(_n)
 EN_DICT = [w for w in EN_TOP if w in WN_COMMON and w not in BLOCK]
+EN_BIG = [w for w in top_n_list("en", 250000) if re.fullmatch(r"[a-z]{3,}", w) and w in WN_COMMON and w not in BLOCK]
 
 def wn_category(roots, min_z=2.0, extra=(), exclude=(), max_n=400):
     """Core = the curated list (extra). Extras = single common words from WordNet whose 1st or 2nd
@@ -82,12 +83,28 @@ def scored_list(words, lang="en", boost=None):
         out[w] = zf(w, lang) + (boost or {}).get(w, 0)
     return sorted(out.items(), key=lambda kv: -kv[1])
 
-def pattern(pred, min_z=2.6, words=None, lang="en", max_n=500):
+class Found(list):
+    """A pattern's answer list (decides the tiers) plus rarer real words that are also accepted."""
+    extra = ()
+
+def pattern(pred, min_z=2.6, words=None, lang="en", max_n=500, big=None):
     words = words if words is not None else EN_DICT
+    big = big if big is not None else (EN_BIG if lang == "en" else globals().get("FR_BIG", []))
     items = [(w, zf(w, lang)) for w in words if pred(w)]
     items = [kv for kv in items if kv[1] >= min_z]
     items.sort(key=lambda kv: -kv[1])
-    return items[:max_n]
+    out = Found(items[:max_n])
+    core_w = set(w for w, _ in out)
+    more = {}
+    for w, z in items[max_n:]:
+        more[w] = z
+    for w in big:
+        if w not in core_w and w not in more and pred(w):
+            z = zf(w, lang)
+            if z >= max(0.9, min_z - 1.5):
+                more[w] = z
+    out.extra = sorted(more.items(), key=lambda kv: -kv[1])[:2500]
+    return out
 
 def rhymes(word, min_z=1.9):
     rs = set(r for r in pronouncing.rhymes(word) if re.fullmatch(r"[a-z]+", r))
@@ -158,8 +175,27 @@ def extra_items(pid, kind):
     lang = "fr" if pid.startswith("fr-") else "en"
     return scored_list(words, lang)
 
+import json as _json
+from dive_auto import build_en as _auto_en
+try:
+    AUTO = _json.load(open("/tmp/dive_auto_en.json"))
+except Exception:
+    AUTO = _auto_en()
+    _json.dump(AUTO, open("/tmp/dive_auto_en.json", "w"))
+
+def _blocked(w):
+    return any(t in BLOCK for t in re.split(r"[ \-']+", w))
+
 def add(level, pid, pack, en, fr, items, clever=(), kind=None, min_total=12):
     more = extra_items(pid, kind)
+    if not pid.startswith("fr-") and pid in AUTO and kind != "exact":
+        auto = [w for w in AUTO[pid] if not _blocked(w)]
+        if kind and kind.startswith("colloc:"):
+            auto = []
+        more = more + scored_list(auto, "en")
+    if isinstance(items, Found) and items.extra:
+        more = more + [(w, z) for w, z in items.extra if not _blocked(w)]
+        items = list(items)
     if more:
         if isinstance(items, tuple):
             items = (items[0], list(items[1]) + more)
@@ -523,6 +559,7 @@ for line in open("/root/nltk_data/corpora/omw-1.4/fra/wn-data-fra.tab", encoding
         FR_LEX.add(p[2])
 FR_BLOCK = set("chatte con conne connard connasse merde putain pute salope cul bite nichon nichons enculé couille couilles foutre bordel chier branler baiser niquer bander sexe sexy seins nazi nègre pédé gouine tapette drogue alcool vin bière cigarette cigarettes prépuce nudiste nudisme travesti terroriste terrorisme raciste racisme antisémitisme désserrer".split())
 FR_DICT = [w for w in FR_TOP if w in FR_LEX and w not in FR_BLOCK]
+FR_BIG = [w for w in top_n_list("fr", 250000) if re.fullmatch(r"[a-zàâäçéèêëîïôöùûüÿœæ\-']{3,}", w) and w in FR_LEX and w not in FR_BLOCK]
 
 def frl(words):
     return scored_list(words, "fr")
