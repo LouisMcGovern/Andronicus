@@ -6882,6 +6882,72 @@
         };
       }
     }
+    /** 5, 15, 25… in a row: a rainbow, a big fish leaping over the stones, the stones lighting up. */
+    function vpStreakShow(run) {
+      if (!scene.isConnected) return;
+      const old = scene.querySelector(".vp-show");
+      if (old) old.remove();
+      const show = document.createElement("div");
+      show.className = "vp-show";
+      show.innerHTML =
+        '<span class="vp-rainbow"></span>' +
+        '<span class="vp-banner"><b></b><small></small></span>' +
+        '<span class="vp-bigfish"></span>';
+      show.querySelector("b").textContent = I18n.t("cele_streak", { n: String(run) });
+      show.querySelector("small").textContent = I18n.t("vp_roll_sub");
+      for (let i = 0; i < 16; i += 1) {
+        const sp = document.createElement("i");
+        sp.className = "vp-spark";
+        sp.style.left = 6 + Math.random() * 88 + "%";
+        sp.style.top = 6 + Math.random() * 50 + "%";
+        sp.style.animationDelay = (0.3 + Math.random() * 1.4).toFixed(2) + "s";
+        show.appendChild(sp);
+      }
+      scene.appendChild(show);
+      haptic([8, 40, 8]);
+      const reduce = vpReducedMotionScene();
+      // The stones light up one after another, left to right.
+      el.stones.querySelectorAll(".vp-stone").forEach(function (s, i) {
+        if (reduce || !s.animate) return;
+        const base = stoneBase(s);
+        s.animate(
+          [
+            { transform: base, filter: "brightness(1)" },
+            { transform: base + " translateY(-6px)", filter: "brightness(1.35) saturate(1.3)", offset: 0.4 },
+            { transform: base, filter: "brightness(1)" },
+          ],
+          { duration: 520, delay: 350 + i * 90, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" }
+        );
+      });
+      // A big fish leaps from one bank of the river to the other.
+      const fish = show.querySelector(".vp-bigfish");
+      if (!reduce && fish.animate) {
+        const w = scene.offsetWidth;
+        const h = scene.offsetHeight;
+        fish.animate(
+          [
+            { transform: "translate(" + (w * 0.08) + "px," + (h * 0.78) + "px) rotate(-55deg)", opacity: 0 },
+            { transform: "translate(" + (w * 0.2) + "px," + (h * 0.45) + "px) rotate(-35deg)", opacity: 1, offset: 0.15 },
+            { transform: "translate(" + (w * 0.5) + "px," + (h * 0.12) + "px) rotate(0deg)", opacity: 1, offset: 0.5 },
+            { transform: "translate(" + (w * 0.8) + "px," + (h * 0.45) + "px) rotate(35deg)", opacity: 1, offset: 0.85 },
+            { transform: "translate(" + (w * 0.9) + "px," + (h * 0.78) + "px) rotate(55deg)", opacity: 0 },
+          ],
+          { duration: 1500, delay: 250, easing: "cubic-bezier(0.35, 0.1, 0.65, 0.9)", fill: "both" }
+        );
+        const water = scene.querySelector(".vp-water");
+        if (water) {
+          vpSplashAt(water, 12, 55, 8, 300);
+          vpSplashAt(water, 88, 55, 10, 1650);
+        }
+      }
+      setTimeout(function () {
+        show.classList.add("is-leaving");
+        setTimeout(function () {
+          show.remove();
+        }, 600);
+      }, 3200);
+    }
+
     (function fishLoop() {
       setTimeout(function () {
         if (!scene.isConnected) return; // this game was closed and rebuilt
@@ -7449,7 +7515,10 @@
             celebrateVocabLap(card);
             if (onLevelProgressChange) onLevelProgressChange();
           } else {
-            celebrateVocabMilestone(runNow, totalStones);
+            const forest = celebrateVocabMilestone(runNow, totalStones);
+            if (!forest && runNow >= 5 && runNow % 5 === 0) setTimeout(function () {
+              vpStreakShow(runNow);
+            }, 500);
           }
         }, 650);
       } else {
