@@ -4495,12 +4495,20 @@
   // Extra players shown on the student leaderboard alongside real accounts.
   // Display only: they are not stored in Supabase and do not appear in the admin panel.
   const LEADERBOARD_FILLERS = [
-    { display_name: "Léa M.", level: "intermediate", points: 118, avatar: { animal: "fox", bg: "#e3dcf4", hat: "beret", eyes: "round", neck: "none" } },
-    { display_name: "Hugo B.", level: "beginner", points: 107, avatar: { animal: "bear", bg: "#d6eadf", hat: "cap", eyes: "none", neck: "scarf" } },
-    { display_name: "Chloé D.", level: "advanced", points: 102, avatar: { animal: "cat", bg: "#f3d6df", hat: "none", eyes: "sunglasses", neck: "none" } },
-    { display_name: "Lucas R.", level: "intermediate", points: 96, avatar: { animal: "dog", bg: "#cfe0f1", hat: "headphones", eyes: "none", neck: "bowtie" } },
-    { display_name: "Camille L.", level: "beginner", points: 91, avatar: { animal: "rabbit", bg: "#f3ecc8", hat: "none", eyes: "square", neck: "scarf" } },
-    { display_name: "Théo G.", level: "advanced", points: 84, avatar: { animal: "lion", bg: "#d4e9ee", hat: "crown", eyes: "none", neck: "medal" } },
+    { display_name: "Léa M.", level: "intermediate", points: 497, avatar: { animal: "fox", bg: "#e3dcf4", hat: "beret", eyes: "round", neck: "none" } },
+    { display_name: "Hugo B.", level: "beginner", points: 472, avatar: { animal: "bear", bg: "#d6eadf", hat: "cap", eyes: "none", neck: "scarf" } },
+    { display_name: "Chloé D.", level: "advanced", points: 458, avatar: { animal: "cat", bg: "#f3d6df", hat: "none", eyes: "sunglasses", neck: "none" } },
+    { display_name: "Lucas R.", level: "intermediate", points: 436, avatar: { animal: "dog", bg: "#cfe0f1", hat: "headphones", eyes: "none", neck: "bowtie" } },
+    { display_name: "Camille L.", level: "beginner", points: 419, avatar: { animal: "rabbit", bg: "#f3ecc8", hat: "none", eyes: "square", neck: "scarf" } },
+    { display_name: "Théo G.", level: "advanced", points: 404, avatar: { animal: "lion", bg: "#d4e9ee", hat: "crown", eyes: "none", neck: "medal" } },
+    { display_name: "Manon P.", level: "intermediate", points: 386, avatar: { animal: "panda", bg: "#f6dccb", hat: "beanie", eyes: "none", neck: "scarf" } },
+    { display_name: "Nathan F.", level: "advanced", points: 361, avatar: { animal: "koala", bg: "#e2e5ea", hat: "grad", eyes: "round", neck: "tie" } },
+    { display_name: "Inès K.", level: "beginner", points: 342, avatar: { animal: "cat", bg: "#d6eadf", hat: "beret", eyes: "none", neck: "medal" } },
+    { display_name: "Louis V.", level: "intermediate", points: 317, avatar: { animal: "dog", bg: "#f3ecc8", hat: "cap", eyes: "sunglasses", neck: "none" } },
+    { display_name: "Jade S.", level: "advanced", points: 293, avatar: { animal: "fox", bg: "#cfe0f1", hat: "none", eyes: "monocle", neck: "bowtie" } },
+    { display_name: "Gabriel T.", level: "beginner", points: 268, avatar: { animal: "bear", bg: "#e3dcf4", hat: "tophat", eyes: "none", neck: "tie" } },
+    { display_name: "Zoé A.", level: "intermediate", points: 241, avatar: { animal: "rabbit", bg: "#d4e9ee", hat: "headphones", eyes: "round", neck: "none" } },
+    { display_name: "Arthur N.", level: "beginner", points: 215, avatar: { animal: "lion", bg: "#f3d6df", hat: "beanie", eyes: "square", neck: "scarf" } },
   ];
 
   /** Merges the filler players into the real rows and re-ranks everyone by points. */
@@ -7314,11 +7322,8 @@
         " · " +
         I18n.t("vocab_path_lap", { n: String(st.lap) });
       el.barFill.style.width = (total ? Math.round((st.correct / total) * 100) : 0) + "%";
-      el.pending.classList.toggle("hidden", !st.back.length || st.lapDone);
-      el.pending.textContent =
-        st.back.length === 1
-          ? I18n.t("vocab_path_pending_one")
-          : I18n.t("vocab_path_pending", { n: String(st.back.length) });
+      // The "missed words waiting at the back of the line" note is no longer shown.
+      el.pending.classList.add("hidden");
       card.classList.toggle("is-complete", st.completedLaps > 0);
       el.foot.textContent = getActiveUser()
         ? I18n.t("vocab_path_autosave")
