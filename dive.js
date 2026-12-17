@@ -953,6 +953,12 @@
     }
     root.appendChild(flight);
 
+    /* The prompt is always in the student's own language, the answer in the language they learn:
+       English course → prompt in French, answer in English; French course → prompt in English, answer in French. */
+    function promptText(p) {
+      return (ctx.course === "fr" ? p.q.en : p.q.fr) || p.q.en || p.q.fr;
+    }
+
     var screen = el("div", "dv-screen");
     root.appendChild(screen);
 
@@ -1397,7 +1403,7 @@
         var r = ring();
         top.appendChild(r);
         card.appendChild(top);
-        card.appendChild(el("h4", "dv-card__q", p.q[lang()] || p.q.en));
+        card.appendChild(el("h4", "dv-card__q", promptText(p)));
         var form = el("form", "dv-form");
         var input = el("input", "dv-input");
         input.type = "text";
@@ -1406,7 +1412,7 @@
         input.spellcheck = false;
         input.setAttribute("enterkeyhint", "go");
         input.placeholder = ctx.course === "fr" ? T("typeHereFr") : T("typeHere");
-        input.setAttribute("aria-label", p.q[lang()] || p.q.en);
+        input.setAttribute("aria-label", promptText(p));
         var go = el("button", "dv-btn", T("go"));
         go.type = "submit";
         form.appendChild(input);
@@ -1619,7 +1625,7 @@
         var p = typeof id === "string" ? findPrompt(data, id) : id;
         var a = answers[k] || {};
         var li = el("li", "dv-row");
-        li.appendChild(el("span", "dv-row__q", p ? p.q[lang()] || p.q.en : ""));
+        li.appendChild(el("span", "dv-row__q", p ? promptText(p) : ""));
         var ans = el("span", "dv-row__a");
         if (a.tier != null) {
           ans.appendChild(el("b", null, a.w));
@@ -1920,7 +1926,7 @@
         var r = ring();
         top.appendChild(r);
         card.appendChild(top);
-        card.appendChild(el("h4", "dv-card__q", cat.q[lang()] || cat.q.en));
+        card.appendChild(el("h4", "dv-card__q", promptText(cat)));
         card.appendChild(el("p", "dv-turn", T("partyTurn", { p: players[turn].name })));
         var form = el("form", "dv-form");
         var input = el("input", "dv-input");
