@@ -953,6 +953,10 @@
     }
     root.appendChild(flight);
 
+    /* While playing: the question and the answer box sit above the sky. */
+    var qbar = el("div", "dv-qbar");
+    root.insertBefore(qbar, flight);
+
     /* The prompt is always in the student's own language, the answer in the language they learn:
        English course → prompt in French, answer in English; French course → prompt in English, answer in French. */
     function promptText(p) {
@@ -1156,6 +1160,7 @@
       clearInterval(lobbyTimer);
       screen.innerHTML = "";
       root.className = "dv is-lobby";
+      clearFlyWord();
       setFace();
       var st = load();
       var today = dateKey();
@@ -1361,6 +1366,55 @@
     /**
      * Play a dive. opts: { mode, prompts: [prompt objects], answers: [] (to resume), onAnswer, onDone, title }
      */
+    /* ---------- the answer drifting down to the character ---------- */
+    var flyWord = null;
+    function clearFlyWord() {
+      if (flyWord) flyWord.remove();
+      flyWord = null;
+    }
+    function dropWord(text, fromEl, done) {
+      clearFlyWord();
+      if (reduced() || !fromEl || !fromEl.getBoundingClientRect || !Element.prototype.animate) {
+        attachWord(text);
+        done();
+        return;
+      }
+      var rootBox = root.getBoundingClientRect();
+      var a = fromEl.getBoundingClientRect();
+      var faceEl = charEl.querySelector(".dv-char__face");
+      var b = (faceEl || charEl).getBoundingClientRect();
+      var w = el("span", "dv-fly-word", text);
+      root.appendChild(w);
+      var wh = w.offsetHeight;
+      var x0 = a.left - rootBox.left + 14;
+      var y0 = a.top - rootBox.top + (a.height - wh) / 2;
+      var x1 = b.right - rootBox.left + 4;
+      var y1 = b.top - rootBox.top + b.height / 2 - wh / 2;
+      var anim = w.animate(
+        [
+          { transform: "translate(" + x0 + "px," + y0 + "px) rotate(0deg) scale(1)" },
+          { transform: "translate(" + (x0 + (x1 - x0) * 0.35 - 18) + "px," + (y0 + (y1 - y0) * 0.4) + "px) rotate(-6deg) scale(0.95)", offset: 0.4 },
+          { transform: "translate(" + (x0 + (x1 - x0) * 0.75 + 14) + "px," + (y0 + (y1 - y0) * 0.8) + "px) rotate(5deg) scale(0.9)", offset: 0.8 },
+          { transform: "translate(" + x1 + "px," + y1 + "px) rotate(0deg) scale(0.85)" },
+        ],
+        { duration: 1400, easing: "ease-in-out", fill: "forwards" }
+      );
+      flyWord = w;
+      anim.onfinish = function () {
+        if (flyWord !== w) return;
+        w.remove();
+        attachWord(text);
+        done();
+      };
+    }
+    /** The word rides along with the character (beside its face) during the gust. */
+    function attachWord(text) {
+      clearFlyWord();
+      var tag = el("span", "dv-char__word", text);
+      charEl.appendChild(tag);
+      flyWord = tag;
+    }
+
     function play(opts) {
       clearInterval(lobbyTimer);
       var answers = opts.answers || [];
@@ -1378,6 +1432,7 @@
         var p = opts.prompts[i];
         indexOf(p);
         screen.innerHTML = "";
+        qbar.innerHTML = "";
         var hud = el("div", "dv-hud");
         var quit = el("button", "dv-back", T("back"));
         quit.type = "button";
@@ -1395,15 +1450,15 @@
         hud.appendChild(dots);
         var depthLab = el("span", "dv-hud__depth", metres(score * 10, lang()));
         hud.appendChild(depthLab);
-        screen.appendChild(hud);
+        qbar.appendChild(hud);
 
-        var card = el("div", "dv-card");
+        var ask = el("div", "dv-ask");
         var top = el("div", "dv-card__top");
         top.appendChild(el("p", "dv-card__num", T("question", { n: String(i + 1) })));
         var r = ring();
         top.appendChild(r);
-        card.appendChild(top);
-        card.appendChild(el("h4", "dv-card__q", promptText(p)));
+        ask.appendChild(top);
+        ask.appendChild(el("h4", "dv-card__q", promptText(p)));
         var form = el("form", "dv-form");
         var input = el("input", "dv-input");
         input.type = "text";
@@ -1417,14 +1472,18 @@
         go.type = "submit";
         form.appendChild(input);
         form.appendChild(go);
-        card.appendChild(form);
+        ask.appendChild(form);
         var msg = el("p", "dv-msg");
         msg.setAttribute("aria-live", "polite");
-        card.appendChild(msg);
+        ask.appendChild(msg);
         var skip = el("button", "dv-link", T("skip"));
         skip.type = "button";
-        card.appendChild(skip);
+        ask.appendChild(skip);
+        qbar.appendChild(ask);
+        // The result of each answer appears under the sky.
+        var card = el("div", "dv-card dv-card--result");
         screen.appendChild(card);
+        clearFlyWord();
         setTimeout(function () {
           try {
             input.focus({ preventScroll: true });
@@ -1445,9 +1504,15 @@
           score += entry.pts;
           if (opts.onAnswer) opts.onAnswer(answers);
           reveal(card, p, entry, how, result && result.corrected);
-          flyTo(score * 10, function (m) {
-            depthLab.textContent = metres(m, lang());
-          });
+          var target = score * 10;
+          function blow() {
+            flyTo(target, function (m) {
+              depthLab.textContent = metres(m, lang());
+            });
+          }
+          // The answer floats slowly down from the answer box to the character, then the gust takes them both.
+          if (result) dropWord(entry.w, input, blow);
+          else blow();
           var dot = dots.children[i];
           if (dot) {
             dot.classList.remove("is-now");
@@ -1484,9 +1549,9 @@
             sfx("bad");
             msg.textContent = res.empty ? T("tooShort") : T("notInList");
             msg.className = "dv-msg is-bad";
-            card.classList.remove("is-shake");
-            void card.offsetWidth;
-            card.classList.add("is-shake");
+            ask.classList.remove("is-shake");
+            void ask.offsetWidth;
+            ask.classList.add("is-shake");
             vibrate([10, 30, 10]);
             input.select();
           }
@@ -1588,6 +1653,7 @@
       stopTimer();
       screen.innerHTML = "";
       root.className = "dv is-result";
+      clearFlyWord();
       var day = o.day || { answers: [], score: 0 };
       var answers = day.answers || [];
       var score = answers.reduce(function (a, x) { return a + (x.pts || 0); }, 0);
