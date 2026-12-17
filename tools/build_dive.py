@@ -127,6 +127,7 @@ def tiers(core, extras=(), clever=()):
     seen = set(w for w, _ in core) | set(clever)
     for w, z in extras:
         if w not in seen:
+            seen.add(w)
             place(w, z, False)
     if not t[5] and t[4]:
         t[5] = t[4][-max(1, len(t[4]) // 4):]
@@ -134,7 +135,36 @@ def tiers(core, extras=(), clever=()):
     return t
 
 P = []
+import sys as _sys
+_sys.path.insert(0, "/home/claude/andronicus/tools")
+from dive_extra_en import EXTRA_EN
+from dive_extra_en2 import EXTRA_EN2
+from dive_extra_fr import EXTRA_FR
+EXTRA = {}
+for _d in (EXTRA_EN, EXTRA_EN2, EXTRA_FR):
+    for _k, _v in _d.items():
+        EXTRA[_k] = EXTRA.get(_k, "") + ", " + _v
+
+def extra_items(pid, kind):
+    """Extra credible answers for a prompt: scored like the rest but never in the most common tier."""
+    words = []
+    for w in L(EXTRA.get(pid, "")):
+        if "(" in w or ")" in w:
+            continue
+        w = norm(w)
+        if kind and kind.startswith("colloc:") and not pid.startswith("fr-"):
+            w = strip_article(w)
+        words.append(w)
+    lang = "fr" if pid.startswith("fr-") else "en"
+    return scored_list(words, lang)
+
 def add(level, pid, pack, en, fr, items, clever=(), kind=None, min_total=12):
+    more = extra_items(pid, kind)
+    if more:
+        if isinstance(items, tuple):
+            items = (items[0], list(items[1]) + more)
+        else:
+            items = (items, more)
     if isinstance(items, tuple):
         t = tiers(items[0], items[1], clever)
     else:

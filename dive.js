@@ -17,7 +17,7 @@
   "use strict";
 
   var PER_DIVE = 7;
-  var SECONDS = 25;
+  var SECONDS = 35;
   var PARTY_SECONDS = 15;
   var PARTY_LIVES = 3;
   var LEVELS = ["beginner", "intermediate", "advanced"];
@@ -560,6 +560,9 @@
       list.forEach(function (w) {
         var k = key(w);
         if (k && !(k in idx)) idx[k] = { w: w, tier: tier };
+        // "a shower", "the flu", "le bus": also reachable without the little word in front.
+        var bare = key(String(w).replace(/^(a|an|the|your|my|le|la|les|l'|un|une|des|du) /i, "").replace(/^l'/i, ""));
+        if (bare && bare.length > 2 && !(bare in idx)) idx[bare] = { w: w, tier: tier };
       });
     });
     p._index = idx;
@@ -656,26 +659,64 @@
       var hit = idx[key(all[i])];
       if (hit) return { ok: true, w: hit.w, tier: hit.tier, corrected: false };
     }
-    if (exact) return { ok: false };
-    // Small typos are not accepted on their own: the player is asked « Did you mean … ? ».
-    // Only for close spellings (1 letter off for words of 4+, 2 for 8+) and only if one answer is clearly closest.
-    var k0 = key(tries[tries.length - 1]);
-    var kt = key(t);
-    var maxD = kt.length >= 8 ? 2 : kt.length >= 4 ? 1 : 0;
-    if (!maxD) return { ok: false };
-    var best = null;
-    var bestD = maxD + 1;
-    var tie = false;
-    p._keys.forEach(function (k) {
-      if (Math.abs(k.length - kt.length) > maxD) return;
-      var d = Math.min(lev(kt, k, maxD), k0 !== kt ? lev(k0, k, maxD) : maxD + 1);
-      if (d < bestD) {
-        bestD = d;
-        best = k;
-        tie = false;
-      } else if (d === bestD) tie = true;
+    // Close spellings are not accepted on their own: the player is asked « Did you mean … ? ».
+    // Allowed mistakes grow with length (1 for 3+ letters, 2 for 6+, 3 for 10+). On a tie, the more
+    // common answer is suggested (only one answer can be suggested).
+    var cands = [];
+    tries.forEach(function (x) {
+      (exact ? [x] : variants(x)).forEach(function (v) {
+        var kv = key(v);
+        if (kv && cands.indexOf(kv) < 0) cands.push(kv);
+      });
     });
-    if (best && bestD <= maxD && !tie) return { ok: false, suggest: { ok: true, w: idx[best].w, tier: idx[best].tier, corrected: false } };
+    var kt = key(t);
+    var maxD = kt.length >= 10 ? 3 : kt.length >= 6 ? 2 : kt.length >= 3 ? 1 : 0;
+    if (exact) maxD = Math.min(maxD, 1);
+    var best = null;
+    var bestScore = Infinity;
+    if (maxD) {
+      p._keys.forEach(function (k) {
+        if (k.length < 3) return;
+        var d = maxD + 1;
+        cands.forEach(function (c) {
+          if (Math.abs(k.length - c.length) <= maxD) d = Math.min(d, lev(c, k, maxD));
+        });
+        if (d > maxD) return;
+        // Prefer fewer mistakes, then the same first letter, then the more common answer.
+        var score = d * 100 + (k.charAt(0) === kt.charAt(0) ? 0 : 50) + idx[k].tier;
+        if (score < bestScore) {
+          bestScore = score;
+          best = k;
+        }
+      });
+    }
+    // Words in the wrong order ("brush toilet") or one extra word ("a big toothbrush", "electric kettle").
+    if (!best && !exact) {
+      var words = t.split(" ").filter(Boolean);
+      if (words.length > 1) {
+        var sorted = words.slice().sort().join(" ");
+        p._keys.forEach(function (k) {
+          if (best) return;
+          var w = idx[k].w.toLowerCase();
+          if (w.split(" ").length === words.length && w.split(" ").slice().sort().join(" ") === sorted) best = k;
+        });
+        if (!best) {
+          var found = null;
+          for (var a = 0; a < words.length && !found; a += 1) {
+            for (var b = words.length; b > a && !found; b -= 1) {
+              if (b - a === words.length) continue;
+              var part = words.slice(a, b).join(" ");
+              variants(part).forEach(function (v) {
+                var kp = key(v);
+                if (!found && kp.length >= 3 && idx[kp]) found = kp;
+              });
+            }
+          }
+          if (found) best = found;
+        }
+      }
+    }
+    if (best) return { ok: false, suggest: { ok: true, w: idx[best].w, tier: idx[best].tier, corrected: false } };
     return { ok: false };
   }
 
