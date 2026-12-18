@@ -4377,6 +4377,47 @@ details[open] .faq-q::after {
   background: rgba(29, 39, 56, 0.35);
 }
 
+/* Teacher area: a second small square just above the admin square */
+.admin-corner-btn--teacher {
+  bottom: 1.45rem;
+  background: rgba(16, 122, 87, 0.2);
+}
+
+.admin-corner-btn--teacher:hover {
+  background: rgba(16, 122, 87, 0.45);
+}
+
+.admin-accounts-search {
+  width: 100%;
+  max-width: 24rem;
+  margin: 0.25rem 0 0.9rem;
+}
+
+.admin-accounts-select {
+  min-width: 9rem;
+  max-width: 100%;
+}
+
+.admin-accounts-table td .flashcard-btn + .flashcard-btn {
+  margin-left: 0.35rem;
+}
+
+.role-badge {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.role-badge--teacher {
+  background: rgba(16, 122, 87, 0.14);
+  color: #0d6b4c;
+}
+
 .admin-cloud-status {
   margin: 0 0 0.5rem;
 }

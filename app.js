@@ -11176,7 +11176,7 @@
 
   /* ---------- Browser history: Back/Forward move between sections ---------- */
   var restoringHistory = false;
-  var HISTORY_DEEP_LINK_SKIP = ["admin"];
+  var HISTORY_DEEP_LINK_SKIP = ["admin", "teacher"];
 
   function sectionUrl(id) {
     const base = window.location.pathname + window.location.search;
@@ -11311,6 +11311,9 @@
       }
       if (id === "admin") {
         renderAdminPanel();
+      }
+      if (id === "teacher") {
+        renderTeacherPanel();
       }
       if (id === "booking") {
         if (bookingForm) bookingForm.classList.remove("hidden");
@@ -11718,6 +11721,7 @@
         adminTabs.forEach(function (b) {
           b.classList.toggle("is-active", b === tabBtn);
         });
+        if (adminAccountsTab) adminAccountsTab.classList.toggle("hidden", tab !== "accounts");
         if (adminBookingsTab) adminBookingsTab.classList.toggle("hidden", tab !== "bookings");
         if (adminProgressTab) adminProgressTab.classList.toggle("hidden", tab !== "progress");
         if (adminPaymentsTab) adminPaymentsTab.classList.toggle("hidden", tab !== "payments");
@@ -11734,6 +11738,10 @@
           renderAdminPoints();
           if (!adminStudentsFetched && !adminStudentsLoading) void fetchAdminStudents();
           void fetchAdminPoints();
+        }
+        if (tab === "accounts") {
+          renderAdminAccounts();
+          void fetchAdminAccounts();
         }
         if (tab === "leaderboard") renderAdminLeaderboard();
         if (tab === "planner")     renderAdminPlanner();
@@ -11804,6 +11812,471 @@
       refreshAdminCloudData();
     });
   }
+
+  /* ---------- Teachers: admin "Students & teachers" tab + teacher area ---------- */
+  const adminAccountsTab = document.getElementById("admin-accounts-tab");
+  const adminAccountsContent = document.getElementById("admin-accounts-content");
+  const adminAccounts = { list: [], loading: false, error: "", fetched: false, query: "" };
+
+  function levelLabel(lvl) {
+    const v = String(lvl || "");
+    if (!v) return I18n.t("admin_table_empty");
+    const base = v.replace(/^fr-/, "");
+    const label = I18n.t("level_" + base);
+    const shown = label === "level_" + base ? v : label;
+    return v.indexOf("fr-") === 0 ? shown + " (FR)" : shown;
+  }
+
+  async function fetchAdminAccounts() {
+    if (!adminUnlocked || adminAccounts.loading) return;
+    const sb = getSupabaseClient();
+    if (!sb || !hasAdminApiSecret()) {
+      adminAccounts.error = I18n.t("teacher_cloud_needed");
+      adminAccounts.fetched = true;
+      renderAdminAccounts();
+      return;
+    }
+    adminAccounts.loading = true;
+    adminAccounts.error = "";
+    renderAdminAccounts();
+    try {
+      const { data, error } = await sb.rpc("admin_list_accounts", {
+        p_secret: getSupabaseConfig().adminApiSecret,
+      });
+      if (error) throw error;
+      adminAccounts.list = Array.isArray(data) ? data : [];
+    } catch (err) {
+      console.error(err);
+      adminAccounts.error = err && err.message ? err.message : String(err);
+    }
+    adminAccounts.loading = false;
+    adminAccounts.fetched = true;
+    renderAdminAccounts();
+  }
+
+  async function adminAccountsRpc(fn, params) {
+    const sb = getSupabaseClient();
+    if (!sb) return false;
+    const { error } = await sb.rpc(
+      fn,
+      Object.assign({ p_secret: getSupabaseConfig().adminApiSecret }, params)
+    );
+    if (error) {
+      console.error(error);
+      window.alert(I18n.t("teacher_action_failed") + " " + (error.message || ""));
+      return false;
+    }
+    await fetchAdminAccounts();
+    return true;
+  }
+
+  function askTeacherPassword(name) {
+    const pw = window.prompt(I18n.t("teacher_set_password_prompt", { name: name }));
+    if (pw == null) return null;
+    const clean = pw.trim();
+    if (clean.length < 3) {
+      window.alert(I18n.t("teacher_password_too_short"));
+      return null;
+    }
+    return clean;
+  }
+
+  function renderAdminAccounts() {
+    if (!adminAccountsContent) return;
+    adminAccountsContent.innerHTML = "";
+    const card = document.createElement("div");
+    card.className = "account-card account-card--admin";
+
+    const h = document.createElement("h3");
+    h.textContent = I18n.t("admin_accounts_heading");
+    card.appendChild(h);
+    const intro = document.createElement("p");
+    intro.className = "field-hint";
+    intro.textContent = I18n.t("admin_accounts_intro");
+    card.appendChild(intro);
+
+    const search = document.createElement("input");
+    search.type = "search";
+    search.className = "admin-accounts-search";
+    search.placeholder = I18n.t("admin_accounts_search_ph");
+    search.setAttribute("aria-label", I18n.t("admin_accounts_search_ph"));
+    search.value = adminAccounts.query;
+    card.appendChild(search);
+
+    if (adminAccounts.loading || adminAccounts.error) {
+      const status = document.createElement("p");
+      status.className = "field-hint";
+      if (adminAccounts.error) {
+        status.style.color = "#b74848";
+        status.textContent = I18n.t("admin_cloud_fail_prefix") + " " + adminAccounts.error;
+      } else {
+        status.textContent = I18n.t("admin_cloud_syncing");
+      }
+      card.appendChild(status);
+    }
+
+    const teachers = adminAccounts.list.filter(function (a) {
+      return a.role === "teacher";
+    });
+
+    const scroll = document.createElement("div");
+    scroll.className = "table-scroll";
+    const table = document.createElement("table");
+    table.className = "admin-table admin-accounts-table";
+    const thead = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    [
+      "admin_col_name",
+      "admin_col_username",
+      "admin_col_level",
+      "admin_accounts_col_role",
+      "admin_accounts_col_teacher",
+      "admin_col_actions",
+    ].forEach(function (key) {
+      const th = document.createElement("th");
+      th.textContent = I18n.t(key);
+      headRow.appendChild(th);
+    });
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+    const tbody = document.createElement("tbody");
+
+    if (adminAccounts.fetched && !adminAccounts.loading && !adminAccounts.list.length && !adminAccounts.error) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 6;
+      td.textContent = I18n.t("admin_accounts_empty");
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    }
+
+    adminAccounts.list.forEach(function (acc) {
+      const isTeacher = acc.role === "teacher";
+      const name = acc.full_name || acc.username;
+      const tr = document.createElement("tr");
+      tr.setAttribute("data-search", (acc.full_name + " " + acc.username).toLowerCase());
+      if (isTeacher) tr.className = "admin-accounts-row--teacher";
+
+      const nameTd = document.createElement("td");
+      nameTd.textContent = name;
+      const userTd = document.createElement("td");
+      userTd.textContent = acc.username;
+      const levelTd = document.createElement("td");
+      levelTd.textContent = isTeacher ? I18n.t("admin_table_empty") : levelLabel(acc.level);
+
+      const roleTd = document.createElement("td");
+      const badge = document.createElement("span");
+      badge.className = "role-badge" + (isTeacher ? " role-badge--teacher" : "");
+      badge.textContent = I18n.t(isTeacher ? "admin_accounts_role_teacher" : "admin_accounts_role_student");
+      roleTd.appendChild(badge);
+
+      const teacherTd = document.createElement("td");
+      if (isTeacher) {
+        const count = adminAccounts.list.filter(function (a) {
+          return a.teacher_username === acc.username;
+        }).length;
+        teacherTd.textContent = I18n.t("admin_accounts_student_count", { n: count });
+      } else {
+        const select = document.createElement("select");
+        select.className = "admin-accounts-select";
+        select.setAttribute("aria-label", I18n.t("admin_accounts_col_teacher") + " – " + name);
+        const none = document.createElement("option");
+        none.value = "";
+        none.textContent = I18n.t("admin_accounts_no_teacher");
+        select.appendChild(none);
+        teachers.forEach(function (t) {
+          const opt = document.createElement("option");
+          opt.value = t.username;
+          opt.textContent = t.full_name || t.username;
+          select.appendChild(opt);
+        });
+        select.value = acc.teacher_username || "";
+        select.disabled = !teachers.length;
+        select.addEventListener("change", function () {
+          select.disabled = true;
+          void adminAccountsRpc("admin_assign_teacher", {
+            p_student: acc.username,
+            p_teacher: select.value,
+          }).then(function (ok) {
+            if (!ok) renderAdminAccounts();
+          });
+        });
+        teacherTd.appendChild(select);
+      }
+
+      const actionTd = document.createElement("td");
+      if (isTeacher) {
+        const pwBtn = document.createElement("button");
+        pwBtn.type = "button";
+        pwBtn.className = "flashcard-btn";
+        pwBtn.textContent = I18n.t("admin_accounts_change_password");
+        pwBtn.addEventListener("click", function () {
+          const pw = askTeacherPassword(name);
+          if (!pw) return;
+          void adminAccountsRpc("admin_make_teacher", { p_username: acc.username, p_password: pw }).then(
+            function (ok) {
+              if (ok) window.alert(I18n.t("admin_accounts_password_changed", { name: name }));
+            }
+          );
+        });
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "flashcard-btn";
+        removeBtn.textContent = I18n.t("admin_accounts_remove_teacher");
+        removeBtn.addEventListener("click", function () {
+          if (!window.confirm(I18n.t("admin_accounts_remove_confirm", { name: name }))) return;
+          void adminAccountsRpc("admin_remove_teacher", { p_username: acc.username });
+        });
+        actionTd.appendChild(pwBtn);
+        actionTd.appendChild(removeBtn);
+      } else {
+        const makeBtn = document.createElement("button");
+        makeBtn.type = "button";
+        makeBtn.className = "flashcard-btn";
+        makeBtn.textContent = I18n.t("admin_accounts_make_teacher");
+        makeBtn.addEventListener("click", function () {
+          const pw = askTeacherPassword(name);
+          if (!pw) return;
+          void adminAccountsRpc("admin_make_teacher", { p_username: acc.username, p_password: pw }).then(
+            function (ok) {
+              if (ok) window.alert(I18n.t("admin_accounts_now_teacher", { name: name, user: acc.username }));
+            }
+          );
+        });
+        actionTd.appendChild(makeBtn);
+      }
+
+      [nameTd, userTd, levelTd, roleTd, teacherTd, actionTd].forEach(function (td) {
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+
+    table.appendChild(tbody);
+    scroll.appendChild(table);
+    card.appendChild(scroll);
+    adminAccountsContent.appendChild(card);
+
+    function applyFilter() {
+      const q = adminAccounts.query.trim().toLowerCase();
+      tbody.querySelectorAll("tr[data-search]").forEach(function (row) {
+        row.classList.toggle("hidden", !!q && row.getAttribute("data-search").indexOf(q) === -1);
+      });
+    }
+    search.addEventListener("input", function () {
+      adminAccounts.query = search.value;
+      applyFilter();
+    });
+    applyFilter();
+  }
+
+  /* ---- Teacher area ---- */
+  const TEACHER_SESSION_KEY = "andronicus_teacher_session";
+  const teacherCornerBtn = document.getElementById("teacher-corner-btn");
+  const teacherLoginForm = document.getElementById("teacher-login-form");
+  const teacherLoginName = document.getElementById("teacher-login-name");
+  const teacherLoginPassword = document.getElementById("teacher-login-password");
+  const teacherLoginFeedback = document.getElementById("teacher-login-feedback");
+  const teacherDashboard = document.getElementById("teacher-dashboard");
+  const teacherWelcome = document.getElementById("teacher-welcome");
+  const teacherLogoutBtn = document.getElementById("teacher-logout-btn");
+  const teacherStudentsContent = document.getElementById("teacher-students-content");
+  const teacherState = { students: [], loading: false, error: "" };
+
+  function loadTeacherSession() {
+    try {
+      const raw = window.sessionStorage.getItem(TEACHER_SESSION_KEY);
+      const s = raw ? JSON.parse(raw) : null;
+      return s && s.username && s.password ? s : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  let teacherSession = loadTeacherSession();
+
+  function saveTeacherSession() {
+    try {
+      if (teacherSession) window.sessionStorage.setItem(TEACHER_SESSION_KEY, JSON.stringify(teacherSession));
+      else window.sessionStorage.removeItem(TEACHER_SESSION_KEY);
+    } catch (e) {}
+  }
+
+  function showTeacherFeedback(msg) {
+    if (!teacherLoginFeedback) return;
+    teacherLoginFeedback.textContent = msg || "";
+    teacherLoginFeedback.classList.toggle("hidden", !msg);
+  }
+
+  async function fetchTeacherStudents() {
+    if (!teacherSession || teacherState.loading) return;
+    const sb = getSupabaseClient();
+    if (!sb) return;
+    teacherState.loading = true;
+    teacherState.error = "";
+    renderTeacherStudents();
+    try {
+      const { data, error } = await sb.rpc("teacher_list_students", {
+        p_username: teacherSession.username,
+        p_password: teacherSession.password,
+      });
+      if (error) throw error;
+      teacherState.students = Array.isArray(data) ? data : [];
+    } catch (err) {
+      console.error(err);
+      if (err && /Unauthorized/i.test(err.message || "")) {
+        // Password changed or teacher access removed: back to the login form.
+        teacherSession = null;
+        saveTeacherSession();
+        teacherState.loading = false;
+        renderTeacherPanel();
+        showTeacherFeedback(I18n.t("teacher_session_expired"));
+        return;
+      }
+      teacherState.error = err && err.message ? err.message : String(err);
+    }
+    teacherState.loading = false;
+    renderTeacherStudents();
+  }
+
+  function renderTeacherStudents() {
+    if (!teacherStudentsContent) return;
+    teacherStudentsContent.innerHTML = "";
+    if (teacherState.loading) {
+      const p = document.createElement("p");
+      p.className = "field-hint";
+      p.textContent = I18n.t("admin_cloud_syncing");
+      teacherStudentsContent.appendChild(p);
+      return;
+    }
+    if (teacherState.error) {
+      const p = document.createElement("p");
+      p.className = "form-error";
+      p.textContent = I18n.t("admin_cloud_fail_prefix") + " " + teacherState.error;
+      teacherStudentsContent.appendChild(p);
+      return;
+    }
+    if (!teacherState.students.length) {
+      const p = document.createElement("p");
+      p.className = "field-hint";
+      p.textContent = I18n.t("teacher_no_students");
+      teacherStudentsContent.appendChild(p);
+      return;
+    }
+    const scroll = document.createElement("div");
+    scroll.className = "table-scroll";
+    const table = document.createElement("table");
+    table.className = "admin-table";
+    const thead = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    ["admin_col_name", "admin_col_username", "admin_col_level", "teacher_col_parent_email", "teacher_col_last_active"].forEach(
+      function (key) {
+        const th = document.createElement("th");
+        th.textContent = I18n.t(key);
+        headRow.appendChild(th);
+      }
+    );
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+    const tbody = document.createElement("tbody");
+    teacherState.students.forEach(function (st) {
+      const tr = document.createElement("tr");
+      const nameTd = document.createElement("td");
+      nameTd.textContent = st.full_name || st.username;
+      const userTd = document.createElement("td");
+      userTd.textContent = st.username;
+      const levelTd = document.createElement("td");
+      levelTd.textContent = levelLabel(st.level);
+      const emailTd = document.createElement("td");
+      if (st.parent_email) {
+        const a = document.createElement("a");
+        a.href = "mailto:" + st.parent_email;
+        a.textContent = st.parent_email;
+        emailTd.appendChild(a);
+      } else {
+        emailTd.textContent = I18n.t("admin_table_empty");
+      }
+      const activeTd = document.createElement("td");
+      activeTd.textContent = st.updated_at
+        ? new Date(st.updated_at).toLocaleDateString(I18n.getLang && I18n.getLang() === "en" ? "en-IE" : "fr-FR")
+        : I18n.t("admin_table_empty");
+      [nameTd, userTd, levelTd, emailTd, activeTd].forEach(function (td) {
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    scroll.appendChild(table);
+    teacherStudentsContent.appendChild(scroll);
+  }
+
+  function renderTeacherPanel() {
+    if (!teacherLoginForm || !teacherDashboard) return;
+    const loggedIn = !!teacherSession;
+    teacherLoginForm.classList.toggle("hidden", loggedIn);
+    teacherDashboard.classList.toggle("hidden", !loggedIn);
+    if (!loggedIn) return;
+    if (teacherWelcome) {
+      teacherWelcome.textContent = I18n.t("teacher_welcome", {
+        name: teacherSession.fullName || teacherSession.username,
+      });
+    }
+    renderTeacherStudents();
+  }
+
+  if (teacherLoginForm) {
+    teacherLoginForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      showTeacherFeedback("");
+      const username = (teacherLoginName.value || "").trim();
+      const password = teacherLoginPassword.value || "";
+      const sb = getSupabaseClient();
+      if (!sb) {
+        showTeacherFeedback(I18n.t("teacher_cloud_needed"));
+        return;
+      }
+      const btn = teacherLoginForm.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      try {
+        const { data, error } = await sb.rpc("teacher_login", { p_username: username, p_password: password });
+        if (error) throw error;
+        const row = Array.isArray(data) ? data[0] : data;
+        if (!row) throw new Error("Unauthorized");
+        teacherSession = { username: row.username, password: password, fullName: row.full_name || "" };
+        saveTeacherSession();
+        teacherLoginForm.reset();
+        renderTeacherPanel();
+        void fetchTeacherStudents();
+      } catch (err) {
+        console.error(err);
+        showTeacherFeedback(I18n.t("teacher_login_fail"));
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+  }
+
+  if (teacherLogoutBtn) {
+    teacherLogoutBtn.addEventListener("click", function () {
+      teacherSession = null;
+      teacherState.students = [];
+      saveTeacherSession();
+      showTeacherFeedback("");
+      renderTeacherPanel();
+    });
+  }
+
+  if (teacherCornerBtn) {
+    teacherCornerBtn.addEventListener("click", function () {
+      openSection("teacher");
+      renderTeacherPanel();
+      if (teacherSession) void fetchTeacherStudents();
+    });
+  }
+
+  window.addEventListener("andronicus:langchange", function () {
+    renderAdminAccounts();
+    renderTeacherPanel();
+  });
 
   if (adminCornerBtn) {
     adminCornerBtn.addEventListener("click", function () {

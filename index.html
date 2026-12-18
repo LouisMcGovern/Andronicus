@@ -1075,6 +1075,7 @@
           </div>
           <div id="admin-reminder-banner" class="admin-reminder-banner" aria-live="polite"></div>
           <div class="tool-menu tool-menu--admin">
+            <button type="button" class="tool-menu__btn" data-admin-tab="accounts" data-i18n="admin_tab_accounts">Élèves et profs</button>
             <button type="button" class="tool-menu__btn is-active" data-admin-tab="bookings" data-i18n="admin_tab_bookings">Réservations</button>
             <button type="button" class="tool-menu__btn" data-admin-tab="progress" data-i18n="admin_tab_progress">Progression des élèves</button>
             <button type="button" class="tool-menu__btn" data-admin-tab="payments" data-i18n="admin_tab_payments">Paiements</button>
@@ -1083,6 +1084,9 @@
             <button type="button" class="tool-menu__btn" data-admin-tab="planner" data-i18n="admin_tab_planner">Planning des cours</button>
             <button type="button" class="tool-menu__btn" data-admin-tab="writing" data-i18n="admin_tab_writing">Rédactions</button>
             <button type="button" class="tool-menu__btn" data-admin-tab="points" data-i18n="admin_tab_points">Points</button>
+          </div>
+          <div id="admin-accounts-tab" class="admin-tab hidden">
+            <div id="admin-accounts-content"></div>
           </div>
           <div id="admin-bookings-tab" class="admin-tab">
             <div class="account-card account-card--admin">
@@ -1183,6 +1187,32 @@
           </div>
         </div>
       </section>
+      <section id="panel-teacher" class="panel hidden panel--admin panel--teacher" aria-label="Teacher area">
+        <div class="admin-banner">
+          <h2 data-i18n="teacher_title">Espace professeurs</h2>
+          <p class="admin-banner__note" data-i18n="teacher_banner_note">Réservé aux professeurs d’Andronicus.</p>
+        </div>
+        <form id="teacher-login-form" class="account-card account-card--admin">
+          <h3 data-i18n="teacher_login_heading">Connexion professeur</h3>
+          <label for="teacher-login-name" data-i18n="teacher_login_username">Nom du compte</label>
+          <input type="text" id="teacher-login-name" autocomplete="username" required />
+          <label for="teacher-login-password" data-i18n="teacher_login_password">Mot de passe professeur</label>
+          <input type="password" id="teacher-login-password" autocomplete="current-password" required />
+          <button type="submit" class="btn-primary" data-i18n="teacher_login_btn">Ouvrir mon espace</button>
+          <p id="teacher-login-feedback" class="form-error hidden" aria-live="polite"></p>
+        </form>
+        <div id="teacher-dashboard" class="admin-surface hidden">
+          <div class="account-dashboard__top">
+            <p id="teacher-welcome" class="account-welcome"></p>
+            <button type="button" id="teacher-logout-btn" class="btn-text" data-i18n="teacher_logout_btn">Se déconnecter</button>
+          </div>
+          <div class="account-card account-card--admin">
+            <h3 data-i18n="teacher_students_heading">Mes élèves</h3>
+            <p class="field-hint" data-i18n="teacher_students_intro">Les élèves que l’administrateur vous a attribués.</p>
+            <div id="teacher-students-content"></div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <footer class="site-footer">
@@ -1202,6 +1232,7 @@
       <button type="button" class="btn-text install-ios-tip__close" data-i18n="pwa_ios_ok">OK</button>
     </div>
   </div>
+  <button type="button" id="teacher-corner-btn" class="admin-corner-btn admin-corner-btn--teacher" data-i18n-aria="teacher_corner_aria" aria-label="Open teacher area"></button>
   <button type="button" id="admin-corner-btn" class="admin-corner-btn" data-i18n-aria="admin_corner_aria" aria-label="Open admin"></button>
 
   <script>
