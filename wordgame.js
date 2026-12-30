@@ -386,6 +386,34 @@
       wheelEl.addEventListener("lostpointercapture", onUp);
     }
 
+    /* On a computer, words can simply be typed: letters, Backspace, then Enter. */
+    document.addEventListener("keydown", function (e) {
+      if (!panel.offsetParent || !round || isComplete() || !doneEl.classList.contains("hidden")) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "")) return;
+      if (e.key === "Backspace" || e.key === "Escape") {
+        if (!path.length || dragging) return;
+        e.preventDefault();
+        if (e.key === "Escape") path = [];
+        else path.pop();
+        updateSelection(null);
+      } else if (e.key === "Enter") {
+        if (!path.length || dragging) return;
+        e.preventDefault();
+        dragging = true;
+        onUp();
+      } else if (e.key.length === 1) {
+        var ch = e.key.toLowerCase().normalize("NFD").charAt(0);
+        for (var i = 0; i < shuffled.length; i++) {
+          if (shuffled[i] === ch && path.indexOf(i) < 0) {
+            e.preventDefault();
+            path.push(i);
+            updateSelection(null);
+            break;
+          }
+        }
+      }
+    });
+
     /* ---------- words ---------- */
     function submit(word) {
       var f = foundList();
@@ -407,7 +435,8 @@
         renderHead2();
         renderGrid(word);
         var tr = fr(word);
-        say("✓ " + word.toUpperCase() + (tr ? " — " + tr : ""), "good");
+        say(word.toUpperCase() + (tr ? " — " + tr : ""), "good");
+        if (window.AndScenes) window.AndScenes.burst("ocean", gridEl.querySelector(".is-new") || wheelEl, 1);
         if (isComplete()) {
           if (state.best <= state.round && state.round < DATA.rounds.length - 1) state.best = state.round + 1;
           var earned = 0;
@@ -434,7 +463,7 @@
         save();
         renderActions();
         var tr2 = fr(word);
-        say("✦ " + t("wg_bonus", { w: word.toUpperCase() }) + (tr2 ? " (" + tr2 + ")" : ""), "bonus");
+        say(t("wg_bonus", { w: word.toUpperCase() }) + (tr2 ? " (" + tr2 + ")" : ""), "bonus");
         return;
       }
       say(t("wg_not_word", { w: word.toUpperCase() }), "bad");
@@ -452,16 +481,14 @@
       previewEl.classList.add("is-shake");
     }
 
+    function hintLabel() {
+      return t(api.signedIn && api.signedIn() && api.pointsAvailable() >= HINT_COST ? "wg_hint_cost" : "wg_hint");
+    }
+
     function giveHint() {
       if (isComplete()) return;
-      if (!api.signedIn || !api.signedIn()) {
-        say(t("wg_hint_signin"), "info");
-        return;
-      }
-      if (api.pointsAvailable() < HINT_COST) {
-        say(t("wg_hint_no_points"), "bad");
-        return;
-      }
+      // Hints cost a point, but nobody is ever stuck for want of one: with no points (or no account) they are free.
+      var paid = api.signedIn && api.signedIn() && api.pointsAvailable() >= HINT_COST;
       var map = cellMap();
       var hidden = Object.keys(map).filter(function (k) {
         return !map[k].shown && !map[k].hint;
@@ -482,8 +509,10 @@
         }
       }
       hintList().push(target || hidden[0]);
-      api.addPoints(-HINT_COST);
-      say(t("wg_hint_used"), "info");
+      if (paid) {
+        api.addPoints(-HINT_COST);
+        say(t("wg_hint_used"), "info");
+      }
       save();
       renderGrid();
     }
@@ -501,7 +530,7 @@
         }
         renderWheel();
       });
-      var hint = window.AndIcon ? AndIcon.label(el("button", "wg__act"), "bulb", t("wg_hint_cost")) : el("button", "wg__act", t("wg_hint_cost"));
+      var hint = window.AndIcon ? AndIcon.label(el("button", "wg__act"), "bulb", hintLabel()) : el("button", "wg__act", hintLabel());
       hint.type = "button";
       hint.addEventListener("click", giveHint);
       var words = window.AndIcon ? AndIcon.label(el("button", "wg__act"), "book", t("wg_words")) : el("button", "wg__act", t("wg_words"));
@@ -589,6 +618,7 @@
       }
       card.appendChild(btns);
       doneEl.appendChild(card);
+      if (celebrate && window.AndScenes) window.AndScenes.shower("ocean");
       if (celebrate) doneEl.scrollIntoView({ behavior: "smooth", block: "center" });
     }
 

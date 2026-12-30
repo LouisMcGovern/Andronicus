@@ -47,7 +47,7 @@ window.ANDRONICUS_TENSES_EN = [
         ["build", "My mum works in a hospital."],
       ],
       intermediate: [
-        ["mc", "The train ___ at 7.15 every morning.", "leave", "leaves", ["leave", "is leaving", "left"], "Un horaire fixe → présent simple.", "A fixed timetable → present simple."],
+        ["mc", "The train ___ at 7.15 every morning.", "leave", "leaves", ["leave", "is leaving", "leaving"], "Un horaire fixe → présent simple.", "A fixed timetable → present simple."],
         ["mc", "She ___ French and German.", "speak", "speaks", ["is speaking", "speak", "speaking"], "Une vérité générale → présent simple + s.", "A general truth → present simple + s."],
         ["mc", "How often ___ to the gym?", "you, go", "do you go", ["are you going", "you go", "does you go"], "Question d'habitude → do you go.", "Question about a habit → do you go."],
         ["type", "He ___ English at university.", "study", ["studies"], "Consonne + y → ies.", "Consonant + y → ies."],
@@ -116,8 +116,8 @@ window.ANDRONICUS_TENSES_EN = [
     sets: {
       beginner: [
         ["mc", "Yesterday I ___ to the cinema.", "go", "went", ["goed", "go", "gone"], "go → went (irrégulier).", "go → went (irregular)."],
-        ["mc", "We ___ football after school.", "play", "played", ["plaied", "play", "playing"], "Régulier → + ed.", "Regular → + ed."],
-        ["mc", "She ___ a cake for my birthday.", "make", "made", ["maked", "make", "makes"], "make → made.", "make → made."],
+        ["mc", "Yesterday we ___ football after school.", "play", "played", ["plaied", "play", "playing"], "Régulier → + ed.", "Regular → + ed."],
+        ["mc", "She ___ a cake for my last birthday.", "make", "made", ["maked", "make", "makes"], "make → made.", "make → made."],
         ["mc", "I ___ my homework last night.", "negative, do", "didn't do", ["didn't did", "don't do", "not did"], "didn't + forme de base.", "didn't + base form."],
         ["mc", "___ you see Tom yesterday?", "", "Did", ["Do", "Were", "Have"], "Question au passé → Did.", "Past question → Did."],
         ["type", "Last summer we ___ in a tent.", "sleep", ["slept"], "sleep → slept.", "sleep → slept."],
@@ -125,11 +125,11 @@ window.ANDRONICUS_TENSES_EN = [
         ["build", "Did you have a good weekend?"],
       ],
       intermediate: [
-        ["type", "She ___ me a postcard from Rome.", "send", ["sent"], "send → sent.", "send → sent."],
-        ["type", "I ___ my phone on the bus.", "leave", ["left"], "leave → left.", "leave → left."],
-        ["type", "They ___ the match 3–1.", "win", ["won"], "win → won.", "win → won."],
+        ["type", "She ___ me a postcard from Rome last week.", "send", ["sent"], "send → sent.", "send → sent."],
+        ["type", "I ___ my phone on the bus yesterday.", "leave", ["left"], "leave → left.", "leave → left."],
+        ["type", "They ___ the match 3–1 last night.", "win", ["won"], "win → won.", "win → won."],
         ["type", "He ___ a new car last month.", "buy", ["bought"], "buy → bought.", "buy → bought."],
-        ["type", "We ___ the whole story.", "tell", ["told"], "tell → told.", "tell → told."],
+        ["type", "We ___ her the whole story yesterday.", "tell", ["told"], "tell → told.", "tell → told."],
         ["spot", "I *have seen* her yesterday.", "saw", "yesterday = moment précis → prétérit : saw.", "yesterday = finished time → past simple: saw."],
         ["spot", "The film *begun* at eight.", "began", "begin → began (prétérit) · begun est le participe.", "begin → began (past) · begun is the participle."],
       ],
@@ -155,8 +155,8 @@ window.ANDRONICUS_TENSES_EN = [
     },
     sets: {
       intermediate: [
-        ["mc", "I ___ TV when you called.", "watch", "was watching", ["watched", "were watching", "am watching"], "Action en cours interrompue → was + -ing.", "Action in progress, interrupted → was + -ing."],
-        ["mc", "They ___ football when it started to rain.", "play", "were playing", ["was playing", "played", "are playing"], "they → were + -ing.", "they → were + -ing."],
+        ["mc", "I ___ TV when you called.", "watch", "was watching", ["watching", "were watching", "am watching"], "Action en cours interrompue → was + -ing.", "Action in progress, interrupted → was + -ing."],
+        ["mc", "They ___ football when it started to rain.", "play", "were playing", ["was playing", "playing", "are playing"], "they → were + -ing.", "they → were + -ing."],
         ["mc", "While she was walking home, she ___ a fox.", "see", "saw", ["was seeing", "seen", "sees"], "L'action courte → prétérit.", "The short action → past simple."],
         ["mc", "What ___ at 10 pm last night?", "you, do", "were you doing", ["did you doing", "was you doing", "you were doing"], "Question → were you + -ing.", "Question → were you + -ing."],
         ["spot", "We *was waiting* for the bus.", "were waiting", "we → were.", "we → were."],
@@ -184,7 +184,7 @@ window.ANDRONICUS_TENSES_EN = [
     },
     sets: {
       intermediate: [
-        ["mc", "I ___ that film three times.", "see", "have seen", ["saw", "have saw", "has seen"], "Expérience, pas de moment → have + participe.", "Experience, no time given → have + participle."],
+        ["mc", "I ___ that film three times already.", "see", "have seen", ["see", "have saw", "has seen"], "Expérience, pas de moment → have + participe.", "Experience, no time given → have + participle."],
         ["mc", "She ___ to Japan.", "never, be", "has never been", ["never was", "has never be", "have never been"], "Expérience de vie + she → has never been.", "Life experience + she → has never been."],
         ["mc", "We ___ here since 2019.", "live", "have lived", ["live", "lived", "are living"], "Depuis (encore vrai) → have + participe.", "Since (still true) → have + participle."],
         ["mc", "I ___ him last week.", "meet", "met", ["have met", "have meet", "meet"], "last week = moment précis → prétérit.", "last week = finished time → past simple."],
@@ -223,7 +223,7 @@ window.ANDRONICUS_TENSES_EN = [
     },
     sets: {
       advanced: [
-        ["mc", "I ___ for the bus for 20 minutes.", "wait", "have been waiting", ["am waiting", "wait", "have waited since"], "Depuis + durée qui continue → have been + -ing.", "Duration still going on → have been + -ing."],
+        ["mc", "I ___ for the bus for 20 minutes and it still isn't here!", "wait", "have been waiting", ["am waiting", "wait", "have waited since"], "Depuis + durée qui continue → have been + -ing.", "Duration still going on → have been + -ing."],
         ["mc", "She ___ all morning, so she's exhausted.", "study", "has been studying", ["have been studying", "is studying since", "studies"], "she → has been + -ing.", "she → has been + -ing."],
         ["mc", "Your eyes are red. ___ you ___?", "cry", "Have / been crying", ["Did / cry", "Are / crying", "Has / been crying"], "Résultat visible d'une activité récente → Have you been crying?", "Visible result of a recent activity → Have you been crying?"],
         ["mc", "I've ___ three emails this morning.", "write, how many", "written", ["been writing", "wrote", "writing"], "On compte le résultat (trois) → present perfect simple : written.", "Counting the result (three) → present perfect simple: written."],
@@ -254,7 +254,7 @@ window.ANDRONICUS_TENSES_EN = [
       intermediate: [
         ["mc", "When we got to the station, the train ___.", "leave", "had left", ["had leave", "has left", "have left"], "Le train est parti AVANT notre arrivée → had left.", "The train left BEFORE we arrived → had left."],
         ["mc", "I was nervous because I ___ on a plane before.", "never, be", "had never been", ["have never been", "was never", "never was"], "Avant ce moment passé → had never been.", "Before that past moment → had never been."],
-        ["mc", "She couldn't pay because she ___ her purse.", "lose", "had lost", ["lost", "has lost", "had lose"], "Perdu avant de vouloir payer → had lost.", "Lost before trying to pay → had lost."],
+        ["mc", "She couldn't pay because she ___ her purse.", "lose", "had lost", ["loses", "has lost", "had lose"], "Perdu avant de vouloir payer → had lost.", "Lost before trying to pay → had lost."],
         ["type", "By the time I woke up, everyone had ___ breakfast.", "eat", ["eaten"], "eat → eaten.", "eat → eaten."],
         ["spot", "When I arrived, they *have already gone*.", "had already gone", "Histoire au passé + avant → had gone.", "Past story + earlier → had gone."],
         ["build", "I had never seen snow before."],
@@ -384,7 +384,7 @@ window.ANDRONICUS_TENSES_EN = [
     note: { fr: "On utilise la 3e colonne (le participe passé).", en: "This uses the 3rd column (past participle)." },
     sets: {
       advanced: [
-        ["mc", "By 2030 scientists ___ a cure.", "find", "will have found", ["will find", "will have find", "have found"], "Terminé avant 2030 → will have + participe.", "Finished before 2030 → will have + participle."],
+        ["mc", "By 2030 scientists ___ a cure.", "find", "will have found", ["are finding", "will have find", "have found"], "Terminé avant 2030 → will have + participe.", "Finished before 2030 → will have + participle."],
         ["mc", "I ___ the report by Friday, I promise.", "finish", "will have finished", ["will be finishing", "finish", "will finished"], "by Friday → will have finished.", "by Friday → will have finished."],
         ["type", "By the end of the year she will have ___ 20 countries.", "visit", ["visited"], "Régulier → visited.", "Regular → visited."],
         ["type", "By tonight I will have ___ ten kilometres.", "run", ["run"], "run → run (participe identique).", "run → run (same participle)."],
@@ -457,7 +457,7 @@ window.ANDRONICUS_TENSES_EN = [
         ["mc", "You look tired. You ___ go to bed.", "conseil", "should", ["ought", "musts", "have"], "Un conseil → should.", "Advice → should."],
         ["mc", "You ___ smoke in the hospital. It's forbidden.", "", "mustn't", ["don't have to", "shouldn't to", "can"], "Interdit → mustn't.", "Forbidden → mustn't."],
         ["mc", "Tomorrow is Saturday, so I ___ get up early.", "pas obligé", "don't have to", ["mustn't", "haven't", "can't to"], "Pas obligé → don't have to.", "Not necessary → don't have to."],
-        ["mc", "In my school we ___ wear a uniform. It's the rule.", "", "have to", ["has to", "should", "can"], "Règle → have to.", "Rule → have to."],
+        ["mc", "In my school we ___ wear a uniform. It's the rule.", "", "have to", ["has to", "having to", "can"], "Règle → have to.", "Rule → have to."],
         ["spot", "You should *to* revise for the test.", "—", "Pas de to après should.", "No to after should."],
         ["sort", ["Interdit (mustn't)", "Forbidden (mustn't)"], ["Pas obligé (don't have to)", "Not necessary (don't have to)"], [["You can't park here.", 0], ["It's free, you needn't pay.", 1], ["No phones in the exam!", 0], ["Wear what you like, there's no uniform.", 1]]],
       ],

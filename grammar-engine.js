@@ -215,6 +215,24 @@
       go.type = "submit";
       form.appendChild(input);
       form.appendChild(go);
+      if (opts.accents) {
+        // For students whose keyboard has no French letters.
+        var keys = el("div", "gm-accents");
+        "é è ê à â ç î ï ô û ù œ".split(" ").forEach(function (ch) {
+          var k = el("button", "gm-accent", ch);
+          k.type = "button";
+          k.addEventListener("mousedown", function (e) { e.preventDefault(); });
+          k.addEventListener("click", function () {
+            if (input.disabled) return;
+            var a = input.selectionStart, b = input.selectionEnd;
+            input.value = input.value.slice(0, a) + ch + input.value.slice(b);
+            input.focus({ preventScroll: true });
+            input.setSelectionRange(a + 1, a + 1);
+          });
+          keys.appendChild(k);
+        });
+        box.appendChild(keys);
+      }
       form.addEventListener("submit", function (e) {
         e.preventDefault();
         if (result !== null) return;
@@ -270,7 +288,8 @@
       box.appendChild(line);
     } else if (kind === "build") {
       instr.textContent = T(opts, "build");
-      var targetWords = String(q[1]).split(/\s+/);
+      // French writes a space before ? and !: the mark stays on its word's tile.
+      var targetWords = String(q[1]).split(/\s+(?![?!:;»])/);
       var answerLine = el("div", "gm-build__answer");
       var bank = el("div", "gm-build__bank");
       var picked = [];
@@ -288,7 +307,7 @@
             return p.w;
           })
           .join(" ");
-        var ok = norm(said) === norm(q[1]);
+        var ok = wordOrders(q[1], q[2]).indexOf(norm(said).replace(/[,;]/g, "")) >= 0;
         answerLine.classList.add(ok ? "is-right" : "is-wrong");
         Array.prototype.forEach.call(box.querySelectorAll(".gm-chip"), function (c) {
           c.disabled = true;
@@ -394,188 +413,63 @@
     return box;
   }
 
-  /* ------------------------------------------------------------------ */
-  /* ---------- Desert scene for the tenses game ---------- */
+  /* ---------- The journey above the questions ----------
+   * Every right answer moves the traveller on: a camel caravan across the dunes (tenses) or a comet
+   * on its way to a ringed planet (grammar). Both are drawn by scenes.js. */
   var CAMEL =
-    '<svg viewBox="0 0 80 62" class="dz-camel__svg" aria-hidden="true">' +
-    '<g class="dz-leg dz-leg--a"><path d="M22 38 L21 58" /><path d="M52 38 L53 58" /></g>' +
-    '<g class="dz-leg dz-leg--b"><path d="M28 38 L29 58" /><path d="M57 37 L58 58" /></g>' +
-    '<g class="dz-camel__body">' +
-    '<path d="M15 30 Q11 36 13 42" stroke="#a8743f" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
-    '<ellipse cx="36" cy="33" rx="22" ry="10" fill="#d9a066"/>' +
-    '<path d="M22 30 C24 12 44 10 48 28 Z" fill="#d9a066"/>' +
-    '<path d="M25 25 C28 15 42 14 45 25 L44 29 L26 29 Z" fill="#c0392b"/>' +
-    '<path d="M27 27 L43 27" stroke="#f3c44f" stroke-width="2"/>' +
-    '<path d="M54 32 C60 26 60 18 63 12" stroke="#d9a066" stroke-width="8" fill="none" stroke-linecap="round"/>' +
-    '<ellipse cx="68" cy="12" rx="8" ry="5" fill="#d9a066"/>' +
-    '<path d="M62 8 L63 4 L65 8 Z" fill="#b97f45"/>' +
-    '<circle cx="69" cy="10" r="1.4" fill="#2b1d12"/>' +
-    '<path d="M73 14 Q75 15 76 13" stroke="#2b1d12" stroke-width="1" fill="none"/>' +
-    "</g></svg>";
-  var PALM =
-    '<svg viewBox="0 0 70 70" class="dz-oasis__svg" aria-hidden="true">' +
-    '<ellipse cx="38" cy="62" rx="30" ry="6" fill="#4fb3d9"/><ellipse cx="38" cy="61" rx="22" ry="3.5" fill="#8fd6ee"/>' +
-    '<path d="M30 60 C28 44 30 30 36 18" stroke="#8a5a2b" stroke-width="5" fill="none" stroke-linecap="round"/>' +
-    '<path d="M36 18 C26 12 16 14 10 22 C20 18 28 18 36 20 Z" fill="#3f9a45"/>' +
-    '<path d="M36 18 C44 8 56 8 62 16 C52 13 44 15 37 20 Z" fill="#4fb055"/>' +
-    '<path d="M36 18 C32 6 24 2 16 4 C26 6 31 11 35 19 Z" fill="#4fb055"/>' +
-    '<path d="M36 18 C44 20 52 28 54 36 C47 29 42 25 35 21 Z" fill="#3f9a45"/>' +
-    '<circle cx="35" cy="21" r="2.5" fill="#7a4a1e"/><circle cx="39" cy="21" r="2.5" fill="#7a4a1e"/></svg>';
-  var WEED =
-    '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="none" stroke="#a37b4d" stroke-width="2"/>' +
-    '<path d="M5 12 C12 4 22 8 25 18 M7 21 C12 10 20 12 24 9 M10 25 C10 16 19 20 21 25 M8 8 C15 14 13 22 20 26" stroke="#b98d5c" stroke-width="1.6" fill="none"/></svg>';
+    '<svg viewBox="0 0 120 96" aria-hidden="true"><g class="jr-legs jr-legs--a"><path d="M35 50 C34 62 38 68 36 78 L35 92 L41 92 L41.5 78 C44 68 43 60 44 52z"/><path d="M76 50 C78 62 74 68 76 78 L77 92 L83 92 L81.5 78 C81 68 85 60 84 50z"/></g>' +
+    '<g class="jr-legs jr-legs--b"><path d="M41 50 C43 62 47 67 46 78 L47 92 L53 92 L51 78 C51 68 51 60 51 52z"/><path d="M69 52 C68 62 65 68 66 78 L64 92 L70 92 L71 78 C73 68 76 62 77 52z"/></g>' +
+    '<path d="M27 47 C25 41 28 36 34 34 C38 32 42 30 45 24 C48 17 55 13 60 15 C66 17 68 24 72 29 C76 32 82 32 87 33 C92 34 95 30 96 25 C98 19 99 13 102 9 C104 6 107 5 109 5 L108.4 2.4 L111.4 5 C115 6 118 8 119.4 11 C120 12.6 119 14 117 13.8 C114 13.6 111 13.4 109 14.4 C107.4 19 107 27 104 34 C101 41 95 45 90 49 C84 54 76 56 68 55 C58 57 48 56 40 55 C32 56 28 53 27 47z"/>' +
+    '<path d="M28 41 C23 45 23 53 25 61 L22.4 66 C21 60 19 50 23 42z"/></svg>';
+  var RIDER =
+    '<svg viewBox="0 0 40 60" aria-hidden="true"><path d="M13 60 C10 44 11 30 16 22 C14 18 14 11 20 9 C26 10 27 17 24.6 21.6 C30 28 32 44 30 60z"/><path d="M15 13 C17 5 25 6 26 14 C27 20 29 24 31 29 C26 28 23 24 22 19z"/></svg>';
+  var PALMS =
+    '<svg viewBox="0 0 110 100" aria-hidden="true"><path d="M44 98 C46 74 43 54 36 34 L40 33 C49 52 53 74 53 98z"/><path d="M70 98 C70 82 74 68 81 55 L84.6 56.6 C79 69 77 83 78 98z"/>' +
+    '<path d="M38 34 C27 25 13 26 4 37 C15 32 25 32 34 36 C23 37 14 45 12 57 C19 47 27 41 37 37 C33 46 34 56 40 64 C39 54 40 45 41 37 C49 42 56 50 59 60 C61 48 54 38 43 35 C54 32 65 34 73 41 C68 29 54 25 42 32 C46 23 55 17 66 17 C53 11 42 18 38 30 C36 20 28 12 17 12 C28 17 34 25 38 34z"/>' +
+    '<path d="M82 56 C75 49 65 50 59 57 C67 54 74 55 80 58 C73 60 68 66 68 74 C72 67 77 62 82 59 C80 66 82 73 87 78 C85 71 85 64 85 59 C91 62 96 67 98 74 C99 65 94 59 86 57 C94 55 101 57 107 62 C103 53 93 50 85 54 C88 48 94 44 101 45 C93 40 85 45 82 52 C80 46 75 42 68 42 C75 45 79 50 82 56z"/></svg>';
 
-  function desertTrack() {
-    var t = el("div", "dz-track");
+  function journey(kind) {
+    var desert = kind === "desert";
+    var t = el("div", "jr jr--" + kind);
     t.setAttribute("aria-hidden", "true");
-    t.innerHTML =
-      '<span class="dz-sun"></span><span class="dz-dune dz-dune--back"></span><span class="dz-dune dz-dune--front"></span>' +
-      '<span class="dz-oasis">' + PALM + "</span>" +
-      '<span class="dz-camel"><span class="dz-camel__inner">' + CAMEL + "</span></span>";
-    var camel = t.querySelector(".dz-camel");
-    var inner = t.querySelector(".dz-camel__inner");
-    var walkTimer = null;
+    var pano = window.AndScenes ? window.AndScenes.panorama(t, desert ? "sands" : "comet", { ease: 2.6 }) : null;
+    var caravan = null;
+    var walk = null;
+    if (desert) {
+      t.insertAdjacentHTML("beforeend", '<span class="jr-oasis">' + PALMS + "</span>");
+      caravan = el("span", "jr-caravan");
+      caravan.innerHTML =
+        '<i class="jr-camel jr-camel--3">' + CAMEL + '</i><i class="jr-camel jr-camel--2">' + CAMEL + '</i><i class="jr-camel jr-camel--1">' + CAMEL + '<b class="jr-rider">' + RIDER + "</b></i>";
+      t.appendChild(caravan);
+    }
+    function replay(cls, ms) {
+      t.classList.remove(cls);
+      void t.offsetWidth;
+      t.classList.add(cls);
+      setTimeout(function () {
+        t.classList.remove(cls);
+      }, ms);
+    }
     return {
       node: t,
+      zone: desert ? "desert" : "space",
       move: function (frac) {
-        camel.style.left = "calc((100% - 120px) * " + Math.max(0, Math.min(1, frac)).toFixed(3) + " + 4px)";
-        t.classList.add("is-walking");
-        clearTimeout(walkTimer);
-        walkTimer = setTimeout(function () {
-          t.classList.remove("is-walking");
-        }, 900);
-      },
-      cheer: function () {
-        inner.classList.remove("is-hop");
-        void inner.offsetWidth;
-        inner.classList.add("is-hop");
-        var puff = el("span", "dz-puff");
-        for (var i = 0; i < 7; i += 1) {
-          var g = el("i");
-          g.style.setProperty("--dx", (Math.random() * 60 - 30).toFixed(0) + "px");
-          g.style.setProperty("--dy", (-10 - Math.random() * 26).toFixed(0) + "px");
-          puff.appendChild(g);
+        frac = Math.max(0, Math.min(1, frac));
+        if (pano) pano.go(frac);
+        if (caravan) {
+          caravan.style.left = "calc((100% - 13rem) * " + frac.toFixed(3) + ")";
+          t.classList.add("is-walking");
+          clearTimeout(walk);
+          walk = setTimeout(function () {
+            t.classList.remove("is-walking");
+          }, 1500);
         }
-        camel.appendChild(puff);
-        setTimeout(function () {
-          puff.remove();
-        }, 800);
       },
-      tumble: function () {
-        var w = el("span", "dz-weed");
-        w.innerHTML = WEED;
-        t.appendChild(w);
-        inner.classList.remove("is-shake");
-        void inner.offsetWidth;
-        inner.classList.add("is-shake");
-        setTimeout(function () {
-          w.remove();
-        }, 1700);
+      stumble: function () {
+        replay("is-gust", 900);
       },
       arrive: function () {
-        t.classList.add("is-arrived");
-      },
-      reset: function () {
-        t.classList.remove("is-arrived");
-      },
-    };
-  }
-
-  /** Sand grains bursting out of an element (the answer that was right). */
-  function sandBurst(target) {
-    if (!target || !target.getBoundingClientRect) return;
-    var b = el("span", "dz-burst");
-    for (var i = 0; i < 12; i += 1) {
-      var g = el("i");
-      var a = (i / 12) * Math.PI * 2;
-      g.style.setProperty("--dx", (Math.cos(a) * (30 + Math.random() * 30)).toFixed(0) + "px");
-      g.style.setProperty("--dy", (Math.sin(a) * (20 + Math.random() * 24)).toFixed(0) + "px");
-      b.appendChild(g);
-    }
-    target.style.position = target.style.position || "relative";
-    target.appendChild(b);
-    setTimeout(function () {
-      b.remove();
-    }, 750);
-  }
-
-  /* ---------- Space scene for the grammar game ---------- */
-  var ROCKET =
-    '<svg viewBox="0 0 80 40" class="sp-rocket__svg" aria-hidden="true">' +
-    '<g class="sp-flame"><path d="M14 20 L-6 13 L0 20 L-6 27 Z" fill="#ffb02e"/><path d="M14 20 L2 16 L5 20 L2 24 Z" fill="#fff2a8"/></g>' +
-    '<path d="M22 12 L12 4 L16 14 Z" fill="#e2483d"/><path d="M22 28 L12 36 L16 26 Z" fill="#e2483d"/>' +
-    '<path d="M14 14 C30 6 56 6 72 20 C56 34 30 34 14 26 Z" fill="#f4f6fb"/>' +
-    '<path d="M60 12 C66 14 70 17 72 20 C70 23 66 26 60 28 Z" fill="#e2483d"/>' +
-    '<circle cx="44" cy="20" r="6" fill="#4a7dd8" stroke="#c9d3e6" stroke-width="2.5"/>' +
-    '<circle cx="42" cy="18" r="1.8" fill="#bcd4ff"/></svg>';
-  var PLANET =
-    '<svg viewBox="0 0 70 70" class="sp-planet__svg" aria-hidden="true">' +
-    '<circle cx="35" cy="35" r="20" fill="#7b6cf0"/><circle cx="29" cy="29" r="5" fill="#968af5"/><circle cx="42" cy="42" r="3.5" fill="#6658d8"/>' +
-    '<ellipse cx="35" cy="37" rx="32" ry="7" fill="none" stroke="#f2b632" stroke-width="3" transform="rotate(-14 35 37)"/>' +
-    '<path class="sp-flag" d="M35 15 L35 3 L46 7 L35 11" fill="#e2483d" stroke="#fff" stroke-width="1"/></svg>';
-  var ROCK =
-    '<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M6 10 L13 4 L23 6 L28 15 L23 25 L12 27 L4 19 Z" fill="#8c8a99"/>' +
-    '<circle cx="12" cy="12" r="3" fill="#6f6d7c"/><circle cx="20" cy="19" r="2.4" fill="#6f6d7c"/></svg>';
-
-  function spaceTrack() {
-    var t = el("div", "sp-track");
-    t.setAttribute("aria-hidden", "true");
-    var stars = "";
-    for (var i = 0; i < 26; i += 1) {
-      stars +=
-        '<i style="left:' + (Math.random() * 100).toFixed(1) + "%;top:" + (Math.random() * 100).toFixed(1) +
-        "%;animation-delay:" + (Math.random() * 3).toFixed(2) + "s;opacity:" + (0.4 + Math.random() * 0.6).toFixed(2) + '"></i>';
-    }
-    t.innerHTML =
-      '<span class="sp-stars">' + stars + "</span>" +
-      '<span class="sp-planet">' + PLANET + "</span>" +
-      '<span class="sp-rocket"><span class="sp-rocket__inner">' + ROCKET + "</span></span>";
-    var rocket = t.querySelector(".sp-rocket");
-    var inner = t.querySelector(".sp-rocket__inner");
-    var boostTimer = null;
-    return {
-      node: t,
-      move: function (frac) {
-        rocket.style.left = "calc((100% - 130px) * " + Math.max(0, Math.min(1, frac)).toFixed(3) + " + 8px)";
-        t.classList.add("is-flying");
-        clearTimeout(boostTimer);
-        boostTimer = setTimeout(function () {
-          t.classList.remove("is-flying");
-        }, 900);
-      },
-      cheer: function () {
-        inner.classList.remove("is-boost");
-        void inner.offsetWidth;
-        inner.classList.add("is-boost");
-        var puff = el("span", "sp-spark");
-        for (var i = 0; i < 8; i += 1) {
-          var g = el("i");
-          var a = (i / 8) * Math.PI * 2;
-          g.style.setProperty("--dx", (Math.cos(a) * 26).toFixed(0) + "px");
-          g.style.setProperty("--dy", (Math.sin(a) * 18).toFixed(0) + "px");
-          puff.appendChild(g);
-        }
-        rocket.appendChild(puff);
-        setTimeout(function () {
-          puff.remove();
-        }, 800);
-      },
-      tumble: function () {
-        var r = el("span", "sp-rock");
-        r.innerHTML = ROCK;
-        t.appendChild(r);
-        inner.classList.remove("is-shake");
-        void inner.offsetWidth;
-        inner.classList.add("is-shake");
-        setTimeout(function () {
-          r.remove();
-        }, 1500);
-      },
-      arrive: function () {
-        t.classList.add("is-arrived");
-      },
-      reset: function () {
-        t.classList.remove("is-arrived");
+        if (window.AndScenes) window.AndScenes.shower(desert ? "desert" : "space");
       },
     };
   }
@@ -615,12 +509,68 @@
     return out;
   }
 
-  function practice(questions, opts) {
+  /* English lets a time phrase open or close the sentence: "Yesterday we played" = "We played yesterday".
+     Both are right, so both are accepted. alts = other correct orders written with the question. */
+  var TIME_PHRASE =
+    "(?:yesterday|today|tomorrow|tonight|now|sometimes|usually|(?:every|this|last|next) (?:day|week|month|year|night|morning|evening|afternoon|weekend|summer|winter|spring|autumn|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|on (?:mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturdays?|sundays?)|in the (?:morning|afternoon|evening)|at the moment|right now|at the weekend)";
+  function wordOrders(sentence, alts) {
+    var out = [sentence]
+      .concat(alts || [])
+      .map(function (x) {
+        return norm(x).replace(/[,;]/g, "");
+      });
+    if (!/\?\s*$/.test(sentence)) {
+      out.slice().forEach(function (x) {
+        var end = x.match(new RegExp("^(.+) (" + TIME_PHRASE + ")$"));
+        var start = x.match(new RegExp("^(" + TIME_PHRASE + ") (.+)$"));
+        if (end) out.push(end[2] + " " + end[1]);
+        if (start) out.push(start[2] + " " + start[1]);
+        var mid = x.match(/^(i|you|we|they|he|she) (sometimes|usually) (.+)$/);
+        if (mid) out.push(mid[2] + " " + mid[1] + " " + mid[3]);
+      });
+    }
+    return out;
+  }
+
+  /** The next ten questions of a big pool: everything is seen once before anything comes back. */
+  var ROUND = 10;
+  function drawRound(questions) {
+    if (questions.length <= ROUND) return questions;
+    var key = "andronicus_round|" + questions[0][1];
+    var seen = [];
+    try {
+      seen = JSON.parse(localStorage.getItem(key) || "[]");
+    } catch (e) {}
+    var fresh = questions.filter(function (q) {
+      return seen.indexOf(String(q[1])) < 0;
+    });
+    var round = shuffle(fresh).slice(0, ROUND);
+    if (round.length < ROUND) {
+      seen = [];
+      round = round.concat(
+        shuffle(
+          questions.filter(function (q) {
+            return round.indexOf(q) < 0;
+          })
+        ).slice(0, ROUND - round.length)
+      );
+    }
+    round.forEach(function (q) {
+      seen.push(String(q[1]));
+    });
+    try {
+      localStorage.setItem(key, JSON.stringify(seen));
+    } catch (e) {}
+    return round;
+  }
+
+  function practice(pool, opts) {
     opts = opts || {};
+    var questions = pool;
     var desert = opts.theme === "desert";
     var space = opts.theme === "space";
     var wrap = el("div", "gm-practice" + (desert ? " gm-practice--desert" : "") + (space ? " gm-practice--space" : ""));
-    var track = desert ? desertTrack() : space ? spaceTrack() : null;
+    var track = desert || space ? journey(opts.theme) : null;
     var current = null;
     if (track) wrap.appendChild(track.node);
     var body = el("div", "gm-practice__body");
@@ -646,8 +596,9 @@
       if (!track) return;
       if (ok) {
         streak += 1;
-        track.cheer();
-        sandBurst(box.querySelector(".gm-option.is-right, .gm-build__answer, .gm-word.is-right, .gm-input, .gm-sort") || box);
+        if (window.AndScenes) {
+          window.AndScenes.burst(track.zone, box.querySelector(".gm-option.is-right, .gm-build__answer, .gm-word.is-right, .gm-input, .gm-sort") || box, Math.min(3, streak / 2));
+        }
         if (streak >= 3) {
           var combo = el("span", "dz-combo", "×" + streak);
           box.appendChild(combo);
@@ -657,11 +608,13 @@
         }
       } else {
         streak = 0;
-        track.tumble();
+        track.stumble();
       }
     };
 
     function start() {
+      questions = drawRound(pool);
+      total = questions.length;
       queue = shuffle(
         questions.map(function (q, i) {
           return { q: q, id: i };
@@ -673,7 +626,6 @@
       retries = 0;
       streak = 0;
       if (track) {
-        track.reset();
         track.move(0);
       }
       show();

@@ -244,7 +244,7 @@ window.ANDRONICUS_FRENCH_GRAMMAR = {
         "7) Ce matin, elle s'est ___ (réveiller) tard. -> réveillée",
         "8) Nous nous sommes ___ (promener) au bord de la mer. -> promenés",
         "9) Je ne ___ ennuie jamais avec toi. -> m'",
-        "10) Ils ___ (se reposer) après le match. -> se reposent",
+        "10) D'habitude, ils ___ (se reposer) après le match. -> se reposent",
       ],
       practice:
         "Describe your typical school day from waking up to going to bed with at least 8 reflexive verbs. Then rewrite it in the passé composé as 'yesterday'.",
@@ -418,7 +418,7 @@ window.ANDRONICUS_FRENCH_GRAMMAR = {
       introFr:
         "The plus-que-parfait (had done) is for an action that happened before another past action. It is avoir or être in the imparfait + past participle: j'avais fini, elle était partie.\n\nIn reported speech after a past verb (il a dit que, elle a expliqué que), the tenses shift back:\n• present → imparfait: « Je suis fatigué » → Il a dit qu'il était fatigué.\n• passé composé → plus-que-parfait: « J'ai fini » → Il a dit qu'il avait fini.\n• future → conditional: « Je viendrai » → Il a dit qu'il viendrait.\n\nPronouns and time words change too: demain → le lendemain, hier → la veille.\n\n|||EXAMPLES|||\nQuand je suis arrivé, le film avait déjà commencé.\nElle m'a dit qu'elle était malade.\nIls ont expliqué qu'ils avaient raté le train.\nPaul a promis qu'il appellerait le lendemain.",
       examples: [
-        "1) Quand nous sommes arrivés, le train ___ (partir) déjà. -> était parti",
+        "1) Quand nous sommes arrivés, le train ___ (déjà partir). -> était déjà parti",
         "2) Elle a dit qu'elle ___ (être) fatiguée. -> était",
         "3) Il m'a expliqué qu'il ___ (perdre) ses clés. -> avait perdu",
         "4) Ils ont promis qu'ils ___ (venir) le lendemain. -> viendraient",

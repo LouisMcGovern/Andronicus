@@ -8,116 +8,9 @@
   "use strict";
 
   var INK = "#1f2430";
-  var EYE = function (x, y, r) {
-    r = r || 2.6;
-    return (
-      '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + INK + '"/>' +
-      '<circle cx="' + (x + r * 0.35) + '" cy="' + (y - r * 0.4) + '" r="' + r * 0.32 + '" fill="#fff"/>'
-    );
-  };
-  var EYES = EYE(40, 56) + EYE(60, 56);
-
-  /* ---------- animals ---------- */
-  var ANIMALS = {
-    fox: function () {
-      return (
-        '<path d="M26 44 L29 14 L47 33 Z" fill="#d9692e"/><path d="M74 44 L71 14 L53 33 Z" fill="#d9692e"/>' +
-        '<path d="M30 38 L31 21 L42 32 Z" fill="#3a2a26"/><path d="M70 38 L69 21 L58 32 Z" fill="#3a2a26"/>' +
-        '<path d="M22 54 C22 37 36 30 50 30 C64 30 78 37 78 54 C78 70 64 84 50 86 C36 84 22 70 22 54 Z" fill="#e57a3b"/>' +
-        '<path d="M23 58 C32 60 42 63 50 72 C58 63 68 60 77 58 C75 72 63 84 50 86 C37 84 25 72 23 58 Z" fill="#fbf4ec"/>' +
-        EYES +
-        '<ellipse cx="50" cy="71" rx="3.6" ry="2.6" fill="' + INK + '"/>' +
-        '<path d="M50 74 Q47 78 44 77 M50 74 Q53 78 56 77" stroke="' + INK + '" stroke-width="1.2" fill="none" stroke-linecap="round"/>'
-      );
-    },
-    cat: function () {
-      return (
-        '<path d="M25 46 L29 17 L46 31 Z" fill="#8c96a3"/><path d="M75 46 L71 17 L54 31 Z" fill="#8c96a3"/>' +
-        '<path d="M29 40 L31 24 L41 32 Z" fill="#e8b7bf"/><path d="M71 40 L69 24 L59 32 Z" fill="#e8b7bf"/>' +
-        '<ellipse cx="50" cy="58" rx="28" ry="26" fill="#9aa4b1"/>' +
-        '<path d="M44 33 L46 41 M50 32 L50 41 M56 33 L54 41" stroke="#7d8794" stroke-width="2" stroke-linecap="round"/>' +
-        '<ellipse cx="50" cy="70" rx="12" ry="9" fill="#e9edf1"/>' +
-        '<ellipse cx="40" cy="56" rx="3.4" ry="3.8" fill="#8fbf6a"/><ellipse cx="60" cy="56" rx="3.4" ry="3.8" fill="#8fbf6a"/>' +
-        '<ellipse cx="40" cy="56" rx="1.2" ry="3.2" fill="' + INK + '"/><ellipse cx="60" cy="56" rx="1.2" ry="3.2" fill="' + INK + '"/>' +
-        '<path d="M47.5 66 L52.5 66 L50 69 Z" fill="#d98a98"/>' +
-        '<path d="M50 69 Q48 73 45 72 M50 69 Q52 73 55 72" stroke="' + INK + '" stroke-width="1.1" fill="none" stroke-linecap="round"/>' +
-        '<path d="M36 68 L22 66 M36 71 L22 73 M64 68 L78 66 M64 71 L78 73" stroke="#f5f7f9" stroke-width="0.9" stroke-linecap="round"/>'
-      );
-    },
-    dog: function () {
-      return (
-        '<ellipse cx="50" cy="57" rx="26" ry="27" fill="#d9b48a"/>' +
-        '<path d="M27 36 C17 38 13 54 17 70 C20 76 27 74 29 66 C31 56 31 44 27 36 Z" fill="#6f5546"/>' +
-        '<path d="M73 36 C83 38 87 54 83 70 C80 76 73 74 71 66 C69 56 69 44 73 36 Z" fill="#6f5546"/>' +
-        '<ellipse cx="60" cy="54" rx="8" ry="7" fill="#c49a6c"/>' +
-        '<ellipse cx="50" cy="71" rx="13" ry="10" fill="#f1e2cf"/>' +
-        EYES +
-        '<ellipse cx="50" cy="66.5" rx="4.6" ry="3.4" fill="' + INK + '"/>' +
-        '<path d="M50 70 L50 73 Q47 77 44 75 M50 73 Q53 77 56 75" stroke="' + INK + '" stroke-width="1.2" fill="none" stroke-linecap="round"/>'
-      );
-    },
-    bear: function () {
-      return (
-        '<circle cx="28" cy="35" r="10" fill="#7a5340"/><circle cx="72" cy="35" r="10" fill="#7a5340"/>' +
-        '<circle cx="28" cy="35" r="5" fill="#b78b6e"/><circle cx="72" cy="35" r="5" fill="#b78b6e"/>' +
-        '<ellipse cx="50" cy="58" rx="28" ry="27" fill="#8a5f48"/>' +
-        '<ellipse cx="50" cy="70" rx="12" ry="9.5" fill="#d6b49a"/>' +
-        EYES +
-        '<path d="M45 65 Q50 62 55 65 Q53 69 50 69.5 Q47 69 45 65 Z" fill="' + INK + '"/>' +
-        '<path d="M50 69.5 L50 72.5 Q47.5 76 45 74.5 M50 72.5 Q52.5 76 55 74.5" stroke="' + INK + '" stroke-width="1.2" fill="none" stroke-linecap="round"/>'
-      );
-    },
-    panda: function () {
-      return (
-        '<circle cx="28" cy="35" r="10" fill="' + INK + '"/><circle cx="72" cy="35" r="10" fill="' + INK + '"/>' +
-        '<ellipse cx="50" cy="58" rx="28" ry="27" fill="#f6f6f3"/>' +
-        '<ellipse cx="39" cy="56" rx="6" ry="8" transform="rotate(25 39 56)" fill="' + INK + '"/>' +
-        '<ellipse cx="61" cy="56" rx="6" ry="8" transform="rotate(-25 61 56)" fill="' + INK + '"/>' +
-        '<circle cx="40" cy="56" r="2.3" fill="#fff"/><circle cx="60" cy="56" r="2.3" fill="#fff"/>' +
-        '<circle cx="40.5" cy="56" r="1.3" fill="' + INK + '"/><circle cx="60.5" cy="56" r="1.3" fill="' + INK + '"/>' +
-        '<ellipse cx="50" cy="67" rx="4" ry="2.8" fill="' + INK + '"/>' +
-        '<path d="M50 69.5 L50 72 Q47.5 75.5 45 74 M50 72 Q52.5 75.5 55 74" stroke="' + INK + '" stroke-width="1.2" fill="none" stroke-linecap="round"/>'
-      );
-    },
-    rabbit: function () {
-      return (
-        '<ellipse cx="40" cy="20" rx="7" ry="20" transform="rotate(-8 40 20)" fill="#dcd8d2"/>' +
-        '<ellipse cx="60" cy="20" rx="7" ry="20" transform="rotate(8 60 20)" fill="#dcd8d2"/>' +
-        '<ellipse cx="40" cy="21" rx="3.5" ry="15" transform="rotate(-8 40 21)" fill="#ecc2c9"/>' +
-        '<ellipse cx="60" cy="21" rx="3.5" ry="15" transform="rotate(8 60 21)" fill="#ecc2c9"/>' +
-        '<ellipse cx="50" cy="60" rx="26" ry="25" fill="#e6e2dc"/>' +
-        '<ellipse cx="50" cy="71" rx="11" ry="8" fill="#faf8f5"/>' +
-        EYES +
-        '<path d="M47.5 66 L52.5 66 L50 68.5 Z" fill="#d98a98"/>' +
-        '<path d="M50 68.5 Q48 72 45.5 71 M50 68.5 Q52 72 54.5 71" stroke="' + INK + '" stroke-width="1.1" fill="none" stroke-linecap="round"/>' +
-        '<rect x="48" y="71.5" width="4" height="4" rx="0.8" fill="#fff" stroke="#c9c4bd" stroke-width="0.5"/>'
-      );
-    },
-    lion: function () {
-      return (
-        '<circle cx="50" cy="58" r="37" fill="#b9652b"/>' +
-        '<circle cx="50" cy="58" r="31" fill="#cf7d36"/>' +
-        '<circle cx="31" cy="36" r="6" fill="#e2a85a"/><circle cx="69" cy="36" r="6" fill="#e2a85a"/>' +
-        '<ellipse cx="50" cy="59" rx="24" ry="24" fill="#e8b468"/>' +
-        '<ellipse cx="50" cy="71" rx="11" ry="8.5" fill="#f6e3c3"/>' +
-        EYES +
-        '<path d="M45.5 65 Q50 63 54.5 65 Q52.5 69 50 69.5 Q47.5 69 45.5 65 Z" fill="#6b4a3a"/>' +
-        '<path d="M50 69.5 L50 72 Q47.5 75.5 45 74 M50 72 Q52.5 75.5 55 74" stroke="' + INK + '" stroke-width="1.2" fill="none" stroke-linecap="round"/>'
-      );
-    },
-    koala: function () {
-      return (
-        '<circle cx="24" cy="42" r="14" fill="#8e98a3"/><circle cx="76" cy="42" r="14" fill="#8e98a3"/>' +
-        '<circle cx="24" cy="42" r="8" fill="#e8e3df"/><circle cx="76" cy="42" r="8" fill="#e8e3df"/>' +
-        '<ellipse cx="50" cy="58" rx="26" ry="26" fill="#a3acb6"/>' +
-        '<ellipse cx="50" cy="73" rx="11" ry="7" fill="#e6e8eb"/>' +
-        EYES +
-        '<ellipse cx="50" cy="65" rx="6" ry="8" fill="#2e3440"/>' +
-        '<ellipse cx="48" cy="62" rx="1.6" ry="2.4" fill="#59616d"/>' +
-        '<path d="M46 75 Q50 77.5 54 75" stroke="' + INK + '" stroke-width="1.2" fill="none" stroke-linecap="round"/>'
-      );
-    },
-  };
+  /* The animals are painted portraits (art/<name>-s.webp): eyes at 40,56 and 60,56,
+   * top of the head around y 30, so every accessory below fits every animal. */
+  var ANIMALS = ["fox", "cat", "dog", "bear", "panda", "rabbit", "lion", "koala"];
 
   /* ---------- hats (sit on the head top, around y 30) ---------- */
   var HATS = {
@@ -277,7 +170,7 @@
     a = a && typeof a === "object" ? a : {};
     var bg = typeof a.bg === "string" && /^#[0-9a-f]{6}$/i.test(a.bg) ? a.bg : BGS[0];
     return {
-      animal: pick(ANIMALS, a.animal, "fox"),
+      animal: ANIMALS.indexOf(a.animal) >= 0 ? a.animal : "fox",
       bg: bg,
       hat: pick(HATS, a.hat, "none"),
       eyes: pick(EYEWEAR, a.eyes, "none"),
@@ -290,8 +183,20 @@
     var h = 0;
     var s = String(name || "");
     for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-    var animals = Object.keys(ANIMALS);
+    var animals = ANIMALS;
     return normalize({ animal: animals[h % animals.length], bg: BGS[(h >>> 3) % BGS.length] });
+  }
+
+  /** Gives hats, glasses and scarves some volume: light from the top left, a soft shadow on the fur. */
+  function cloth(id) {
+    return (
+      '<filter id="' + id + '" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">' +
+      '<feGaussianBlur in="SourceAlpha" stdDeviation="1.6" result="b"/>' +
+      '<feDiffuseLighting in="b" surfaceScale="2.6" diffuseConstant="1.12" lighting-color="#fff" result="d"><feDistantLight azimuth="235" elevation="58"/></feDiffuseLighting>' +
+      '<feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1.06" result="lit"/>' +
+      '<feComposite in="lit" in2="SourceGraphic" operator="in" result="lit"/>' +
+      '<feDropShadow in="lit" dx="0.6" dy="1.4" stdDeviation="1.1" flood-color="#1a0f08" flood-opacity="0.5"/></filter>'
+    );
   }
 
   var uid = 0;
@@ -300,18 +205,16 @@
     a = normalize(a);
     uid += 1;
     var clip = "av-clip-" + uid;
+    var extras = NECKS[a.neck]() + EYEWEAR[a.eyes]() + HATS[a.hat]();
     return (
       '<svg viewBox="0 0 100 100" width="100%" height="100%" role="img" aria-label="' +
       String(label || "").replace(/"/g, "&quot;") +
-      '" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="' + clip + '"><circle cx="50" cy="50" r="50"/></clipPath></defs>' +
+      '" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="' + clip + '"><circle cx="50" cy="50" r="50"/></clipPath>' +
+      (extras ? cloth(clip + "-f") : "") + "</defs>" +
       '<g clip-path="url(#' + clip + ')">' +
       '<rect width="100" height="100" fill="' + a.bg + '"/>' +
-      '<path d="M18 100 C20 86 34 80 50 80 C66 80 80 86 82 100 Z" fill="rgba(31,36,48,0.12)"/>' +
-      (a.hat === "headphones" ? "" : "") +
-      ANIMALS[a.animal]() +
-      NECKS[a.neck]() +
-      EYEWEAR[a.eyes]() +
-      HATS[a.hat]() +
+      '<image href="art/' + a.animal + '-s.webp" x="2" y="2" width="96" height="98" preserveAspectRatio="none"/>' +
+      (extras ? '<g filter="url(#' + clip + '-f)">' + extras + "</g>" : "") +
       "</g></svg>"
     );
   }
@@ -327,7 +230,7 @@
     normalize: normalize,
     forName: forName,
     label: label,
-    animals: Object.keys(ANIMALS),
+    animals: ANIMALS,
     hats: Object.keys(HATS),
     eyes: Object.keys(EYEWEAR),
     necks: Object.keys(NECKS),

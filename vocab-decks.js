@@ -429,7 +429,7 @@ window.ANDRONICUS_VOCAB_DECKS = {
       ["Offside", "Hors-jeu"],
       ["Penalty shoot-out", "Séance de tirs au but"],
       ["Extra time", "Prolongations"],
-      ["Injury time", "Arrêt de jeu"],
+      ["Injury time", "Temps additionnel"],
       ["Fair play", "Esprit sportif"],
       ["Cheat", "Tricher"],
       ["Record", "Record"],

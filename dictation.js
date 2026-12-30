@@ -12,7 +12,6 @@
   var RAW = window.ANDRONICUS_DICTATION || {};
   var POINTS = { 1: 3, 2: 3, 3: 3 }; // every phrase is worth 3 points
   var HINT_COST = 1;
-  var DIFF_KEY = { 1: "dict_easy", 2: "dict_medium", 3: "dict_hard" };
   var RATE_NORMAL = 0.92;
   var RATE_SLOW = 0.75; // much slower than this and voices start to sound distorted
 
@@ -439,6 +438,7 @@
     var list = phrases(level);
     var all = api.loadState() || {};
     var state = normaliseLevel(all[level], list.length);
+    var settingsOpen = false;
     var phase = "typing"; // typing | wrong | done
     var lastTyped = "";
     var accentNote = ""; // French: shown once after a correct answer with accent slips
@@ -481,6 +481,53 @@
 
     var input, playBtn, slowBtn, feedback;
 
+    /** Voice and accent, folded away: set once, then out of the way. */
+    function voiceSettings() {
+      var box = el("details", "dict__settings");
+      box.open = settingsOpen;
+      box.addEventListener("toggle", function () {
+        settingsOpen = box.open;
+      });
+      var sum = el("summary");
+      function label() {
+        sum.textContent =
+          t("dict_voice") + " : " + t(getGender() === "male" ? "dict_voice_male" : "dict_voice_female") +
+          (lang === "en" ? " · " + t("dict_accent_" + getAccent()) : "");
+      }
+      label();
+      box.appendChild(sum);
+      function group(name, values, current, text, choose) {
+        var seg = el("div", "dict__voice");
+        seg.setAttribute("role", "group");
+        seg.setAttribute("aria-label", name);
+        values.forEach(function (v) {
+          var b = el("button", "dict__voicebtn" + (current() === v ? " is-on" : ""), text(v));
+          b.type = "button";
+          b.setAttribute("aria-pressed", current() === v ? "true" : "false");
+          b.addEventListener("click", function () {
+            choose(v);
+            seg.querySelectorAll(".dict__voicebtn").forEach(function (x) {
+              x.classList.toggle("is-on", x === b);
+              x.setAttribute("aria-pressed", x === b ? "true" : "false");
+            });
+            label();
+            play(RATE_NORMAL, playBtn);
+          });
+          seg.appendChild(b);
+        });
+        box.appendChild(seg);
+      }
+      group(t("dict_voice"), ["female", "male"], getGender, function (g) {
+        return t(g === "male" ? "dict_voice_male" : "dict_voice_female");
+      }, setGender);
+      if (lang === "en") {
+        group(t("dict_accent"), ACCENTS, getAccent, function (a) {
+          return t("dict_accent_" + a);
+        }, setAccent);
+      }
+      return box;
+    }
+
     function render(autoFocus) {
       root.innerHTML = "";
       if (!list.length) return;
@@ -516,58 +563,7 @@
 
       /* card */
       var card = el("div", "dict__card");
-      var pill = el("span", "dict__pill dict__pill--" + p.diff);
-      pill.textContent = t(DIFF_KEY[p.diff]) + " · " + t(POINTS[p.diff] === 1 ? "dict_point" : "dict_points", { n: String(POINTS[p.diff]) });
-      var top = el("div", "dict__top");
-      top.appendChild(pill);
-      if (synth) {
-        var seg = el("div", "dict__voice");
-        seg.setAttribute("role", "group");
-        seg.setAttribute("aria-label", t("dict_voice"));
-        seg.appendChild(el("span", "dict__voicelabel", t("dict_voice")));
-        ["female", "male"].forEach(function (g) {
-          var b = el("button", "dict__voicebtn" + (getGender() === g ? " is-on" : ""), t(g === "male" ? "dict_voice_male" : "dict_voice_female"));
-          b.type = "button";
-          b.setAttribute("aria-pressed", getGender() === g ? "true" : "false");
-          b.addEventListener("click", function () {
-            setGender(g);
-            seg.querySelectorAll(".dict__voicebtn").forEach(function (x) {
-              var on = x === b;
-              x.classList.toggle("is-on", on);
-              x.setAttribute("aria-pressed", on ? "true" : "false");
-            });
-            play(RATE_NORMAL, playBtn);
-          });
-          seg.appendChild(b);
-        });
-        top.appendChild(seg);
-      }
-      card.appendChild(top);
-
-      /* Accent (English course): neutral by default, or American, Irish, British. */
-      if (lang === "en") {
-        var acc = el("div", "dict__voice dict__accent");
-        acc.setAttribute("role", "group");
-        acc.setAttribute("aria-label", t("dict_accent"));
-        acc.appendChild(el("span", "dict__voicelabel", t("dict_accent")));
-        ACCENTS.forEach(function (a) {
-          var on = getAccent() === a;
-          var b = el("button", "dict__voicebtn" + (on ? " is-on" : ""), t("dict_accent_" + a));
-          b.type = "button";
-          b.setAttribute("aria-pressed", on ? "true" : "false");
-          b.addEventListener("click", function () {
-            setAccent(a);
-            acc.querySelectorAll(".dict__voicebtn").forEach(function (x) {
-              var o = x === b;
-              x.classList.toggle("is-on", o);
-              x.setAttribute("aria-pressed", o ? "true" : "false");
-            });
-            play(RATE_NORMAL, playBtn);
-          });
-          acc.appendChild(b);
-        });
-        card.appendChild(acc);
-      }
+      var settings = synth ? voiceSettings() : null;
 
       if (!synth) {
         card.appendChild(el("p", "dict__warn", t("dict_no_speech")));
@@ -624,6 +620,7 @@
           doneBtns.appendChild(el("p", "dict__msg is-good", t("dict_all_done")));
         }
         card.appendChild(doneBtns);
+        if (settings) card.appendChild(settings);
         root.appendChild(card);
         renderFooter();
         return;
@@ -705,7 +702,7 @@
         render(true);
       });
       if (!state.hints[key]) {
-        var hintBtn = el("button", "dict__btn dict__btn--hint", t("dict_hint_cost"));
+        var hintBtn = el("button", "dict__btn dict__btn--hint", t(hintCosts() ? "dict_hint_cost" : "wg_hint"));
         hintBtn.type = "button";
         hintBtn.addEventListener("click", useHint);
         btns.appendChild(hintBtn);
@@ -713,6 +710,7 @@
       btns.appendChild(reveal);
       card.appendChild(btns);
 
+      if (settings) card.appendChild(settings);
       root.appendChild(card);
       renderFooter();
       if (autoFocus) {
@@ -846,6 +844,10 @@
       accentNote = "";
     }
 
+    function hintCosts() {
+      return !!(api.signedIn && api.signedIn() && api.pointsAvailable && api.pointsAvailable() >= HINT_COST);
+    }
+
     /** Hint: costs 1 point (once per phrase), shows the first letter of every word. */
     function useHint() {
       var p = current();
@@ -856,20 +858,14 @@
         feedback.innerHTML = "";
         feedback.appendChild(el("p", "dict__msg is-info", msg));
       }
-      if (!api.signedIn || !api.signedIn()) {
-        tell(t("dict_hint_signin"));
-        return;
-      }
-      if (!api.pointsAvailable || api.pointsAvailable() < HINT_COST) {
-        tell(t("dict_hint_no_points"));
-        return;
-      }
+      // A hint costs a point; with no points (or no account) it is free, so nobody gets stuck.
+      var paid = hintCosts();
       lastTyped = input ? input.value : lastTyped;
-      api.addPoints(-HINT_COST);
+      if (paid) api.addPoints(-HINT_COST);
       state.hints[key] = 1;
       save();
       render(true);
-      tell(t("dict_hint_used"));
+      if (paid) tell(t("dict_hint_used"));
     }
 
     function startPhase() {
@@ -896,5 +892,17 @@
     return (RAW[level] || []).length;
   }
 
+  /* The same voices, for any game that wants to say a word. */
+  window.AndVoice = {
+    /** Is there a voice on this device that sounds like a person? (Robotic ones are never offered.) */
+    natural: function (lang) {
+      var v = pickVoice(getGender(), lang).voice;
+      return !!v && (v.localService === false ||
+        /natural|neural|premium|enhanced|siri|online|^google|^(daniel|serena|kate|oliver|martha|arthur|stephanie|moira|karen|samantha|ava|tom|allison|susan|thomas|amélie|amelie|audrey|aurélie|aurelie|marie|jacques)\b/i.test(v.name));
+    },
+    say: function (text, lang) {
+      speakDevice(text, 0.95, getGender(), null, null, lang);
+    },
+  };
   window.AndronicusDictation = { mount: mount, count: count, words: words };
 })();

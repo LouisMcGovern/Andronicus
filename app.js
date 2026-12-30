@@ -10,7 +10,6 @@
   I18n.initThemeSwitch(document);
 
   const learningToolsLangRefreshers = [];
-  const flashcardOrderRefreshers = [];
 
   const PROGRESS_DAY_KEYS = [
     "slot_day_sun",
@@ -23,7 +22,6 @@
   ];
 
   const STREAK_MILESTONES = [3, 7, 14, 30];
-  const STREAK_CONFETTI_COLORS = ["#1d4ed8", "#059669", "#7c3aed", "#f59e0b", "#ef4444"];
 
   const LANDING_TOOL_ICONS = {
     dictation:
@@ -56,16 +54,6 @@
     });
   }
 
-  function hwProgressBarColor(pct) {
-    const t = Math.max(0, Math.min(100, pct)) / 100;
-    const from = { r: 26, g: 111, b: 163 };
-    const to = { r: 22, g: 163, b: 74 };
-    const r = Math.round(from.r + (to.r - from.r) * t);
-    const g = Math.round(from.g + (to.g - from.g) * t);
-    const b = Math.round(from.b + (to.b - from.b) * t);
-    return "rgb(" + r + ", " + g + ", " + b + ")";
-  }
-
   function playElementAnimation(el, animation) {
     if (!el) return;
     el.style.animation = "none";
@@ -87,93 +75,41 @@
     } catch (e) {}
   }
 
-  function showStreakCelebration(days) {
-    const overlay = document.createElement("div");
-    overlay.className = "streak-celebration";
-    for (let i = 0; i < 24; i += 1) {
-      const particle = document.createElement("span");
-      particle.className = "confetti-particle";
-      particle.style.left = 5 + Math.random() * 90 + "%";
-      particle.style.animationDelay = Math.random() * 0.6 + "s";
-      particle.style.background =
-        STREAK_CONFETTI_COLORS[Math.floor(Math.random() * STREAK_CONFETTI_COLORS.length)];
-      overlay.appendChild(particle);
+  /** A big moment: a card with a drawn medal, and the zone's own leaves, stars or sparks thrown up. */
+  function celebrationCard(zone, icon, title, sub) {
+    const old = document.querySelector(".and-moment");
+    if (old) old.remove();
+    const o = document.createElement("div");
+    o.className = "and-moment";
+    o.setAttribute("role", "status");
+    const c = document.createElement("div");
+    c.className = "and-moment__card";
+    c.innerHTML = '<span class="and-moment__medal" aria-hidden="true">' + AndIcon(icon, "big") + "</span>";
+    const h = document.createElement("strong");
+    h.textContent = title;
+    c.appendChild(h);
+    if (sub) {
+      const p = document.createElement("span");
+      p.textContent = sub;
+      c.appendChild(p);
     }
-    const emoji = document.createElement("div");
-    emoji.className = "streak-celebration__emoji";
-    emoji.setAttribute("aria-hidden", "true");
-    emoji.innerHTML = AndIcon("flame", "big");
-    const heading = document.createElement("h2");
-    heading.textContent = I18n.t("streak_days_title", { n: String(days) });
-    const subline = document.createElement("p");
-    subline.textContent = I18n.t("streak_keep_going");
-    overlay.appendChild(emoji);
-    overlay.appendChild(heading);
-    overlay.appendChild(subline);
-    document.body.appendChild(overlay);
+    o.appendChild(c);
+    document.body.appendChild(o);
+    if (window.AndScenes) window.AndScenes.shower(zone);
+    haptic([6, 30, 6, 30, 6]);
     setTimeout(function () {
-      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-    }, 2800);
+      o.classList.add("is-leaving");
+    }, 2500);
+    setTimeout(function () {
+      o.remove();
+    }, 2900);
   }
 
-  function showTopicCompleteFlash(container, topicName) {
-    const flash = document.createElement("div");
-    flash.className = "topic-complete-flash";
-    const check = document.createElement("div");
-    check.className = "topic-complete-flash__check";
-    check.textContent = "✓";
-    check.setAttribute("aria-hidden", "true");
-    const title = document.createElement("div");
-    title.className = "topic-complete-flash__title";
-    title.textContent = I18n.t("topic_complete_title");
-    const name = document.createElement("div");
-    name.className = "topic-complete-flash__name";
-    name.textContent = topicName;
-    flash.appendChild(check);
-    flash.appendChild(title);
-    flash.appendChild(name);
-    document.body.appendChild(flash);
-    return flash;
+  function showStreakCelebration(days) {
+    celebrationCard("forest", "flame", I18n.t("streak_days_title", { n: String(days) }), I18n.t("streak_keep_going"));
   }
 
-  function burstParticles(el) {
-    if (!el || !el.getBoundingClientRect) return;
-    const rect = el.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    for (let i = 0; i < 8; i += 1) {
-      const particle = document.createElement("span");
-      particle.className = "gap-burst-particle";
-      particle.style.left = cx + "px";
-      particle.style.top = cy + "px";
-      particle.style.pointerEvents = "none";
-      particle.style.zIndex = "1500";
-      const angle = Math.random() * 360;
-      const dist = 30 + Math.random() * 40;
-      const dx = Math.cos((angle * Math.PI) / 180) * dist;
-      const dy = Math.sin((angle * Math.PI) / 180) * dist;
-      document.body.appendChild(particle);
-      const anim = particle.animate(
-        [
-          { transform: "translate(0, 0) scale(1)", opacity: 1 },
-          {
-            transform: "translate(" + dx + "px, " + dy + "px) scale(0)",
-            opacity: 0,
-          },
-        ],
-        { duration: 600, easing: "ease-out", fill: "forwards" }
-      );
-      if (anim && anim.finished) {
-        anim.finished.then(function () {
-          particle.remove();
-        });
-      } else {
-        setTimeout(function () {
-          particle.remove();
-        }, 600);
-      }
-    }
-  }
+
 
   function refreshStaticPageCopy() {
     const bannerText = document.querySelector(".home-free-banner__text");
@@ -203,33 +139,7 @@
 
   refreshStaticPageCopy();
 
-  const FLASHCARD_FIRST_LANG_KEY = "andronicus_flashcard_first_lang";
 
-  function readFlashcardFirstLang() {
-    try {
-      return localStorage.getItem(FLASHCARD_FIRST_LANG_KEY) === "fr" ? "fr" : "en";
-    } catch (e) {
-      return "en";
-    }
-  }
-
-  function writeFlashcardFirstLang(v) {
-    const next = v === "fr" ? "fr" : "en";
-    try {
-      localStorage.setItem(FLASHCARD_FIRST_LANG_KEY, next);
-    } catch (e) {}
-    window.dispatchEvent(new CustomEvent("andronicus:flashcardorder"));
-  }
-
-  window.addEventListener("andronicus:flashcardorder", function () {
-    flashcardOrderRefreshers.forEach(function (fn) {
-      try {
-        fn();
-      } catch (e) {
-        console.error(e);
-      }
-    });
-  });
 
 
   const introOverlay = document.getElementById("intro-overlay");
@@ -365,7 +275,6 @@
 
   const INTRO_MS = 1200;
   /** Large decks use a random sample so one session can finish in a class period. */
-  const FLASHCARD_SESSION_CAP = 48;
   const USERS_KEY = "andronicus_users_v1";
   const ACTIVE_USER_KEY = "andronicus_active_user_v1";
   const BOOKINGS_KEY = "andronicus_bookings_v1";
@@ -494,1508 +403,12 @@
     return ex.topic;
   }
 
-  function exerciseSubtitleLabel(ex) {
-    if (I18n.getLang() === "fr" && EXERCISE_SUBTITLE_FR[ex.topic]) {
-      return EXERCISE_SUBTITLE_FR[ex.topic];
-    }
-    return ex.subtitle || "";
-  }
 
+  /* Words come from the vocabulary files, lessons from the grammar files, tasks from homework.js. */
   const learningData = {
-    beginner: {
-      flashcards: {
-        "Core Everyday": [
-          { front: "Hello", back: "Bonjour" },
-          { front: "Good morning", back: "Bonjour (matin)" },
-          { front: "How are you?", back: "Comment ça va ?" },
-          { front: "Please", back: "S'il vous plaît" },
-          { front: "Thank you", back: "Merci" },
-          { front: "See you tomorrow", back: "À demain" },
-          { front: "Good evening", back: "Bonsoir" },
-          { front: "Good night", back: "Bonne nuit" },
-          { front: "Goodbye", back: "Au revoir" },
-          { front: "Excuse me", back: "Excusez-moi" },
-          { front: "Sorry", back: "Désolé" },
-          { front: "Yes / No", back: "Oui / Non" },
-          { front: "Maybe", back: "Peut-être" },
-          { front: "I don't understand", back: "Je ne comprends pas" },
-          { front: "Can you repeat?", back: "Pouvez-vous répéter ?" },
-          { front: "How do you say...?", back: "Comment dit-on ... ?" },
-          { front: "What does that mean?", back: "Qu'est-ce que ça veut dire ?" },
-          { front: "I would like", back: "Je voudrais" },
-          { front: "I need help", back: "J'ai besoin d'aide" },
-          { front: "Where is...?", back: "Où est... ?" },
-          { front: "What time is it?", back: "Quelle heure est-il ?" },
-          { front: "Nice to meet you", back: "Enchanté" },
-        ],
-        "School and Study": [
-          { front: "Homework", back: "Devoirs" },
-          { front: "Notebook", back: "Cahier" },
-          { front: "Classroom", back: "Salle de classe" },
-          { front: "Exam", back: "Examen" },
-          { front: "To learn", back: "Apprendre" },
-          { front: "To improve", back: "Améliorer" },
-          { front: "Teacher", back: "Professeur" },
-          { front: "Student", back: "Élève" },
-          { front: "Lesson", back: "Leçon" },
-          { front: "Break time", back: "Récréation" },
-          { front: "Dictionary", back: "Dictionnaire" },
-          { front: "Pencil case", back: "Trousse" },
-          { front: "Ruler", back: "Règle" },
-          { front: "Eraser", back: "Gomme" },
-          { front: "Sharpener", back: "Taille-crayon" },
-          { front: "School bag", back: "Cartable" },
-          { front: "Timetable", back: "Emploi du temps" },
-          { front: "Mark / grade", back: "Note" },
-          { front: "Subject", back: "Matière" },
-          { front: "Science lab", back: "Salle de sciences" },
-          { front: "Playground", back: "Cour de récréation" },
-          { front: "Head teacher", back: "Directeur / directrice" },
-        ],
-        "Home and Town": [
-          { front: "Kitchen", back: "Cuisine" },
-          { front: "Bedroom", back: "Chambre" },
-          { front: "Library", back: "Bibliothèque" },
-          { front: "Crossroads", back: "Carrefour" },
-          { front: "Neighbourhood", back: "Quartier" },
-          { front: "Traffic lights", back: "Feux de circulation" },
-          { front: "Bus stop", back: "Arrêt de bus" },
-          { front: "Train station", back: "Gare" },
-          { front: "Post office", back: "Bureau de poste" },
-          { front: "Pharmacy", back: "Pharmacie" },
-          { front: "Bakery", back: "Boulangerie" },
-          { front: "Supermarket", back: "Supermarché" },
-          { front: "Park", back: "Parc" },
-          { front: "Bridge", back: "Pont" },
-          { front: "River", back: "Rivière" },
-          { front: "Turn left", back: "Tournez à gauche" },
-          { front: "Turn right", back: "Tournez à droite" },
-          { front: "Go straight on", back: "Allez tout droit" },
-          { front: "Is it far?", back: "C'est loin ?" },
-          { front: "Near / far", back: "Près / loin" },
-          { front: "City centre", back: "Centre-ville" },
-          { front: "Map", back: "Plan / carte" },
-        ],
-        "Food and Shopping": [
-          { front: "Receipt", back: "Ticket de caisse" },
-          { front: "Price", back: "Prix" },
-          { front: "Cheap", back: "Bon marché" },
-          { front: "Expensive", back: "Cher" },
-          { front: "Would you like…?", back: "Voulez-vous… ?" },
-          { front: "How much is it?", back: "C'est combien ?" },
-          { front: "Shopping basket", back: "Panier" },
-          { front: "Trolley", back: "Caddie" },
-          { front: "Cashier", back: "Caissier / caissière" },
-          { front: "Credit card", back: "Carte bancaire" },
-          { front: "Cash", back: "Espèces / liquide" },
-          { front: "Change (money)", back: "Monnaie" },
-          { front: "Discount", back: "Réduction" },
-          { front: "Special offer", back: "Promotion" },
-          { front: "Fresh bread", back: "Pain frais" },
-          { front: "Dairy products", back: "Produits laitiers" },
-          { front: "Fruit and vegetables", back: "Fruits et légumes" },
-          { front: "Bottle of water", back: "Bouteille d'eau" },
-          { front: "Can I try it on?", back: "Est-ce que je peux l'essayer ?" },
-          { front: "It doesn't fit", back: "Ça ne me va pas" },
-          { front: "Size", back: "Taille" },
-          { front: "Queue / line", back: "File d'attente" },
-        ],
-        "In the house": [
-          { front: "Living room", back: "Salon" },
-          { front: "Dining room", back: "Salle à manger" },
-          { front: "Bathroom", back: "Salle de bain" },
-          { front: "Toilet", back: "WC / toilettes" },
-          { front: "Hallway", back: "Couloir" },
-          { front: "Stairs", back: "Escalier" },
-          { front: "Ceiling", back: "Plafond" },
-          { front: "Floor", back: "Sol" },
-          { front: "Wall", back: "Mur" },
-          { front: "Window", back: "Fenêtre" },
-          { front: "Door", back: "Porte" },
-          { front: "Light switch", back: "Interrupteur" },
-          { front: "Socket / plug", back: "Prise (électrique)" },
-          { front: "Radiator", back: "Radiateur" },
-          { front: "Sofa", back: "Canapé" },
-          { front: "Armchair", back: "Fauteuil" },
-          { front: "Table", back: "Table" },
-          { front: "Chair", back: "Chaise" },
-          { front: "Fridge", back: "Réfrigérateur" },
-          { front: "Oven", back: "Four" },
-          { front: "Sink", back: "Évier" },
-          { front: "Cupboard", back: "Placard" },
-          { front: "Wardrobe", back: "Armoire" },
-          { front: "Mirror", back: "Miroir" },
-          { front: "Towel", back: "Serviette" },
-          { front: "Blanket", back: "Couverture" },
-          { front: "Pillow", back: "Oreiller" },
-          { front: "Sheet", back: "Drap" },
-          { front: "Basement", back: "Sous-sol" },
-          { front: "Attic", back: "Grenier" },
-          { front: "Garden", back: "Jardin" },
-          { front: "Gate", back: "Portail" },
-          { front: "Doorknob", back: "Poignée de porte" },
-          { front: "Lock", back: "Serrure" },
-          { front: "Smoke alarm", back: "Détecteur de fumée" },
-          { front: "Bin / trash", back: "Poubelle" },
-        ],
-        "Sports and fitness": [
-          { front: "Team", back: "Équipe" },
-          { front: "Match", back: "Match" },
-          { front: "Training", back: "Entraînement" },
-          { front: "Coach", back: "Entraîneur" },
-          { front: "Stadium", back: "Stade" },
-          { front: "Swimming pool", back: "Piscine" },
-          { front: "Tennis court", back: "Court de tennis" },
-          { front: "To win", back: "Gagner" },
-          { front: "To lose", back: "Perdre" },
-          { front: "Draw / tie", back: "Match nul" },
-          { front: "Referee", back: "Arbitre" },
-          { front: "Captain", back: "Capitaine" },
-          { front: "Warm up", back: "Échauffement" },
-          { front: "Tired", back: "Fatigué" },
-          { front: "Injury", back: "Blessure" },
-          { front: "Basketball", back: "Basket-ball" },
-          { front: "Rugby", back: "Rugby" },
-          { front: "Athletics", back: "Athlétisme" },
-          { front: "Cycling", back: "Cyclisme" },
-          { front: "Skiing", back: "Ski" },
-          { front: "Hiking", back: "Randonnée" },
-          { front: "Jogging", back: "Footing" },
-          { front: "Yoga", back: "Yoga" },
-          { front: "Gym", back: "Salle de sport" },
-          { front: "Dumbbells", back: "Haltères" },
-          { front: "Treadmill", back: "Tapis de course" },
-          { front: "Helmet", back: "Casque" },
-          { front: "Whistle", back: "Sifflet" },
-          { front: "Half-time", back: "Mi-temps" },
-          { front: "Extra time", back: "Prolongations" },
-          { front: "Penalty", back: "Penalty" },
-          { front: "Goal", back: "But" },
-          { front: "Fans", back: "Supporters" },
-          { front: "Cheer", back: "Encourager" },
-        ],
-        "Action verbs (daily life)": [
-          { front: "Eat", back: "Manger" },
-          { front: "Drink", back: "Boire" },
-          { front: "Sleep", back: "Dormir" },
-          { front: "Play", back: "Jouer" },
-          { front: "Watch", back: "Regarder" },
-          { front: "Listen", back: "Écouter" },
-          { front: "Read", back: "Lire" },
-          { front: "Study", back: "Étudier" },
-          { front: "Write", back: "Écrire" },
-          { front: "Speak", back: "Parler" },
-          { front: "Go (to school)", back: "Aller (à l'école)" },
-          { front: "Come (home)", back: "Rentrer (à la maison)" },
-          { front: "Work", back: "Travailler" },
-          { front: "Run", back: "Courir" },
-          { front: "Walk", back: "Marcher" },
-          { front: "Sing", back: "Chanter" },
-          { front: "Dance", back: "Danser" },
-          { front: "Cook", back: "Cuisiner" },
-        ],
-      },
-      vocab: [
-        {
-          topic: "Family and personal info",
-          focus: "Introduce yourself and describe family members clearly.",
-          tasks: ["Write 12 sentences about your family.", "Record a 1-minute self introduction."],
-        },
-        {
-          topic: "Daily routine and time",
-          focus: "Use present simple with clock times and frequency adverbs.",
-          tasks: ["Create a weekly routine paragraph.", "Ask and answer 10 time questions."],
-        },
-        {
-          topic: "Food, shopping, and money",
-          focus: "Order food politely and talk about prices and quantities.",
-          tasks: ["Write a cafe roleplay with 12 lines.", "Complete a shopping list speaking drill."],
-        },
-        {
-          topic: "Home and town places",
-          focus: "Describe your home and ask/give directions in town.",
-          tasks: ["Draw and label your neighbourhood map.", "Write 10 direction commands in English."],
-        },
-        {
-          topic: "Weather and seasons",
-          focus: "Talk about weather naturally in present and future contexts.",
-          tasks: ["Write a 7-day weather report.", "Record a 1-minute weather forecast."],
-        },
-        {
-          topic: "Hobbies and free time",
-          focus: "Describe activities, preferences, and frequency.",
-          tasks: ["Create a hobby survey for 5 classmates.", "Write 12 likes/dislikes sentences."],
-        },
-        {
-          topic: "Travel basics",
-          focus: "Use practical travel phrases for stations, airports, and hotels.",
-          tasks: ["Complete a travel dialogue worksheet.", "Write 10 survival travel questions."],
-        },
-        {
-          topic: "School life and exams",
-          focus: "Talk about school routines, test preparation, and classroom language confidently.",
-          tasks: ["Build a 20-word school glossary.", "Write 8 exam advice sentences for a friend."],
-        },
-        {
-          topic: "Digital life and communication",
-          focus: "Describe online habits and polite communication.",
-          tasks: ["Write 10 useful message phrases in English.", "Create a short online safety poster in English."],
-        },
-      ],
-      exercises: [
-        {
-          topic: "Possessive adjectives (my/your/his/her/our/their)",
-          subtitle: "my, your, his, her, our, their",
-          introFr:
-            "En anglais, on utilise des adjectifs possessifs avant le nom pour dire à qui appartient quelque chose. Contrairement au français, ils ne changent pas selon le genre du nom, seulement selon la personne qui possède.\n\nFormule : my / your / his / her / our / their + nom.\n\n|||EXAMPLES|||\nThis is my bag.\nShe forgot her phone.\nWe love our teacher.\nThey did their homework.",
-          examples: [
-            "1) This is ___ book. (I) -> my",
-            "2) Is that ___ phone? (you) -> your",
-            "3) He forgot ___ keys. (he) -> his",
-            "4) She loves ___ dog. (she) -> her",
-            "5) We cleaned ___ classroom. (we) -> our",
-            "6) They sold ___ old bike. (they) -> their",
-            "7) The cat washed ___ paws. (it) -> its",
-            "8) I met ___ parents yesterday. (she) -> her",
-            "9) ___ teacher is very kind. (we) -> Our",
-            "10) ___ house is near the park. (they) -> Their",
-          ],
-          practice:
-            "Write 10 sentences about your school and home using possessive adjectives. Then swap sentences with a classmate and correct each other.",
-        },
-        {
-          topic: "Present simple vs present continuous",
-          subtitle: "I eat / I am eating",
-          introFr:
-            "En anglais il y a deux présents. Le Present Simple sert pour les habitudes et les vérités générales, le Present Continuous pour ce qui se passe en ce moment.\n\nFormule Present Simple : sujet + verbe (+ s à la 3e personne).\nFormule Present Continuous : sujet + am/is/are + verbe-ing.\n\n|||EXAMPLES|||\nI eat lunch at 1pm every day.\nRight now I am eating lunch.\nShe plays football on Saturdays.\nLook, she is playing football now.",
-          examples: [
-            "1) I usually ___ at 7. (wake up) -> wake up",
-            "2) Right now she ___ English. (study) -> is studying",
-            "3) We ___ football every Saturday. (play) -> play",
-            "4) Look! Marie ___ a sandwich. (eat) -> is eating",
-            "5) My dad ___ in Paris every day. (work) -> works",
-            "6) Quiet, the baby ___ now. (sleep) -> is sleeping",
-            "7) I can't talk, I ___ my homework. (do) -> am doing",
-            "8) Cats ___ milk. (drink) -> drink",
-            "9) Listen, they ___ a song. (sing) -> are singing",
-            "10) He always ___ his keys. (forget) -> forgets",
-          ],
-          practice:
-            "Make two columns on a page: routine actions and actions happening now. Write 8 sentences in each. In every continuous sentence, circle the am/is/are.",
-          extension:
-            "Pick three of your routine sentences and rewrite them as if they're happening right now. Read both versions aloud and notice how your voice changes when the action shifts to the moment.",
-          homework:
-            "Write 5 sentences about today: three at Present Simple (things you do every day or every week) and two at Present Continuous (what's happening while you write).",
-          checklist: [
-            "Used am/is/are correctly in continuous forms",
-            "Spotted the trigger words (every / always / now / right now / listen / look)",
-            "Spelled -ing forms correctly (eating not eatting, writing not writting)",
-          ],
-        },
-        {
-          topic: "There is / there are",
-          subtitle: "There is a… / There are…",
-          introFr:
-            "On utilise \"there is\" pour parler d'une seule chose qui existe quelque part, et \"there are\" pour plusieurs choses. C'est l'équivalent de « il y a », mais contrairement au français, la forme change selon que ce qui suit est au singulier ou au pluriel.\n\nFormule : There is + nom singulier. There are + nom pluriel. Is there / Are there pour les questions.\n\n|||EXAMPLES|||\nThere is a book on the table.\nThere are three windows in my room.\nIs there a supermarket near here?\nAre there any students in the classroom?",
-          examples: [
-            "1) ___ a book on the table. (There is) -> There is",
-            "2) ___ two windows in my room. (There are) -> There are",
-            "3) ___ any milk in the fridge? (Is there) -> Is there",
-            "4) ___ a good café near here. (There is) -> There is",
-            "5) ___ many students in the hall. (There are) -> There are",
-            "6) ___ a problem with my phone. (There is) -> There is",
-            "7) ___ no buses after midnight. (There are) -> There are",
-            "8) ___ an exam tomorrow? (Is there) -> Is there",
-            "9) ___ some apples in the bowl. (There are) -> There are",
-            "10) ___ a cat under the bed. (There is) -> There is",
-          ],
-          practice:
-            "Describe your bedroom in 10 sentences using there is/there are and at least 4 prepositions.",
-        },
-        {
-          topic: "Question forms (do/does/is/are)",
-          subtitle: "Do, Does, Is, Are",
-          introFr:
-            "En anglais, pour poser une question au Present Simple, il faut ajouter Do ou Does au début. Does s'utilise avec he, she, it. Do s'utilise avec I, you, we, they. Avec le verbe to be, on inverse simplement le sujet et le verbe.\n\nFormule : Do/Does + sujet + verbe de base ?\n\n|||EXAMPLES|||\nDo you like English?\nDoes she live in Paris?\nAre you tired?\nIs he at school today?",
-          examples: [
-            "1) ___ you like English? (Do) -> Do",
-            "2) Where ___ she live? (does) -> does",
-            "3) ___ they in class now? (Are) -> Are",
-            "4) ___ he watch TV every evening? (Does) -> Does",
-            "5) ___ you doing your homework? (Are) -> Are",
-            "6) What ___ they want? (do) -> do",
-            "7) ___ I late? (Am) -> Am",
-            "8) ___ your brother play guitar? (Does) -> Does",
-            "9) Why ___ we waiting here? (are) -> are",
-            "10) ___ there a shop nearby? (Is) -> Is",
-          ],
-          practice:
-            "Write 12 interview questions to ask a new classmate. Then answer them in full sentences.",
-        },
-        {
-          topic: "Articles (a / an / the)",
-          subtitle: "a, an, the",
-          introFr:
-            "En anglais il y a trois articles. A s'utilise devant un mot qui commence par un son de consonne, pour quelque chose de non précis. An s'utilise devant un son de voyelle (an apple, an hour). The s'utilise quand on parle de quelque chose de précis ou déjà mentionné. Contrairement au français, il n'y a ni masculin ni féminin.\n\nFormule : a + consonne, an + voyelle, the + nom précis.\n\n|||EXAMPLES|||\nI have a dog and a cat.\nShe is eating an apple.\nThe dog is sleeping on the sofa.\nCan you close the window please?",
-          examples: [
-            "1) I ate ___ apple for lunch. (an) -> an",
-            "2) She is ___ teacher at our school. (a) -> a",
-            "3) ___ sun is very bright today. (The) -> The",
-            "4) He wants ___ hour to finish. (an) -> an",
-            "5) We visited ___ Eiffel Tower last summer. (the) -> the",
-            "6) There is ___ cat on the roof. (a) -> a",
-            "7) I need ___ umbrella, it is raining. (an) -> an",
-            "8) ___ book you lent me is excellent. (The) -> The",
-            "9) She plays ___ piano every day. (the) -> the",
-            "10) He bought ___ new phone yesterday. (a) -> a",
-          ],
-          practice:
-            "Write 14 sentences about your school day and underline every article you use.",
-        },
-        {
-          topic: "Prepositions of place",
-          subtitle: "in, on, at, under, next to",
-          introFr:
-            "Les prépositions de lieu indiquent où se trouve quelque chose. En anglais les plus importantes sont in pour l'intérieur, on pour une surface, at pour un point précis, under pour en dessous, next to pour à côté, between pour entre, behind pour derrière, in front of pour devant.\n\nFormule : objet + préposition + lieu.\n\n|||EXAMPLES|||\nThe book is on the table.\nMy bag is under the chair.\nShe is standing next to the door.\nThe school is between the park and the supermarket.",
-          examples: [
-            "1) The bag is ___ the chair. (under) -> under",
-            "2) The clock is ___ the wall. (on) -> on",
-            "3) The keys are ___ the table and the lamp. (between) -> between",
-            "4) She waits ___ the bus stop. (at) -> at",
-            "5) The cat is ___ the sofa. (on) -> on",
-            "6) We live ___ Dublin. (in) -> in",
-            "7) The dog hid ___ the bed. (under) -> under",
-            "8) He stood ___ front of the class. (in) -> in",
-            "9) The shop is ___ the bank and the café. (between) -> between",
-            "10) There is a picture ___ the door. (next to) -> next to",
-          ],
-          practice:
-            "Describe one room in your house using at least 12 preposition phrases.",
-        },
-        {
-          topic: "Countable and uncountable nouns",
-          subtitle: "many, much, some, a lot of",
-          introFr:
-            "Les noms dénombrables désignent des choses que l'on peut compter : ils ont un pluriel. Les noms indénombrables désignent des choses que l'on ne peut pas compter : ils n'ont jamais de pluriel et ne prennent ni a ni an.\n\nFormule dénombrable : a/an + nom, ou nom + s au pluriel.\nFormule indénombrable : some/much/a lot of + nom sans pluriel.\n\n|||EXAMPLES|||\nI have two apples.\nI need some water.\nThere are many students.\nThere isn't much time.",
-          examples: [
-            "1) We need ___ apples for the recipe. (some) -> some",
-            "2) There isn't ___ sugar left. (much) -> much",
-            "3) How ___ bottles do we need? (many) -> many",
-            "4) Can I have ___ water, please? (some) -> some",
-            "5) She gave me ___ good advice. (some) -> some",
-            "6) How ___ students are in your class? (many) -> many",
-            "7) I don't have ___ money today. (much) -> much",
-            "8) We bought ___ bread from the bakery. (some) -> some",
-            "9) There are ___ chairs in the room. (a lot of) -> a lot of",
-            "10) He drank ___ juice at breakfast. (some) -> some",
-          ],
-          practice:
-            "Write a shopping list with 20 items and classify each as countable or uncountable.",
-        },
-        {
-          topic: "Can / can't for ability",
-          subtitle: "I can swim / She can't drive",
-          introFr:
-            "Can exprime la capacité, ce qu'on est capable de faire. Il est identique pour tous les sujets, on ne le conjugue jamais. La forme négative est cannot ou can't. Pour les questions, on inverse simplement can et le sujet.\n\nFormule positive : sujet + can + verbe de base.\nFormule négative : sujet + can't + verbe de base.\nQuestion : Can + sujet + verbe de base ?\n\n|||EXAMPLES|||\nI can swim very well.\nShe can't drive yet.\nCan you speak English?\nHe can play the guitar.",
-          examples: [
-            "1) I ___ swim very well. (can) -> can",
-            "2) She ___ drive yet. (can't) -> can't",
-            "3) ___ you speak English and French? (Can) -> Can",
-            "4) He ___ play the guitar. (can) -> can",
-            "5) We ___ come to the party tonight. (can't) -> can't",
-            "6) ___ they help us tomorrow? (Can) -> Can",
-            "7) My little brother ___ read yet. (can't) -> can't",
-            "8) I ___ cook pasta. (can) -> can",
-            "9) ___ she run fast? (Can) -> Can",
-            "10) You ___ use my phone if you need it. (can) -> can",
-          ],
-          practice:
-            "Write 12 sentences about what you can and can't do, then ask 6 partner questions.",
-        },
-        {
-          topic: "Past simple regular/irregular verbs",
-          subtitle: "went, played, saw, didn't",
-          introFr:
-            "Le Past Simple s'utilise pour parler d'une action terminée dans le passé. Les verbes réguliers prennent -ed à la fin. Les verbes irréguliers changent complètement et doivent être mémorisés. Pour la forme négative et les questions, on utilise toujours did + la base verbale.\n\nFormule : sujet + verbe passé. Négatif : sujet + didn't + base. Question : Did + sujet + base ?\n\n|||EXAMPLES|||\nI walked to school yesterday.\nShe went to London last year.\nWe didn't watch the film.\nDid you eat breakfast this morning?",
-          examples: [
-            "1) Yesterday I ___ to school on foot. (went) -> went",
-            "2) We ___ football after class. (played) -> played",
-            "3) She ___ a great film on Saturday. (saw) -> saw",
-            "4) He ___ pizza for dinner. (ate) -> ate",
-            "5) They ___ a cake for my birthday. (made) -> made",
-            "6) I ___ my room before lunch. (cleaned) -> cleaned",
-            "7) We ___ home late last night. (arrived) -> arrived",
-            "8) She ___ me a message. (sent) -> sent",
-            "9) He ___ TV for two hours. (watched) -> watched",
-            "10) I ___ tired after the match. (felt) -> felt",
-          ],
-          practice:
-            "Write a short story (120 words) about last weekend using at least 10 past simple verbs.",
-          extension:
-            "Retell your story in speaking form in under 90 seconds with clear pronunciation and sequencing words.",
-          homework: "Submit the story and a corrected version with 5 improved verbs.",
-          checklist: ["Used 10+ past verbs", "Included time markers", "Checked spelling of irregular verbs"],
-        },
-        {
-          topic: "Object pronouns (me/you/him/her/us/them)",
-          subtitle: "me, him, her, us, them",
-          introFr:
-            "En anglais, les pronoms sujets désignent la personne qui fait l'action, et les pronoms compléments celle qui la reçoit. Le pronom complément se place toujours après le verbe ou après une préposition.\n\nFormule : verbe + pronom complément.\nListe : me, you, him, her, us, them.\n\n|||EXAMPLES|||\nMy teacher helped me a lot.\nI called him yesterday.\nShe gave the book to her.\nCan you help us please?",
-          examples: [
-            "1) My teacher helped ___. (me) -> me",
-            "2) I called ___ yesterday. (him) -> him",
-            "3) They invited ___ to the event. (us) -> us",
-            "4) Can you tell ___ the answer? (her) -> her",
-            "5) She gave ___ a present. (them) -> them",
-            "6) He asked ___ a question. (me) -> me",
-            "7) We saw ___ at the cinema. (you) -> you",
-            "8) I sent ___ an email. (him) -> him",
-            "9) The coach praised ___ after the match. (us) -> us",
-            "10) Please wait for ___. (them) -> them",
-          ],
-          practice: "Rewrite 12 sentences by replacing names with object pronouns correctly.",
-          extension: "Write a dialogue with 8 object pronouns and perform it in pairs.",
-          homework: "Complete a pronoun correction worksheet and explain 3 corrections.",
-          checklist: ["Correct object pronoun choice", "Clear sentence meaning", "No subject/object mix-ups"],
-        },
-        {
-          topic: "Future forms (going to / will)",
-          subtitle: "going to / will",
-          introFr:
-            "En anglais, il y a deux façons principales de parler du futur. Going to s'utilise pour un projet décidé à l'avance ou une prédiction fondée sur ce que l'on voit. Will s'utilise pour une décision spontanée, une promesse ou une prédiction fondée sur une opinion.\n\nFormule going to : sujet + am/is/are + going to + verbe de base.\nFormule will : sujet + will + verbe de base.\n\n|||EXAMPLES|||\nI am going to study tonight, I planned it.\nIt will rain tomorrow I think.\nI will help you, don't worry.\nShe is going to visit her grandmother this weekend.",
-          examples: [
-            "1) I ___ study tonight after dinner. (am going to) -> am going to",
-            "2) I think it ___ rain later. (will) -> will",
-            "3) We ___ visit Cork this weekend. (are going to) -> are going to",
-            "4) Don't worry, I ___ help you. (will) -> will",
-            "5) She ___ start a new job in September. (is going to) -> is going to",
-            "6) I promise I ___ be on time. (will) -> will",
-            "7) Look! The bus ___ arrive. (is going to) -> is going to",
-            "8) They ___ probably pass the exam. (will) -> will",
-            "9) He ___ buy a new laptop next month. (is going to) -> is going to",
-            "10) I ___ call you when I arrive. (will) -> will",
-          ],
-          practice: "Write 10 predictions and 10 plans using the correct future form.",
-          extension: "Create a one-week personal plan using both forms naturally.",
-          homework: "Submit a 120-word future diary entry.",
-          checklist: ["Used both forms", "Accurate verb structure", "Clear time references"],
-        },
-      ],
-      schedule: [
-        "Week 1: Introductions, classroom English, core verbs (be/have).",
-        "Week 2: Possessive adjectives + family vocabulary.",
-        "Week 3: Present simple routines + time expressions.",
-        "Week 4: Questions and short answers.",
-        "Week 5: Present continuous and daily activities.",
-        "Week 6: Vocabulary check + speaking mini test.",
-        "Week 7: Articles, nouns, and quantity language.",
-        "Week 8: Home and town descriptions + directions.",
-        "Week 9: Food and shopping roleplay class.",
-        "Week 10: Past simple storytelling tasks.",
-        "Week 11: Mixed grammar revision and flashcard sprint.",
-        "Week 12: End-of-module assessment + graph review.",
-        "Week 13: Revision block + targeted weak-area drills.",
-        "Week 14: Speaking confidence workshop (daily life topics).",
-        "Week 15: Listening week with transcript support.",
-        "Week 16: Writing clinic - sentence accuracy and punctuation.",
-        "Week 17: Mid-year progress graph review with new targets.",
-        "Week 18: Vocabulary expansion week (food/town/school).",
-        "Week 19: Grammar consolidation test and correction lab.",
-        "Week 20: Reading comprehension strategies for exam texts.",
-        "Week 21: Paired speaking and roleplay performance class.",
-        "Week 22: Homework project feedback and upgrade session.",
-        "Week 23: Full mixed-skill mock week.",
-        "Week 24: End-of-term review and next-step planning.",
-      ],
-      vocabQuiz: [
-        {
-          question: "I ___ 15 years old.",
-          options: ["am", "is", "are", "be"],
-          answer: "am",
-        },
-        {
-          question: "This is ___ brother.",
-          options: ["I", "my", "me", "mine"],
-          answer: "my",
-        },
-        {
-          question: "There ___ two books on the desk.",
-          options: ["is", "are", "am", "be"],
-          answer: "are",
-        },
-        {
-          question: "She ___ English every Wednesday.",
-          options: ["study", "studies", "studying", "studied"],
-          answer: "studies",
-        },
-        {
-          question: "Can I have ___ apple, please?",
-          options: ["a", "an", "the", "some"],
-          answer: "an",
-        },
-        {
-          question: "We ___ to school by bus yesterday.",
-          options: ["go", "goed", "went", "goes"],
-          answer: "went",
-        },
-      ],
-    },
-    intermediate: {
-      flashcards: {
-        "Collocations": [
-          { front: "Make progress", back: "Faire des progrès" },
-          { front: "Take responsibility", back: "Prendre des responsabilités" },
-          { front: "Do research", back: "Faire des recherches" },
-          { front: "Strong argument", back: "Argument solide" },
-          { front: "Raise awareness", back: "Sensibiliser" },
-          { front: "Meet expectations", back: "Répondre aux attentes" },
-          { front: "Reach a decision", back: "Prendre une décision" },
-          { front: "Pay attention", back: "Faire attention" },
-          { front: "Lose contact", back: "Perdre le contact" },
-          { front: "Keep in touch", back: "Rester en contact" },
-          { front: "Run a risk", back: "Courir un risque" },
-          { front: "Set a goal", back: "Se fixer un objectif" },
-          { front: "Gain experience", back: "Acquérir de l'expérience" },
-          { front: "Miss an opportunity", back: "Manquer une occasion" },
-          { front: "Face a challenge", back: "Relever un défi" },
-          { front: "Solve a problem", back: "Résoudre un problème" },
-          { front: "Break the law", back: "Enfreindre la loi" },
-          { front: "Catch a cold", back: "Attraper un rhume" },
-          { front: "Save time", back: "Gagner du temps" },
-          { front: "Waste money", back: "Gaspiller de l'argent" },
-          { front: "Tell the truth", back: "Dire la vérité" },
-          { front: "Tell a lie", back: "Mentir" },
-        ],
-        "Phrasal Verbs": [
-          { front: "Carry on", back: "Continuer" },
-          { front: "Find out", back: "Découvrir" },
-          { front: "Set up", back: "Mettre en place" },
-          { front: "Work out", back: "Résoudre / s'entraîner" },
-          { front: "Look after", back: "S'occuper de" },
-          { front: "Give up", back: "Abandonner" },
-          { front: "Turn up", back: "Arriver / monter le son" },
-          { front: "Turn down", back: "Refuser / baisser" },
-          { front: "Run out of", back: "Être à court de" },
-          { front: "Come across", back: "Tomber sur" },
-          { front: "Get over", back: "Se remettre de" },
-          { front: "Put off", back: "Reporter" },
-          { front: "Bring up", back: "Soulever (un sujet)" },
-          { front: "Look into", back: "Examiner" },
-          { front: "Go on", back: "Continuer" },
-          { front: "Hold on", back: "Patienter" },
-          { front: "Catch up", back: "Rattraper" },
-          { front: "Calm down", back: "Se calmer" },
-          { front: "Fill in", back: "Remplir" },
-          { front: "Throw away", back: "Jeter" },
-          { front: "Pick up", back: "Ramasser / apprendre vite" },
-          { front: "Drop off", back: "Déposer quelqu'un" },
-        ],
-        "Education and Careers": [
-          { front: "Qualification", back: "Diplôme / qualification" },
-          { front: "Deadline", back: "Date limite" },
-          { front: "Internship", back: "Stage" },
-          { front: "Skill set", back: "Ensemble de compétences" },
-          { front: "Application", back: "Candidature" },
-          { front: "Work experience", back: "Expérience professionnelle" },
-          { front: "Curriculum vitae (CV)", back: "CV" },
-          { front: "Cover letter", back: "Lettre de motivation" },
-          { front: "Interview", back: "Entretien" },
-          { front: "Reference", back: "Références (employeur)" },
-          { front: "Networking", back: "Réseautage" },
-          { front: "Mentor", back: "Mentor" },
-          { front: "Scholarship", back: "Bourse" },
-          { front: "Tuition fees", back: "Frais de scolarité" },
-          { front: "Seminar", back: "Séminaire" },
-          { front: "Lecture", back: "Cours magistral" },
-          { front: "Tutorial", back: "Travaux dirigés (TD)" },
-          { front: "Dissertation", back: "Mémoire" },
-          { front: "Plagiarism", back: "Plagiat" },
-          { front: "Peer review", back: "Évaluation par les pairs" },
-          { front: "Career fair", back: "Forum des métiers" },
-          { front: "Recruitment", back: "Recrutement" },
-        ],
-        "Debate Language": [
-          { front: "From my perspective", back: "De mon point de vue" },
-          { front: "I acknowledge that...", back: "Je reconnais que..." },
-          { front: "A major drawback is...", back: "Un inconvénient majeur est..." },
-          { front: "To illustrate this point", back: "Pour illustrer ce point" },
-          { front: "It depends on...", back: "Cela dépend de..." },
-          { front: "Overall, I would argue...", back: "Globalement, je dirais..." },
-          { front: "On the one hand...", back: "D'une part..." },
-          { front: "On the other hand...", back: "D'autre part..." },
-          { front: "This raises the question of...", back: "Cela soulève la question de..." },
-          { front: "There is evidence to suggest...", back: "Des éléments suggèrent que..." },
-          { front: "A compelling case", back: "Un argument convaincant" },
-          { front: "To some extent", back: "Dans une certaine mesure" },
-          { front: "By contrast", back: "En revanche" },
-          { front: "On the contrary", back: "Au contraire" },
-          { front: "As a result of...", back: "À la suite de..." },
-          { front: "Consequently", back: "Par conséquent" },
-          { front: "That being said", back: "Cela dit" },
-          { front: "To sum up", back: "Pour conclure" },
-          { front: "I remain unconvinced", back: "Je ne suis pas convaincu" },
-          { front: "I strongly disagree", back: "Je suis en désaccord total" },
-          { front: "I partially agree", back: "Je suis partiellement d'accord" },
-          { front: "The crux of the matter", back: "Le cœur du problème" },
-        ],
-        "Sports and competition": [
-          { front: "Tournament", back: "Tournoi" },
-          { front: "Semi-final", back: "Demi-finale" },
-          { front: "Knockout stage", back: "Phase éliminatoire" },
-          { front: "League table", back: "Classement" },
-          { front: "Home advantage", back: "Avantage du terrain" },
-          { front: "Under pressure", back: "Sous pression" },
-          { front: "Fair play", back: "Fair-play" },
-          { front: "Performance", back: "Performance" },
-          { front: "To qualify", back: "Se qualifier" },
-          { front: "To be eliminated", back: "Être éliminé" },
-          { front: "Sponsorship", back: "Sponsoring" },
-          { front: "Broadcast", back: "Diffusion" },
-          { front: "Season ticket", back: "Abonnement (stade)" },
-          { front: "Transfer window", back: "Mercato" },
-          { front: "Contract", back: "Contrat" },
-          { front: "Physiotherapist", back: "Kinésithérapeute" },
-          { front: "Offside", back: "Hors-jeu" },
-          { front: "Tackle", back: "Tacle" },
-          { front: "Pass", back: "Passe" },
-          { front: "Shoot", back: "Tirer au but" },
-          { front: "Defence", back: "Défense" },
-        ],
-        "At home and routines": [
-          { front: "Household chores", back: "Tâches ménagères" },
-          { front: "To tidy up", back: "Ranger" },
-          { front: "To do the shopping", back: "Faire les courses" },
-          { front: "Neighbour", back: "Voisin / voisine" },
-          { front: "Landlord", back: "Propriétaire / bailleur" },
-          { front: "Tenant", back: "Locataire" },
-          { front: "Rent", back: "Loyer" },
-          { front: "Bills", back: "Factures" },
-          { front: "Remote working", back: "Télétravail" },
-          { front: "Commute", back: "Trajet domicile-travail" },
-          { front: "Household bills", back: "Factures du foyer" },
-          { front: "Mortgage", back: "Prêt immobilier" },
-          { front: "Estate agent", back: "Agent immobilier" },
-          { front: "Lease", back: "Bail" },
-          { front: "Housemate", back: "Colocataire" },
-          { front: "Rubbish collection", back: "Collecte des ordures" },
-          { front: "Recycling", back: "Tri sélectif" },
-          { front: "DIY", back: "Bricolage" },
-          { front: "Ironing", back: "Repassage" },
-          { front: "Laundry", back: "Lessive" },
-          { front: "Alarm clock", back: "Réveil" },
-        ],
-      },
-      vocab: [
-        {
-          topic: "Media and technology",
-          focus: "Discuss online life, social media, privacy, and misinformation.",
-          tasks: ["Build a 25-word topic list.", "Prepare a 90-second opinion speech."],
-        },
-        {
-          topic: "Travel and global culture",
-          focus: "Use topic vocabulary with comparatives and travel narratives.",
-          tasks: ["Write a travel review (140 words).", "Do 12 collocation matching tasks."],
-        },
-        {
-          topic: "Education and future careers",
-          focus: "Express future plans, goals, and qualifications confidently.",
-          tasks: ["Write a study plan for next month.", "Prepare 8 interview answers about your goals."],
-        },
-        {
-          topic: "Health and lifestyle",
-          focus: "Discuss habits, wellbeing, and balanced routines.",
-          tasks: ["Create a healthy-week routine in English.", "Record a 2-minute advice talk for a friend."],
-        },
-        {
-          topic: "Environment and sustainability",
-          focus: "Discuss environmental issues using argument language.",
-          tasks: ["Write 15 key environment terms with definitions.", "Prepare a 2-minute mini debate response."],
-        },
-        {
-          topic: "News and current events",
-          focus: "Summarise short news items clearly and objectively.",
-          tasks: ["Write 3 short news summaries.", "Underline opinion vs fact language."],
-        },
-        {
-          topic: "Social issues and society",
-          focus: "Develop balanced viewpoints and nuanced vocabulary.",
-          tasks: ["Build a pros/cons chart for one issue.", "Write one paragraph with contrast linkers."],
-        },
-        {
-          topic: "Workplace communication",
-          focus: "Use practical English for meetings, emails, and project updates.",
-          tasks: ["Write one formal and one semi-formal email.", "Create a 6-line meeting update script."],
-        },
-        {
-          topic: "Problem-solving language",
-          focus: "Explain problems, propose solutions, and justify choices.",
-          tasks: ["Write 10 solution phrases.", "Complete a case-study response in 140 words."],
-        },
-      ],
-      exercises: [
-        {
-          topic: "Possessive adjectives in context",
-          subtitle: "his / her / their + noun",
-          introFr:
-            "À ce niveau, l'adjectif possessif doit toujours correspondre au possesseur, pas à l'objet. En français on dit « sa maison » pour un homme ou une femme ; en anglais on dit his house ou her house selon le possesseur. Pour une équipe ou un groupe, utilise their.\n\nFormule : possessif du possesseur + nom (his research, their results, its logo).\n\n|||EXAMPLES|||\nThe students presented their projects.\nShe forgot her charger at home.\nThe company changed its policy last year.\nWe improved our pronunciation this month.",
-          examples: [
-            "1) The students presented ___ projects. (their) -> their",
-            "2) She forgot ___ charger at home. (her) -> her",
-            "3) We improved ___ pronunciation this month. (our) -> our",
-            "4) The company changed ___ logo last year. (its) -> its",
-            "5) Each student must bring ___ own notebook. (his/her/their) -> their",
-            "6) I respect ___ opinion, even when we disagree. (your) -> your",
-            "7) The team celebrated ___ victory. (its) -> its",
-            "8) They lost ___ tickets before the concert. (their) -> their",
-            "9) He borrowed ___ friend's bike. (his) -> his",
-            "10) We finished ___ homework on time. (our) -> our",
-          ],
-          practice:
-            "Rewrite a short paragraph by replacing names with pronouns and correct possessive adjectives.",
-        },
-        {
-          topic: "Present perfect vs past simple",
-          subtitle: "have done / did yesterday",
-          introFr:
-            "Le passé composé français ne se traduit pas toujours de la même façon. Si tu peux nommer le moment précis (hier, en 2020, la semaine dernière), utilise le Past Simple. Si tu parles d'une expérience de vie ou d'un résultat visible maintenant, utilise le Present Perfect avec have/has + participe passé.\n\nFormule Past Simple : sujet + verbe passé (+ date).\nFormule Present Perfect : sujet + have/has + participe passé.\n\n|||EXAMPLES|||\nI watched that film last week.\nWe have completed three units this month.\nShe went to London in 2024.\nHave you ever tried sushi?",
-          examples: [
-            "1) I ___ that film last week. (watched) -> watched",
-            "2) We ___ three units this month. (have completed) -> have completed",
-            "3) She ___ to London in 2024. (went) -> went",
-            "4) Have you ever ___ sushi? (tried) -> tried",
-            "5) They ___ here since 2021. (have lived) -> have lived",
-            "6) He ___ his keys yesterday. (lost) -> lost",
-            "7) I have never ___ such a good lesson. (had) -> had",
-            "8) We ___ the project yet. (haven't finished) -> haven't finished",
-            "9) She ___ two books this year. (has read) -> has read",
-            "10) When did you ___ learning French? (start) -> start",
-          ],
-          practice:
-            "Create 12 sentence pairs: one life experience sentence and one specific past-time sentence.",
-        },
-        {
-          topic: "Relative clauses (who/which/that)",
-          subtitle: "who, which, that, whose",
-          introFr:
-            "Une proposition relative ajoute une information sur le nom qui la précède. Who pour les personnes, which pour les choses, that pour les deux dans une relative déterminative. Tu peux omettre who/that/which quand c'est le complément : The book (that) I read.\n\nFormule : nom + who/which/that + phrase.\n\n|||EXAMPLES|||\nThe teacher who helped me was excellent.\nThis is the app that I use every day.\nStudents who revise regularly improve faster.\nThe film we saw was brilliant.",
-          examples: [
-            "1) The teacher ___ helped me was excellent. (who) -> who",
-            "2) This is the app ___ I use every day. (that) -> that",
-            "3) Students ___ revise regularly improve faster. (who) -> who",
-            "4) The film ___ we saw was brilliant. (that) -> that",
-            "5) I know a girl ___ speaks four languages. (who) -> who",
-            "6) The phone ___ he bought is expensive. (that) -> that",
-            "7) People ___ exercise often feel healthier. (who) -> who",
-            "8) The reason ___ I called is important. (why) -> why",
-            "9) This is the house ___ I grew up. (where) -> where",
-            "10) The student ___ essay won got a prize. (whose) -> whose",
-          ],
-          practice:
-            "Combine 10 short sentence pairs into one sentence using relative clauses.",
-        },
-        {
-          topic: "Modal verbs for advice and obligation",
-          subtitle: "should, must, mustn't, have to",
-          introFr:
-            "Les modaux ne se conjuguent pas : pas de -s, pas de did. Should = conseil, must = obligation forte, mustn't = interdit, have to = obligation extérieure (règle, loi), don't have to = pas obligé.\n\nFormule : sujet + modal + verbe de base.\n\n|||EXAMPLES|||\nYou should revise every day.\nStudents must wear a uniform.\nYou mustn't use your phone in the exam.\nWe have to leave early tomorrow.",
-          examples: [
-            "1) You ___ revise every day. (should) -> should",
-            "2) Students ___ wear a uniform. (must) -> must",
-            "3) You ___ use your phone in the exam. (mustn't) -> mustn't",
-            "4) We ___ leave early tomorrow. (have to) -> have to",
-            "5) You ___ pay to use the library. (don't have to) -> don't have to",
-            "6) She ___ speak more slowly in class. (should) -> should",
-            "7) Visitors ___ sign in at reception. (must) -> must",
-            "8) You ___ smoke inside the building. (mustn't) -> mustn't",
-            "9) I ___ work on Saturday this week. (have to) -> have to",
-            "10) You ___ bring food; lunch is provided. (don't have to) -> don't have to",
-          ],
-          practice:
-            "Write a class rule guide with 8 rules and 6 advice sentences using should/must/mustn't.",
-        },
-        {
-          topic: "Conditionals (0, 1st, 2nd)",
-          subtitle: "if + present, will / would",
-          introFr:
-            "Le zero conditional = vérité générale (si tu chauffes l'eau, elle bout). Le first conditional = futur réaliste (si j'étudie, je réussirai). Le second conditional = situation imaginaire au présent (si j'avais plus de temps, je voyagerais). Jamais de would dans la proposition introduite par if.\n\nFormule 0 : If + présent, présent.\nFormule 1 : If + présent, will + base.\nFormule 2 : If + past simple, would + base.\n\n|||EXAMPLES|||\nIf you heat ice, it melts.\nIf I study hard, I will pass the test.\nIf I had more time, I would read more books.\nIf it rains, we will stay at home.",
-          examples: [
-            "1) If you heat ice, it ___. (melts) -> melts",
-            "2) If I study hard, I ___ the test. (will pass) -> will pass",
-            "3) If I had more time, I ___ more books. (would read) -> would read",
-            "4) If it rains, we ___ at home. (will stay) -> will stay",
-            "5) If she ___ harder, she would succeed. (worked) -> worked",
-            "6) If you mix red and blue, you ___ purple. (get) -> get",
-            "7) If they invite me, I ___ go. (will) -> will",
-            "8) If I were rich, I ___ travel the world. (would) -> would",
-            "9) If he doesn't hurry, he ___ the bus. (will miss) -> will miss",
-            "10) If we had a car, we ___ drive to the coast. (would) -> would",
-          ],
-          practice:
-            "Write 12 conditional sentences: 4 zero, 4 first, and 4 second conditional.",
-        },
-        {
-          topic: "Reported speech",
-          subtitle: "said she was, would, could",
-          introFr:
-            "Le discours indirect rapporte ce que quelqu'un a dit sans guillemets. Si le verbe introducteur est au passé (said, told), les temps reculent : « I am tired » → she said she was tired. Les mots comme today deviennent that day, now → then.\n\nFormule : She said (that) + sujet + verbe au passé.\n\n|||EXAMPLES|||\nShe said she was tired.\nHe said he would call me.\nThey said they had finished.\nShe said she could help us.",
-          examples: [
-            "1) She said, 'I am tired.' -> She said she ___ tired. (was) -> was",
-            "2) He said, 'I will call you.' -> He said he ___ call me. (would) -> would",
-            "3) They said, 'We have finished.' -> They said they ___ finished. (had) -> had",
-            "4) She said, 'I can help.' -> She said she ___ help. (could) -> could",
-            "5) He said, 'I live in Dublin.' -> He said he ___ in Dublin. (lived) -> lived",
-            "6) They said, 'We are leaving.' -> They said they ___ leaving. (were) -> were",
-            "7) She said, 'I saw the film.' -> She said she ___ the film. (had seen) -> had seen",
-            "8) He said, 'I will not come.' -> He said he ___ not come. (would) -> would",
-            "9) She asked, 'Are you ready?' -> She asked if I ___ ready. (was) -> was",
-            "10) He said, 'I must go now.' -> He said he ___ to go then. (had) -> had",
-          ],
-          practice:
-            "Convert 10 direct quotes into reported speech and explain each tense change.",
-        },
-        {
-          topic: "Passive voice in context",
-          subtitle: "is made, was built, been stolen",
-          introFr:
-            "La voix passive met l'accent sur l'action, pas sur qui l'a faite. On la forme avec be + participe passé au bon temps. En français on utilise souvent « on » ; en anglais, le passif est très courant à l'écrit.\n\nFormule : sujet + be + participe passé (+ by + agent si besoin).\n\n|||EXAMPLES|||\nEnglish is spoken worldwide.\nThe bridge was built in 1998.\nMy bike has been stolen.\nThe road is being repaired today.",
-          examples: [
-            "1) People speak English worldwide. -> English ___ worldwide. (is spoken) -> is spoken",
-            "2) They built the bridge in 1998. -> The bridge ___ in 1998. (was built) -> was built",
-            "3) Someone has stolen my bike. -> My bike ___. (has been stolen) -> has been stolen",
-            "4) The chef cooks the meals. -> The meals ___ by the chef. (are cooked) -> are cooked",
-            "5) They will announce the results. -> The results ___ tomorrow. (will be announced) -> will be announced",
-            "6) Someone broke the window. -> The window ___. (was broken) -> was broken",
-            "7) They are repairing the road. -> The road ___. (is being repaired) -> is being repaired",
-            "8) People use this app daily. -> This app ___ daily. (is used) -> is used",
-            "9) They had finished the work. -> The work ___. (had been finished) -> had been finished",
-            "10) Someone must sign the form. -> The form ___. (must be signed) -> must be signed",
-          ],
-          practice:
-            "Rewrite 14 active sentences into passive voice and identify the tense used each time.",
-        },
-        {
-          topic: "Comparatives and superlatives for argument writing",
-          subtitle: "more… than, the best",
-          introFr:
-            "Les adjectifs courts prennent -er / -est (cheaper, cheapest). Les adjectifs longs utilisent more / most (more effective, most effective). Après le comparatif, mets than. Devant le superlatif, mets the. Attention aux irréguliers : good → better → best, bad → worse → worst.\n\nFormule comparatif court : adjectif + er + than.\nFormule superlatif court : the + adjectif + est.\n\n|||EXAMPLES|||\nThis plan is more effective than the last one.\nIt is the best option for students.\nPublic transport is often cheaper than driving.\nThat was the worst film I have ever seen.",
-          examples: [
-            "1) This plan is ___ than the last one. (more effective) -> more effective",
-            "2) It is the ___ option for students. (best) -> best",
-            "3) Public transport is often ___ than driving. (cheaper) -> cheaper",
-            "4) She is ___ than her sister. (taller) -> taller",
-            "5) That was the ___ film I have ever seen. (worst) -> worst",
-            "6) This exercise is ___ than the previous one. (harder) -> harder",
-            "7) He is the ___ player on the team. (most experienced) -> most experienced",
-            "8) Today is ___ than yesterday. (warmer) -> warmer",
-            "9) Maths is ___ for me than history. (easier) -> easier",
-            "10) It was the ___ day of my life. (happiest) -> happiest",
-          ],
-          practice:
-            "Write a comparison paragraph (150 words) about two study methods using 10 comparison forms.",
-        },
-        {
-          topic: "Essay paragraph structure (PEEL)",
-          subtitle: "Point, Evidence, Explain, Link",
-          introFr:
-            "PEEL t'aide à structurer un paragraphe argumenté en anglais : annonce ton idée tout de suite, pas à la fin comme parfois en français. Point = idée principale, Evidence = preuve, Explain = pourquoi c'est important, Link = retour à la question.\n\nFormule : Point + Evidence + Explain + Link (un paragraphe = une idée).\n\n|||EXAMPLES|||\nPoint: School uniforms improve focus.\nEvidence: A survey of 200 students showed better concentration.\nExplain: Less social pressure helps students work.\nLink: This answers why uniforms can help learning.",
-          examples: [
-            "1) The ___ sentence should state your main idea. (opening) -> opening",
-            "2) Good evidence includes a ___ or a real example. (fact) -> fact",
-            "3) After evidence, you must ___ why it matters. (explain) -> explain",
-            "4) The final sentence should ___ back to the question. (link) -> link",
-            "5) Each PEEL paragraph covers one ___. (point) -> point",
-            "6) Strong essays use ___ data, not vague opinions. (specific) -> specific",
-            "7) The Explain section connects evidence to your ___. (argument) -> argument",
-            "8) A good Link shows how the paragraph answers the ___. (question) -> question",
-            "9) PEEL helps you avoid ___ that wander off topic. (paragraphs) -> paragraphs",
-            "10) In English essays, put the Point ___ in the paragraph. (first) -> first",
-          ],
-          practice:
-            "Write two PEEL paragraphs on one education topic and self-check each section.",
-          extension: "Turn one paragraph into a full timed essay introduction and conclusion.",
-          homework: "Submit one PEEL paragraph plus self-assessment rubric.",
-          checklist: ["Point is clear", "Evidence is relevant", "Explanation links to question"],
-        },
-        {
-          topic: "Linkers for cohesion (however, therefore, moreover)",
-          subtitle: "however, therefore, moreover",
-          introFr:
-            "Les connecteurs montrent le lien logique entre tes idées. However = contraste, therefore = conséquence, moreover = de plus, although = bien que. En anglais formel, however commence souvent une nouvelle phrase ou suit un point-virgule.\n\nFormule : phrase 1 ; however, phrase 2.\n\n|||EXAMPLES|||\nThe plan is expensive; however, it is effective.\nWe practised daily; therefore, we improved.\nThe class is small; moreover, everyone participates.\nAlthough it was late, they continued working.",
-          examples: [
-            "1) The plan is expensive; ___, it is effective. (however) -> however",
-            "2) We practised daily; ___, we improved. (therefore) -> therefore",
-            "3) The class is small; ___, everyone participates. (moreover) -> moreover",
-            "4) ___ the weather was bad, we went out. (Although) -> Although",
-            "5) She studied hard; ___, she passed easily. (therefore) -> therefore",
-            "6) The idea is new. ___, it needs more testing. (However) -> However",
-            "7) He is talented. ___, he works very hard. (Furthermore) -> Furthermore",
-            "8) I wanted to go; ___, I was too tired. (however) -> however",
-            "9) ___ it was late, they continued working. (Even though) -> Even though",
-            "10) Costs rose. ___, profits increased. (Nevertheless) -> Nevertheless",
-          ],
-          practice: "Write a 160-word argument text using at least 10 linkers accurately.",
-          extension: "Replace basic linkers with higher-level alternatives.",
-          homework: "Annotate your paragraph and label every linker by function.",
-          checklist: ["No repeated simple linkers", "Correct punctuation", "Logical paragraph flow"],
-        },
-        {
-          topic: "Error correction and redrafting",
-          subtitle: "3rd person -s, told me, agree",
-          introFr:
-            "Les francophones font souvent les mêmes erreurs : oubli du -s à la 3e personne (He go → goes), « I am agree » (calque du français → I agree), et « She said me » (→ She told me). Relis à voix haute : si ça sonne bizarre en anglais, corrige.\n\nFormule de base : sujet + verbe (+ compléments), dans cet ordre.\n\n|||EXAMPLES|||\nHe goes to school every day.\nI agree with you on this point.\nShe told me to come earlier.\nThey haven't finished their homework yet.",
-          examples: [
-            "1) He ___ to school every day. (goes) -> goes",
-            "2) I ___ with you on this point. (agree) -> agree",
-            "3) She ___ me to come earlier. (told) -> told",
-            "4) They ___ finished their homework yet. (haven't) -> haven't",
-            "5) He is ___ intelligent than his brother. (more) -> more",
-            "6) I have ___ to Paris three times. (been) -> been",
-            "7) She ___ me a text message. (sent) -> sent",
-            "8) We ___ a lot of fun at the party. (had) -> had",
-            "9) He doesn't ___ like spicy food. (really) -> really",
-            "10) She explained the rules ___ us clearly. (to) -> to",
-          ],
-          practice: "Correct 20 common learner errors and rewrite the final paragraph cleanly.",
-          extension: "Explain why each correction is needed in simple grammar language.",
-          homework: "Submit draft 1 + corrected draft 2.",
-          checklist: ["Grammar fixed", "Vocabulary upgraded", "Final draft cleaner than first draft"],
-        },
-      ],
-      schedule: [
-        "Week 1: Diagnostic quiz + target setting.",
-        "Week 2: Collocations and speaking structure.",
-        "Week 3: Present perfect vs past simple.",
-        "Week 4: Possessive adjectives and reference clarity in writing.",
-        "Week 5: Debate language and argument building.",
-        "Week 6: Progress test + graph review + next targets.",
-        "Week 7: Relative clauses and sentence expansion.",
-        "Week 8: Conditionals for opinion and prediction.",
-        "Week 9: Reported speech and summary writing.",
-        "Week 10: Passive voice and formal style.",
-        "Week 11: Timed writing and speaking mock.",
-        "Week 12: End-of-module benchmark + progression graph.",
-        "Week 13: Mid-course diagnostic refresh and target reset.",
-        "Week 14: Advanced vocabulary in context (media and society).",
-        "Week 15: Listening detail + inference training.",
-        "Week 16: Structured speaking debates with scoring rubric.",
-        "Week 17: Grammar accuracy bootcamp and correction patterns.",
-        "Week 18: Essay cohesion and paragraph linking clinic.",
-        "Week 19: Reading + summary synthesis practice.",
-        "Week 20: Formal and semi-formal email writing workshop.",
-        "Week 21: Scenario-based problem-solving speaking class.",
-        "Week 22: Progress graph check and weak-topic sprint.",
-        "Week 23: Full mixed paper + oral mock practice.",
-        "Week 24: Final performance review and next-module pathway.",
-      ],
-      vocabQuiz: [
-        {
-          question: "If I study hard, I ___ pass the exam.",
-          options: ["would", "will", "have", "had"],
-          answer: "will",
-        },
-        {
-          question: "She said she ___ tired.",
-          options: ["is", "was", "has", "be"],
-          answer: "was",
-        },
-        {
-          question: "The report ___ yesterday.",
-          options: ["completed", "was completed", "is complete", "has complete"],
-          answer: "was completed",
-        },
-        {
-          question: "This method is ___ than the old one.",
-          options: ["effective", "more effective", "most effective", "effectiver"],
-          answer: "more effective",
-        },
-        {
-          question: "The app ___ I use is very useful.",
-          options: ["who", "which", "where", "what"],
-          answer: "which",
-        },
-        {
-          question: "I have lived here ___ 2022.",
-          options: ["for", "since", "from", "during"],
-          answer: "since",
-        },
-      ],
-    },
-    advanced: {
-      flashcards: {
-        "Academic Vocabulary": [
-          { front: "Furthermore", back: "De plus" },
-          { front: "Nevertheless", back: "Néanmoins" },
-          { front: "Significant", back: "Important / significatif" },
-          { front: "To assess", back: "Évaluer" },
-          { front: "To justify", back: "Justifier" },
-          { front: "To highlight", back: "Mettre en évidence" },
-          { front: "Consequently", back: "Par conséquent" },
-          { front: "Hence", back: "D'où" },
-          { front: "Accordingly", back: "En conséquence" },
-          { front: "Prerequisite", back: "Prérequis" },
-          { front: "Implication", back: "Conséquence / sous-entendu" },
-          { front: "Criterion", back: "Critère" },
-          { front: "Hypothesis", back: "Hypothèse" },
-          { front: "Variable", back: "Variable" },
-          { front: "Correlation", back: "Corrélation" },
-          { front: "Causation", back: "Relation de cause à effet" },
-          { front: "Paradigm", back: "Paradigme" },
-          { front: "Rationale", back: "Justification" },
-          { front: "Coherent", back: "Cohérent" },
-          { front: "Ambiguous", back: "Ambigu" },
-          { front: "Prevalent", back: "Répandu" },
-          { front: "Robust", back: "Robuste" },
-        ],
-        "Essay Precision": [
-          { front: "A key limitation", back: "Une limite majeure" },
-          { front: "It can be argued that", back: "On peut soutenir que" },
-          { front: "From a broader perspective", back: "Dans une perspective plus large" },
-          { front: "This suggests that", back: "Cela suggère que" },
-          { front: "In practical terms", back: "En termes pratiques" },
-          { front: "A nuanced view", back: "Une vision nuancée" },
-          { front: "By implication", back: "Par implication" },
-          { front: "To put it another way", back: "Autrement dit" },
-          { front: "For the sake of clarity", back: "Pour plus de clarté" },
-          { front: "Without oversimplifying", back: "Sans simplifier à l'excès" },
-          { front: "A salient point", back: "Un point saillant" },
-          { front: "The prevailing view", back: "L'opinion dominante" },
-          { front: "A contentious issue", back: "Une question controversée" },
-          { front: "To reiterate", back: "Pour le répéter" },
-          { front: "In essence", back: "Essentiellement" },
-          { front: "Prima facie", back: "À première vue" },
-          { front: "Mutatis mutandis", back: "En changeant ce qui doit l'être" },
-          { front: "Extrapolation", back: "Extrapolation" },
-          { front: "Generalisation", back: "Généralisation" },
-          { front: "Tentative conclusion", back: "Conclusion provisoire" },
-          { front: "Further research is warranted", back: "Des recherches supplémentaires s'imposent" },
-          { front: "The burden of proof", back: "La charge de la preuve" },
-        ],
-        "Critical Analysis": [
-          { front: "Underlying assumption", back: "Hypothèse sous-jacente" },
-          { front: "Methodological weakness", back: "Faiblesse méthodologique" },
-          { front: "Empirical evidence", back: "Preuve empirique" },
-          { front: "Counterargument", back: "Contre-argument" },
-          { front: "To substantiate", back: "Étayer / corroborer" },
-          { front: "Bias", back: "Biais" },
-          { front: "Confounding factor", back: "Facteur de confusion" },
-          { front: "Internal validity", back: "Validité interne" },
-          { front: "External validity", back: "Validité externe" },
-          { front: "Sampling error", back: "Erreur d'échantillonnage" },
-          { front: "Statistical significance", back: "Signification statistique" },
-          { front: "Effect size", back: "Taille d'effet" },
-          { front: "Replication", back: "Réplication" },
-          { front: "Anomaly", back: "Anomalie" },
-          { front: "Outlier", back: "Valeur aberrante" },
-          { front: "Cherry-picking", back: "Sélection biaisée des données" },
-          { front: "Straw man fallacy", back: "Homme de paille (sophisme)" },
-          { front: "Circular reasoning", back: "Raisonnement circulaire" },
-          { front: "Hasty generalisation", back: "Généralisation hâtive" },
-          { front: "Red herring", back: "Diversion / fausse piste" },
-          { front: "Appeal to authority", back: "Argument d'autorité" },
-          { front: "Occam's razor", back: "Rasoir d'Ockham" },
-        ],
-        "Presentation Language": [
-          { front: "Today I will address...", back: "Aujourd'hui, je vais aborder..." },
-          { front: "Let's now turn to...", back: "Passons maintenant à..." },
-          { front: "As this chart illustrates...", back: "Comme ce graphique l'illustre..." },
-          { front: "To conclude this section...", back: "Pour conclure cette partie..." },
-          { front: "In summary...", back: "En résumé..." },
-          { front: "I welcome your questions.", back: "Je suis ouvert à vos questions." },
-          { front: "Let me begin by outlining...", back: "Permettez-moi de commencer par esquisser..." },
-          { front: "This slide shows...", back: "Cette diapositive montre..." },
-          { front: "If we zoom in on...", back: "Si nous zoomons sur..." },
-          { front: "The key takeaway is...", back: "L'essentiel à retenir est..." },
-          { front: "I will now hand over to...", back: "Je cède maintenant la parole à..." },
-          { front: "Thank you for your attention.", back: "Merci pour votre attention." },
-          { front: "I am happy to elaborate.", back: "Je suis ravi d'approfondir." },
-          { front: "Does that answer your question?", back: "Est-ce que cela répond à votre question ?" },
-          { front: "Let me clarify that point.", back: "Permettez-moi de clarifier ce point." },
-          { front: "Moving on to the next topic...", back: "Passons au sujet suivant..." },
-          { front: "To put this into context...", back: "Pour situer le contexte..." },
-          { front: "Time permitting, I will...", back: "Si le temps le permet, je..." },
-          { front: "I will keep this brief.", back: "Je serai bref / brève." },
-          { front: "Any questions so far?", back: "Des questions jusqu'ici ?" },
-          { front: "I look forward to your feedback.", back: "J'attends vos retours avec intérêt." },
-          { front: "This brings me to my final point.", back: "Cela m'amène à mon dernier point." },
-        ],
-        "Sport, ethics, and society": [
-          { front: "Doping scandal", back: "Affaire de dopage" },
-          { front: "Integrity", back: "Intégrité" },
-          { front: "Grassroots sport", back: "Sport amateur" },
-          { front: "Elite performance", back: "Haut niveau" },
-          { front: "Commercialisation", back: "Commercialisation" },
-          { front: "Public funding", back: "Financement public" },
-          { front: "Safeguarding", back: "Protection des mineurs / prévention" },
-          { front: "Inclusivity", back: "Inclusivité" },
-          { front: "Match fixing", back: "Trucage de match" },
-          { front: "Anti-doping agency", back: "Agence antidopage" },
-          { front: "Spectator violence", back: "Violence des supporters" },
-          { front: "Ticket scalping", back: "Revente de billets" },
-          { front: "Youth academy", back: "Centre de formation" },
-          { front: "Transfer fee", back: "Indemnité de transfert" },
-          { front: "Sports governance", back: "Gouvernance sportive" },
-          { front: "Gender equality in sport", back: "Égalité des genres dans le sport" },
-          { front: "Paralympic movement", back: "Mouvement paralympique" },
-          { front: "Olympic charter", back: "Charte olympique" },
-          { front: "National anthem", back: "Hymne national" },
-        ],
-        "Housing and urban life": [
-          { front: "Gentrification", back: "Embourgeoisement" },
-          { front: "Affordable housing", back: "Logement abordable" },
-          { front: "Urban sprawl", back: "Étalement urbain" },
-          { front: "Zoning regulations", back: "Réglementation d'urbanisme" },
-          { front: "Commuter belt", back: "Couronne périurbaine" },
-          { front: "High-density housing", back: "Logement à forte densité" },
-          { front: "Social housing", back: "Logement social" },
-          { front: "Carbon footprint of buildings", back: "Empreinte carbone du bâtiment" },
-          { front: "Green belt", back: "Ceinture verte" },
-          { front: "Brownfield site", back: "Friche industrielle" },
-          { front: "Gentrification pressure", back: "Pression d'embourgeoisement" },
-          { front: "Eviction", back: "Expulsion" },
-          { front: "Housing shortage", back: "Pénurie de logements" },
-          { front: "Rent control", back: "Encadrement des loyers" },
-          { front: "Co-housing", back: "Habitat participatif" },
-          { front: "Urban renewal", back: "Renouvellement urbain" },
-          { front: "Pedestrian zone", back: "Zone piétonne" },
-          { front: "Public transport hub", back: "Pôle d'échanges multimodal" },
-          { front: "Air quality index", back: "Indice de qualité de l'air" },
-        ],
-      },
-      vocab: [
-        {
-          topic: "Academic argumentation",
-          focus: "Use formal connectors, hedging, and precise claims.",
-          tasks: ["Produce a 200-word argument paragraph.", "Highlight 10 formal connectors."],
-        },
-        {
-          topic: "Policy and society",
-          focus: "Discuss complex topics with evidence and balance.",
-          tasks: ["Prepare a structured debate outline.", "Build a 30-word advanced set."],
-        },
-        {
-          topic: "Research and evidence language",
-          focus: "Present findings and interpret data accurately.",
-          tasks: ["Write a short evidence-based summary.", "Create 12 data interpretation sentences."],
-        },
-        {
-          topic: "Formal presentations",
-          focus: "Structure high-level spoken responses with confidence.",
-          tasks: ["Plan a 3-minute mini presentation.", "Write and rehearse strong opening/closing lines."],
-        },
-        {
-          topic: "Law, ethics, and policy terms",
-          focus: "Use precise terminology for social and policy discussions.",
-          tasks: ["Build a 35-word specialist set.", "Write 8 formal definitions in your own words."],
-        },
-        {
-          topic: "Data commentary and graph language",
-          focus: "Describe trends and comparisons with advanced precision.",
-          tasks: ["Write a graph commentary (180 words).", "Use 12 trend verbs accurately."],
-        },
-        {
-          topic: "Literary and rhetorical analysis",
-          focus: "Interpret tone, voice, and persuasive techniques.",
-          tasks: ["Analyse one paragraph for rhetorical devices.", "Write a high-register summary response."],
-        },
-        {
-          topic: "University seminar discussion language",
-          focus: "Contribute to complex discussion with structured interventions.",
-          tasks: ["Build 20 seminar response stems.", "Write 8 analytical follow-up questions."],
-        },
-        {
-          topic: "Evaluation and critique",
-          focus: "Evaluate strengths and weaknesses with precise justification.",
-          tasks: ["Write a balanced critique paragraph.", "Create a checklist for evaluating sources."],
-        },
-      ],
-      exercises: [
-        {
-          topic: "Possessive adjectives in advanced writing",
-          subtitle: "its policy, their results",
-          introFr:
-            "En rédaction formelle, chaque possessif doit renvoyer clairement au bon possesseur dans tout le texte. Its pour une organisation, un pays ou un document ; their pour un groupe de personnes. Si c'est flou, répète le nom au lieu d'utiliser their ou its.\n\nFormule : possessif précis + nom, ou répéter le nom pour éviter l'ambiguïté.\n\n|||EXAMPLES|||\nEach candidate must justify their methodology.\nThe committee reviewed its final draft.\nThe researchers defended their conclusions.\nThe university published its annual report.",
-          examples: [
-            "1) Each candidate must justify ___ methodology. (their) -> their",
-            "2) The committee reviewed ___ final draft. (its) -> its",
-            "3) Students should evaluate ___ assumptions. (their) -> their",
-            "4) The university published ___ annual report. (its) -> its",
-            "5) The researchers defended ___ conclusions. (their) -> their",
-            "6) France raised ___ minimum wage last year. (its) -> its",
-            "7) The board announced ___ decision yesterday. (its) -> its",
-            "8) Both authors revised ___ chapters. (their) -> their",
-            "9) The company improved ___ online service. (its) -> its",
-            "10) Every participant signed ___ consent form. (their) -> their",
-          ],
-          practice:
-            "Edit a 180-word text to improve reference clarity, possessives, and cohesion.",
-        },
-        {
-          topic: "Cleft and inversion practice",
-          subtitle: "It was… who, Rarely do…",
-          introFr:
-            "Les phrases clivées mettent en avant un élément : It was John who called. L'inversion donne un ton plus formel ou emphatique : Rarely do we see such progress. Utilise ces structures avec parcimonie dans un essai — une ou deux fois suffisent.\n\nFormule clivée : It is/was + élément + who/that + reste.\nFormule inversion : Rarely/Never + auxiliaire + sujet + verbe.\n\n|||EXAMPLES|||\nIt was Maria who solved the problem.\nRarely do students receive such detailed feedback.\nWhat the essay lacks is clear evidence.\nNever have I seen such dedication.",
-          examples: [
-            "1) It was only later that we ___ the issue. (understood) -> understood",
-            "2) Rarely ___ students receive such feedback. (do) -> do",
-            "3) What the essay lacks is ___ evidence. (clear) -> clear",
-            "4) It was Maria ___ solved the problem. (who) -> who",
-            "5) Never ___ I seen such dedication. (have) -> have",
-            "6) Not only ___ she win, but she broke the record. (did) -> did",
-            "7) It is flexibility ___ employers value most. (that) -> that",
-            "8) Little ___ they know about the surprise. (did) -> did",
-            "9) What we need is ___ better planning. (more) -> more",
-            "10) Only then ___ we realise the mistake. (did) -> did",
-          ],
-          practice:
-            "Rewrite 8 neutral sentences into advanced structures with clefts or inversion.",
-        },
-        {
-          topic: "Hedging and academic caution",
-          subtitle: "may, might, appears to",
-          introFr:
-            "En anglais académique, on évite les affirmations trop absolues sans preuve. May, might, appears to, tends to et it could be argued that adoucissent ta phrase et montrent que tu réfléchis. En français on peut être plus direct ; en anglais, nuancer fait plus « universitaire ».\n\nFormule : sujet + may/might/appears to + verbe.\n\n|||EXAMPLES|||\nThis result may indicate a wider trend.\nIt could be argued that policy must change.\nThe evidence appears to suggest a link.\nThese findings may not apply to all groups.",
-          examples: [
-            "1) This result ___ indicate a wider trend. (may) -> may",
-            "2) It ___ be argued that policy changes are needed. (can) -> can",
-            "3) The evidence ___ to suggest a link. (appears) -> appears",
-            "4) The data ___ support this conclusion. (seem to) -> seem to",
-            "5) This ___ be the main cause of the problem. (might) -> might",
-            "6) It is ___ that costs will rise. (probable) -> probable",
-            "7) The study ___ to show a small effect. (tends) -> tends",
-            "8) One could ___ that the sample is too small. (argue) -> argue",
-            "9) These findings ___ not apply to all groups. (may) -> may",
-            "10) It ___ reasonable to expect improvement. (is) -> is",
-          ],
-          practice:
-            "Rewrite a strong opinion paragraph using at least 8 hedging expressions.",
-        },
-        {
-          topic: "Nominalisation for formal writing",
-          subtitle: "analysis, decision, improvement",
-          introFr:
-            "La nominalisation transforme un verbe en nom pour un style plus formel : analyse → analysis, decide → decision. C'est utile en essai, mais garde aussi des verbes clairs pour que le lecteur sache qui fait l'action.\n\nFormule : The + nominalisation + of + nom (The analysis of the data…).\n\n|||EXAMPLES|||\nWe analysed the data. → The analysis was thorough.\nThe government decided quickly. → The decision surprised many.\nStudents improved rapidly. → Rapid improvement was observed.\nThey discussed the issue for hours.",
-          examples: [
-            "1) We analysed the data. -> The ___ of the data was thorough. (analysis) -> analysis",
-            "2) The government decided quickly. -> The quick ___ surprised many. (decision) -> decision",
-            "3) Students improved rapidly. -> Rapid ___ was observed. (improvement) -> improvement",
-            "4) They discussed the issue. -> The ___ lasted two hours. (discussion) -> discussion",
-            "5) The team failed to communicate. -> Poor ___ caused delays. (communication) -> communication",
-            "6) We evaluated the results. -> Our ___ was positive. (evaluation) -> evaluation",
-            "7) The policy changed society. -> The ___ of the policy was significant. (impact) -> impact",
-            "8) Scientists discovered a new method. -> The ___ was published last year. (discovery) -> discovery",
-            "9) He argued convincingly. -> His ___ was persuasive. (argument) -> argument",
-            "10) They implemented the plan. -> The ___ took six months. (implementation) -> implementation",
-          ],
-          practice:
-            "Transform 12 verb-based sentences into formal nominalised structures.",
-        },
-        {
-          topic: "Paraphrasing and synonym control",
-          subtitle: "significant, demonstrate, issue",
-          introFr:
-            "Paraphraser, c'est dire la même chose avec d'autres mots — indispensable pour les essais et pour éviter le plagiat. Un synonyme proche n'est pas toujours exact : problem ≠ issue dans tous les contextes. Change le vocabulaire et la structure de la phrase.\n\nFormule : même sens, mots différents, structure différente.\n\n|||EXAMPLES|||\nImportant → significant or crucial.\nShow → demonstrate or indicate.\nProblem → issue or challenge.\nThink → consider or believe.",
-          examples: [
-            "1) Important can become ___ in formal writing. (significant) -> significant",
-            "2) Show can become ___ in academic texts. (demonstrate) -> demonstrate",
-            "3) Problem can become ___ or challenge. (issue) -> issue",
-            "4) Get can become ___ or obtain. (receive) -> receive",
-            "5) Bad can become ___ or inadequate. (poor) -> poor",
-            "6) Think can become ___ or believe. (consider) -> consider",
-            "7) Use can become ___ or employ. (utilise) -> utilise",
-            "8) Help can become ___ or support. (assist) -> assist",
-            "9) Big can become ___ or substantial. (major) -> major",
-            "10) Say can become ___ or state. (argue) -> argue",
-          ],
-          practice:
-            "Paraphrase a 160-word paragraph without changing meaning while improving register.",
-        },
-        {
-          topic: "Complex sentence cohesion",
-          subtitle: "although, whereas, however",
-          introFr:
-            "Une phrase complexe relie plusieurs idées avec although, while, because, so that, not only… but also. Chaque partie doit avoir un lien logique clair. Si la phrase devient trop longue, coupe-la en deux.\n\nFormule : Although/While + proposition, proposition principale.\n\n|||EXAMPLES|||\nAlthough the exam was hard, she passed.\nHe studied hard, yet he still felt nervous.\nIf you practise regularly, you will improve.\nShe speaks French, whereas her brother speaks English.",
-          examples: [
-            "1) ___ the exam was hard, she passed. (Although) -> Although",
-            "2) He studied hard, ___ he still felt nervous. (yet) -> yet",
-            "3) ___ it was raining, we went out. (Even though) -> Even though",
-            "4) She speaks French, ___ her brother speaks English. (whereas) -> whereas",
-            "5) ___ you practise regularly, you will improve. (If) -> If",
-            "6) The plan failed, ___ it taught us valuable lessons. (but) -> but",
-            "7) ___ the evidence is limited, the trend is clear. (While) -> While",
-            "8) Not only ___ she write well, but she speaks fluently. (does) -> does",
-            "9) ___ the cost is high, the benefits are greater. (Although) -> Although",
-            "10) He left early ___ he could catch the train. (so that) -> so that",
-          ],
-          practice:
-            "Write one cohesive paragraph using at least 8 advanced linkers and 3 complex sentence frames.",
-        },
-        {
-          topic: "Advanced punctuation and clarity",
-          subtitle: "semicolon, colon, comma splice",
-          introFr:
-            "Le point-virgule relie deux phrases complètes liées. Les deux-points introduisent une liste ou une explication. Le « comma splice » (deux phrases complètes reliées seulement par une virgule) est une erreur fréquente. Corrige avec un point, un point-virgule ou une conjonction.\n\nFormule : phrase complète ; however, phrase complète.\n\n|||EXAMPLES|||\nThe results were mixed; however, the trend was positive.\nOne thing is clear: we need a plan.\nUse a semicolon to join related ideas.\nCommas separate items in a list of three or more.",
-          examples: [
-            "1) Use a ___ to join two related full sentences. (semicolon) -> semicolon",
-            "2) Use a ___ before a list or explanation. (colon) -> colon",
-            "3) A ___ splice joins two sentences with only a comma. (comma) -> comma",
-            "4) Non-essential clauses are set off with ___. (commas) -> commas",
-            "5) However at the start of a clause often follows a ___. (semicolon) -> semicolon",
-            "6) Items in a series are separated by ___. (commas) -> commas",
-            "7) A full ___ ends a complete sentence. (stop) -> stop",
-            "8) Question marks end ___ sentences. (interrogative) -> interrogative",
-            "9) Apostrophes show ___ in contractions and possession. (omission) -> omission",
-            "10) Dashes can add a ___ comment mid-sentence. (brief) -> brief",
-          ],
-          practice:
-            "Edit a 220-word text for punctuation accuracy and sentence clarity, then justify each correction.",
-        },
-        {
-          topic: "Synthesis writing from two sources",
-          subtitle: "Source A argues, while B…",
-          introFr:
-            "La synthèse fait dialoguer deux sources dans un même argument — ne fais pas un paragraphe par source. Utilise Source A argues… while Source B suggests… et montre comment les idées se répondent ou s'opposent.\n\nFormule : thèse + Source A + while/however + Source B + ta conclusion.\n\n|||EXAMPLES|||\nSource A argues that remote learning increases access.\nSource B claims quality depends on teacher training.\nA strong thesis must address both viewpoints.\nUse contrast linkers to compare the two sources.",
-          examples: [
-            "1) Source A argues that remote learning ___ access. (increases) -> increases",
-            "2) Source B claims quality depends on ___ training. (teacher) -> teacher",
-            "3) A balanced thesis must ___ both viewpoints. (address) -> address",
-            "4) Use ___ language to compare the two sources. (contrast) -> contrast",
-            "5) Attribution phrases include 'according to' and '___ suggests'. (research) -> research",
-            "6) Synthesis requires ___ sources, not separate summaries. (integrating) -> integrating",
-            "7) A strong thesis shows how the sources ___ or conflict. (agree) -> agree",
-            "8) Link words like 'however' show ___ between sources. (contrast) -> contrast",
-            "9) Your conclusion should ___ the combined argument. (summarise) -> summarise",
-            "10) Cite evidence using clear ___ to each source. (references) -> references",
-          ],
-          practice:
-            "Write a 250-word synthesis paragraph integrating two short sources with clear attribution.",
-        },
-        {
-          topic: "Timed high-level speaking response",
-          subtitle: "First, However, To sum up",
-          introFr:
-            "À l'oral chronométré, prends trente secondes pour planifier, puis structure : affirmation, exemple, contrepoint, conclusion. Des phrases courtes et correctes valent mieux que de longues phrases bancales. Entraîne-toi avec un minuteur.\n\nFormule : First + point 1. However + contrepoint. To sum up + conclusion.\n\n|||EXAMPLES|||\nFirst, state your main claim clearly.\nSupport it with one concrete example.\nHowever, mention one counterargument briefly.\nTo sum up, restate your position in one sentence.",
-          examples: [
-            "1) Start with a clear ___ statement. (opening) -> opening",
-            "2) Support your claim with a concrete ___. (example) -> example",
-            "3) Include at least one ___ to show balance. (counterpoint) -> counterpoint",
-            "4) Use '___' to introduce your first argument. (First) -> First",
-            "5) Use '___' to signal a contrast. (However) -> However",
-            "6) End with a strong ___ sentence. (concluding) -> concluding",
-            "7) Advanced linkers improve ___ between ideas. (cohesion) -> cohesion",
-            "8) A timed response usually lasts about ___ minutes. (two) -> two",
-            "9) Planning time is often about ___ seconds. (thirty) -> thirty",
-            "10) Signposting helps the listener follow your ___. (structure) -> structure",
-          ],
-          practice:
-            "Record three timed responses and self-score accuracy, coherence, and lexical range.",
-          extension: "Re-record your lowest-scoring response and improve by at least 2 points.",
-          homework: "Submit both recordings and a reflection paragraph.",
-          checklist: ["Clear structure", "Advanced vocabulary", "Accurate grammar under time pressure"],
-        },
-        {
-          topic: "Abstract topic essay planning",
-          subtitle: "thesis, points, counterargument",
-          introFr:
-            "Avant d'écrire sur un sujet abstrait (technologie, éthique, climat), écris un plan avec une thèse claire, deux arguments et un contre-argument que tu peux réfuter. Chaque paragraphe du développement = une partie du plan. Planifier d'abord te fait gagner du temps.\n\nFormule : thèse + argument 1 + argument 2 + contre-argument + conclusion.\n\n|||EXAMPLES|||\nEvery essay plan needs a clear thesis.\nInclude at least two supporting points.\nAdd one counterargument you can answer.\nSpend the first minutes planning, then write.",
-          examples: [
-            "1) Every essay plan needs a clear ___. (thesis) -> thesis",
-            "2) Include at least two supporting ___ in your plan. (points) -> points",
-            "3) A strong plan includes a ___ you can answer. (counterargument) -> counterargument",
-            "4) Each body paragraph maps to one ___ in the plan. (section) -> section",
-            "5) Abstract topics need ___ examples, not vague generalities. (concrete) -> concrete",
-            "6) Your introduction should state the ___ directly. (thesis) -> thesis",
-            "7) Planning time saves time during ___. (writing) -> writing",
-            "8) A balanced essay considers more than one ___. (viewpoint) -> viewpoint",
-            "9) The conclusion should ___ the thesis without repeating every detail. (restate) -> restate",
-            "10) Under exam conditions, spend the first minutes on ___. (planning) -> planning",
-          ],
-          practice: "Create 3 full essay plans in 20 minutes each.",
-          extension: "Write one complete essay from your strongest plan.",
-          homework: "Submit all 3 plans with your best chosen thesis highlighted.",
-          checklist: ["Balanced argument", "Clear logic chain", "Concrete examples"],
-        },
-        {
-          topic: "Source comparison and reliability",
-          subtitle: "bias, evidence, reliability",
-          introFr:
-            "Comparer des sources, ce n'est pas dire laquelle tu préfères : examine l'objectif, le public visé, les preuves et les biais. Une source fiable cite ses sources, reconnaît ses limites et reste cohérente avec son but (informer ou convaincre).\n\nFormule : objectif + preuves + biais → jugement argumenté.\n\n|||EXAMPLES|||\nCompare each source's purpose and audience.\nDistinguish a claim from supporting data.\nIdentify bias and missing context.\nExplain why one source is more reliable.",
-          examples: [
-            "1) Compare each source's ___ and intended audience. (purpose) -> purpose",
-            "2) Distinguish a claim from supporting ___. (data) -> data",
-            "3) Identify ___ and missing context in each source. (bias) -> bias",
-            "4) A reliable source acknowledges its ___. (limitations) -> limitations",
-            "5) Check whether the evidence is ___ and verifiable. (specific) -> specific",
-            "6) Persuasive sources may omit ___ viewpoints. (opposing) -> opposing",
-            "7) Academic sources usually cite their ___. (references) -> references",
-            "8) News articles should separate fact from ___. (opinion) -> opinion",
-            "9) Your judgment must explain ___ one source is stronger. (why) -> why",
-            "10) Compare sources using a ___ tone, not personal preference. (analytical) -> analytical",
-          ],
-          practice: "Compare two short sources in a 220-word critical response.",
-          extension: "Add one paragraph evaluating which source is more reliable and why.",
-          homework: "Submit your comparison with highlighted evidence references.",
-          checklist: ["Direct source references", "Reliability judgment explained", "Balanced tone maintained"],
-        },
-      ],
-      schedule: [
-        "Week 1: Baseline essay and speaking analysis.",
-        "Week 2: Academic vocabulary deployment.",
-        "Week 3: Cohesion, reference, and possessive accuracy.",
-        "Week 4: Advanced grammar (inversion/clefts).",
-        "Week 5: Timed argument writing + feedback.",
-        "Week 6: Performance graph review and next module plan.",
-        "Week 7: Hedging and formal stance development.",
-        "Week 8: Nominalisation and style compression.",
-        "Week 9: Source analysis and synthesis writing.",
-        "Week 10: Data commentary and advanced presentation language.",
-        "Week 11: Full mock exam cycle (writing + speaking).",
-        "Week 12: Final review, progression graphs, and next-term targets.",
-        "Week 13: Advanced diagnostics and precision target reset.",
-        "Week 14: Critical reading and argument evaluation workshop.",
-        "Week 15: Data commentary and graph explanation masterclass.",
-        "Week 16: High-register speaking and seminar response training.",
-        "Week 17: Academic style editing and concision drills.",
-        "Week 18: Synthesis writing from multiple short sources.",
-        "Week 19: Timed essay simulation with rubric grading.",
-        "Week 20: Counterargument depth and rebuttal structure clinic.",
-        "Week 21: Vocabulary precision and synonym control lab.",
-        "Week 22: Full oral response cycle with self-analysis.",
-        "Week 23: Capstone mock (reading, writing, speaking).",
-        "Week 24: Final graph review and university-readiness planning.",
-      ],
-      vocabQuiz: [
-        {
-          question: "It can be argued that this approach is ___ sustainable.",
-          options: ["high", "highly", "height", "highest"],
-          answer: "highly",
-        },
-        {
-          question: "Rarely ___ students receive such specific feedback.",
-          options: ["do", "did", "are", "have"],
-          answer: "do",
-        },
-        {
-          question: "The findings appear ___ support the hypothesis.",
-          options: ["to", "for", "that", "with"],
-          answer: "to",
-        },
-        {
-          question: "A key ___ of the study is sample size.",
-          options: ["limit", "limitation", "limited", "limiting"],
-          answer: "limitation",
-        },
-        {
-          question: "Not only ___ improve accuracy, but it also improved clarity.",
-          options: ["it did", "did it", "it has", "has it"],
-          answer: "did it",
-        },
-        {
-          question: "The policy was criticised for ___ transparency.",
-          options: ["lack", "lacking of", "lack of", "to lack"],
-          answer: "lack of",
-        },
-      ],
-    },
+    beginner: { flashcards: {}, exercises: [] },
+    intermediate: { flashcards: {}, exercises: [] },
+    advanced: { flashcards: {}, exercises: [] },
   };
 
   /* ---------- French course (for English speakers) ----------
@@ -2054,220 +467,41 @@
     });
   })();
 
-  function buildMasterDeck(seedPairs, total) {
-    const cards = [];
-    for (let i = 0; i < total; i++) {
-      const pair = seedPairs[i % seedPairs.length];
-      const setNum = Math.floor(i / seedPairs.length) + 1;
-      cards.push({
-        front: pair.en + " (" + pair.theme + " set " + setNum + ")",
-        back: pair.fr,
-      });
-    }
-    return cards;
-  }
-
-  function buildFiftyVocabQuestions(seedItems) {
-    const questions = [];
-    const difficultyCycle = ["easy", "medium", "hard"];
-    for (let i = 0; i < 50; i++) {
-      const current = seedItems[i % seedItems.length];
-      const d1 = seedItems[(i + 1) % seedItems.length].correct;
-      const d2 = seedItems[(i + 2) % seedItems.length].correct;
-      const d3 = seedItems[(i + 3) % seedItems.length].correct;
-      questions.push({
-        question: current.q,
-        options: [current.correct, d1, d2, d3],
-        answer: current.correct,
-        topic: current.topic || "General",
-        difficulty: difficultyCycle[i % difficultyCycle.length],
-      });
-    }
-    return questions;
-  }
-
-  const beginnerMasterSeeds = [
-    { en: "family", fr: "famille", theme: "people" },
-    { en: "friend", fr: "ami(e)", theme: "people" },
-    { en: "teacher", fr: "professeur", theme: "school" },
-    { en: "lesson", fr: "leçon", theme: "school" },
-    { en: "homework", fr: "devoirs", theme: "school" },
-    { en: "kitchen", fr: "cuisine", theme: "home" },
-    { en: "bedroom", fr: "chambre", theme: "home" },
-    { en: "window", fr: "fenêtre", theme: "home" },
-    { en: "street", fr: "rue", theme: "town" },
-    { en: "market", fr: "marché", theme: "town" },
-    { en: "bus", fr: "bus", theme: "transport" },
-    { en: "ticket", fr: "billet", theme: "transport" },
-    { en: "breakfast", fr: "petit-déjeuner", theme: "food" },
-    { en: "dinner", fr: "dîner", theme: "food" },
-    { en: "apple", fr: "pomme", theme: "food" },
-    { en: "water", fr: "eau", theme: "food" },
-    { en: "weather", fr: "temps", theme: "nature" },
-    { en: "rain", fr: "pluie", theme: "nature" },
-    { en: "sunny", fr: "ensoleillé", theme: "nature" },
-    { en: "weekend", fr: "week-end", theme: "time" },
-  ];
-
-  const intermediateMasterSeeds = [
-    { en: "collaboration", fr: "collaboration", theme: "work" },
-    { en: "deadline", fr: "date limite", theme: "work" },
-    { en: "responsibility", fr: "responsabilité", theme: "work" },
-    { en: "evidence", fr: "preuve", theme: "argument" },
-    { en: "claim", fr: "affirmation", theme: "argument" },
-    { en: "counterpoint", fr: "contrepoint", theme: "argument" },
-    { en: "habit", fr: "habitude", theme: "lifestyle" },
-    { en: "wellbeing", fr: "bien-être", theme: "lifestyle" },
-    { en: "journey", fr: "trajet", theme: "travel" },
-    { en: "destination", fr: "destination", theme: "travel" },
-    { en: "culture", fr: "culture", theme: "society" },
-    { en: "community", fr: "communauté", theme: "society" },
-    { en: "environment", fr: "environnement", theme: "environment" },
-    { en: "sustainable", fr: "durable", theme: "environment" },
-    { en: "opportunity", fr: "opportunité", theme: "education" },
-    { en: "qualification", fr: "qualification", theme: "education" },
-    { en: "challenge", fr: "défi", theme: "general" },
-    { en: "improvement", fr: "amélioration", theme: "general" },
-    { en: "feedback", fr: "retour", theme: "general" },
-    { en: "confidence", fr: "confiance", theme: "general" },
-  ];
-
-  const advancedMasterSeeds = [
-    { en: "nuance", fr: "nuance", theme: "writing" },
-    { en: "coherence", fr: "cohérence", theme: "writing" },
-    { en: "precision", fr: "précision", theme: "writing" },
-    { en: "methodology", fr: "méthodologie", theme: "research" },
-    { en: "hypothesis", fr: "hypothèse", theme: "research" },
-    { en: "dataset", fr: "jeu de données", theme: "research" },
-    { en: "argumentation", fr: "argumentation", theme: "debate" },
-    { en: "counterargument", fr: "contre-argument", theme: "debate" },
-    { en: "implication", fr: "implication", theme: "analysis" },
-    { en: "limitation", fr: "limite", theme: "analysis" },
-    { en: "framework", fr: "cadre", theme: "theory" },
-    { en: "perspective", fr: "perspective", theme: "theory" },
-    { en: "regulation", fr: "réglementation", theme: "policy" },
-    { en: "legislation", fr: "législation", theme: "policy" },
-    { en: "discourse", fr: "discours", theme: "language" },
-    { en: "register", fr: "registre", theme: "language" },
-    { en: "synthesis", fr: "synthèse", theme: "academic" },
-    { en: "evaluation", fr: "évaluation", theme: "academic" },
-    { en: "validity", fr: "validité", theme: "academic" },
-    { en: "consistency", fr: "cohérence", theme: "academic" },
-  ];
-
-  const beginnerQuizSeeds = [
-    { q: "I ___ from Dublin.", correct: "am", topic: "Verb be" },
-    { q: "This is ___ sister.", correct: "my", topic: "Possessive adjectives" },
-    { q: "There ___ three books.", correct: "are", topic: "There is/are" },
-    { q: "He ___ football on Fridays.", correct: "plays", topic: "Present simple" },
-    { q: "We went ___ bus.", correct: "by", topic: "Prepositions" },
-    { q: "Can I have ___ orange?", correct: "an", topic: "Articles" },
-    { q: "They ___ at home yesterday.", correct: "were", topic: "Past simple be" },
-    { q: "She is sitting ___ the table.", correct: "at", topic: "Prepositions" },
-    { q: "I ___ like coffee.", correct: "don't", topic: "Present simple negatives" },
-    { q: "How ___ are you?", correct: "old", topic: "Question phrases" },
-    { q: "Right now Marie ___ a sandwich.", correct: "is eating", topic: "Present simple vs continuous" },
-    { q: "We ___ English every Wednesday.", correct: "have", topic: "Present simple vs continuous" },
-    { q: "I can't talk, I ___ my homework now.", correct: "am doing", topic: "Present simple vs continuous" },
-    { q: "Quiet! The baby ___.", correct: "is sleeping", topic: "Present simple vs continuous" },
-    { q: "My sister ___ chocolate.", correct: "loves", topic: "Present simple vs continuous" },
-    { q: "Listen, they ___ a song.", correct: "are singing", topic: "Present simple vs continuous" },
-    { q: "He always ___ his keys.", correct: "forgets", topic: "Present simple vs continuous" },
-    { q: "Look! She ___ a new dress.", correct: "is wearing", topic: "Present simple vs continuous" },
-    { q: "Cats ___ milk.", correct: "drink", topic: "Present simple vs continuous" },
-    { q: "Right now we ___ English.", correct: "are studying", topic: "Present simple vs continuous" },
-    { q: "She ___ to school by bus every day.", correct: "goes", topic: "Present simple vs continuous" },
-    { q: "Look at the sky, it ___.", correct: "is raining", topic: "Present simple vs continuous" },
-  ];
-
-  const intermediateQuizSeeds = [
-    { q: "If I revise, I ___ pass.", correct: "will", topic: "First conditional" },
-    { q: "She said she ___ tired.", correct: "was", topic: "Reported speech" },
-    { q: "The project ___ last month.", correct: "was completed", topic: "Passive voice" },
-    { q: "This phone is ___ than mine.", correct: "better", topic: "Comparatives" },
-    { q: "I have lived here ___ 2021.", correct: "since", topic: "Present perfect" },
-    { q: "The book ___ I bought is excellent.", correct: "that", topic: "Relative clauses" },
-    { q: "You ___ wear a helmet.", correct: "must", topic: "Modal verbs" },
-    { q: "If I had time, I ___ travel more.", correct: "would", topic: "Second conditional" },
-    { q: "He asked me where I ___.", correct: "lived", topic: "Reported speech" },
-    { q: "The report contains ___ useful data.", correct: "a lot of", topic: "Quantifiers" },
-  ];
-
-  const advancedQuizSeeds = [
-    { q: "Rarely ___ such clarity in essays.", correct: "do we see", topic: "Inversion" },
-    { q: "It can be argued that this is ___ valid.", correct: "highly", topic: "Academic adverbs" },
-    { q: "The findings appear ___ support the claim.", correct: "to", topic: "Academic verb patterns" },
-    { q: "A key ___ is limited sample size.", correct: "limitation", topic: "Academic nouns" },
-    { q: "Not only ___ improve style, but it improved logic.", correct: "did it", topic: "Inversion" },
-    { q: "The author failed to ___ the argument.", correct: "substantiate", topic: "Academic vocabulary" },
-    { q: "From a broader ___, policy reform is needed.", correct: "perspective", topic: "Argument language" },
-    { q: "This paragraph lacks internal ___.", correct: "coherence", topic: "Writing quality" },
-    { q: "The study's ___ remains uncertain.", correct: "validity", topic: "Research language" },
-    { q: "The conclusion should be more ___.", correct: "nuanced", topic: "Academic style" },
-  ];
-
-  learningData.beginner.flashcards["Master 1000"] = buildMasterDeck(beginnerMasterSeeds, 1000);
-  learningData.intermediate.flashcards["Master 1000"] = buildMasterDeck(intermediateMasterSeeds, 1000);
-  learningData.advanced.flashcards["Master 1000"] = buildMasterDeck(advancedMasterSeeds, 1000);
-
-  (function mergeClientFlashcardBulk() {
-    const src = typeof window !== "undefined" && window.ANDRONICUS_FLASHCARD_MERGE_PAIRS;
-    if (!src || typeof src !== "object") return;
-    Object.keys(src).forEach(function (key) {
-      const pipe = key.indexOf("|");
-      if (pipe < 1) return;
-      const level = key.slice(0, pipe);
-      const deckName = key.slice(pipe + 1);
-      const deck = learningData[level] && learningData[level].flashcards && learningData[level].flashcards[deckName];
-      if (!deck || !Array.isArray(src[key])) return;
-      const seen = {};
-      deck.forEach(function (c) {
-        seen[String(c.front) + "\t" + String(c.back)] = true;
-      });
-      src[key].forEach(function (row) {
-        if (!row || row.length < 2) return;
-        const k = String(row[0]) + "\t" + String(row[1]);
-        if (seen[k]) return;
-        seen[k] = true;
-        deck.push({ front: row[0], back: row[1] });
-      });
+  (function loadVocabulary() {
+    // Cards: front = English (French in the French course), back = translation, ex = example sentence.
+    const beginner = window.ANDRONICUS_VOCAB_BEGINNER || {};
+    Object.keys(beginner).forEach(function (deckName) {
+      learningData.beginner.flashcards[deckName] = beginner[deckName]
+        .trim()
+        .split("\n")
+        .map(function (line) {
+          const bits = line.split("|");
+          return { front: bits[0], back: bits[1], ex: bits[2] };
+        })
+        .filter(function (c) {
+          return c.front.toLowerCase() !== c.back.toLowerCase(); // "Table" = "Table": nothing to learn
+        });
     });
-  })();
-
-  (function snapThemedFlashcardDeckSizes() {
-    const STEP = 25;
-    ["beginner", "intermediate", "advanced"].forEach(function (lvl) {
-      const fc = learningData[lvl] && learningData[lvl].flashcards;
-      if (!fc) return;
-      Object.keys(fc).forEach(function (deckName) {
-        if (deckName === "Master 1000") return;
-        const deck = fc[deckName];
-        if (!Array.isArray(deck) || deck.length < STEP) return;
-        const target = Math.floor(deck.length / STEP) * STEP;
-        if (target > 0 && target < deck.length) deck.length = target;
-      });
-    });
-  })();
-
-  (function useCuratedVocabDecks() {
-    // Intermediate / advanced vocabulary lives in vocab-decks.js (everyday, useful words — no jargon).
-    const src = typeof window !== "undefined" && window.ANDRONICUS_VOCAB_DECKS;
-    if (!src) return;
-    Object.keys(src).forEach(function (lvl) {
-      const fc = learningData[lvl] && learningData[lvl].flashcards;
-      if (!fc) return;
-      const keep = {};
-      if (fc["Irregular verbs"]) keep["Irregular verbs"] = fc["Irregular verbs"];
-      Object.keys(fc).forEach(function (k) {
-        delete fc[k];
-      });
-      Object.keys(src[lvl]).forEach(function (deckName) {
-        fc[deckName] = src[lvl][deckName].map(function (row) {
+    const decks = window.ANDRONICUS_VOCAB_DECKS || {};
+    Object.keys(decks).forEach(function (lvl) {
+      Object.keys(decks[lvl]).forEach(function (deckName) {
+        learningData[lvl].flashcards[deckName] = decks[lvl][deckName].map(function (row) {
           return { front: row[0], back: row[1] };
         });
       });
-      Object.keys(keep).forEach(function (k) {
-        fc[k] = keep[k];
+    });
+    const sentences = window.ANDRONICUS_VOCAB_SENTENCES || {};
+    Object.keys(sentences).forEach(function (lvl) {
+      const byWord = {};
+      sentences[lvl].trim().split("\n").forEach(function (line) {
+        const cut = line.indexOf("|");
+        byWord[line.slice(0, cut)] = line.slice(cut + 1);
+      });
+      const fc = (learningData[lvl] && learningData[lvl].flashcards) || {};
+      Object.keys(fc).forEach(function (deckName) {
+        fc[deckName].forEach(function (card) {
+          if (byWord[card.front]) card.ex = byWord[card.front];
+        });
       });
     });
   })();
@@ -2285,16 +519,12 @@
           const k = String(c.front).toLowerCase();
           if (seen[k]) return;
           seen[k] = true;
-          all.push({ front: c.front, back: c.back });
+          all.push(c);
         });
       });
       fc["Master 1000"] = all;
     });
   })();
-
-  learningData.beginner.vocabQuiz = buildFiftyVocabQuestions(beginnerQuizSeeds);
-  learningData.intermediate.vocabQuiz = buildFiftyVocabQuestions(intermediateQuizSeeds);
-  learningData.advanced.vocabQuiz = buildFiftyVocabQuestions(advancedQuizSeeds);
 
   /* ------------------------------------------------------------------
    * Irregular verbs: searchable table (English or French) by tense,
@@ -3369,7 +1599,6 @@
   }
 
   function saveUsers() {
-    console.log("SAVING", activeUsername);
     try {
       localStorage.setItem(USERS_KEY, JSON.stringify(users));
     } catch (e) {}
@@ -3776,16 +2005,28 @@
 
   const WORDGAME_KEY = "andronicus_wordgame_v1";
   /* The French course has its own word wheel (its own rounds and its own saved progress). */
-  function wordGameStore(course) {
-    return course === "fr"
-      ? { key: WORDGAME_KEY + "_fr", field: "wordGameFr" }
-      : { key: WORDGAME_KEY, field: "wordGame" };
+  /* The rounds go from five letters to seven. Each level has its own stretch of them, so an
+   * advanced student starts with long words instead of working through the short ones first. */
+  const WORDGAME_FROM = { en: { beginner: 0, intermediate: 120, advanced: 240 }, fr: { beginner: 0, intermediate: 50, advanced: 100 } };
+  function wordGameStore(level) {
+    const fr = courseOfLevel(level) === "fr";
+    const base = baseLevelOf(level);
+    const tail = base === "beginner" ? "" : base === "intermediate" ? "2" : "3";
+    return { key: WORDGAME_KEY + (fr ? "_fr" : "") + tail, field: (fr ? "wordGameFr" : "wordGame") + tail };
   }
-  function wordGameData(course) {
-    return course === "fr" ? window.ANDRONICUS_WORDGAME_FR : window.ANDRONICUS_WORDGAME;
+  const wordGameSlices = {};
+  function wordGameData(level) {
+    if (wordGameSlices[level]) return wordGameSlices[level];
+    const fr = courseOfLevel(level) === "fr";
+    const all = (fr ? window.ANDRONICUS_WORDGAME_FR : window.ANDRONICUS_WORDGAME) || { rounds: [], fr: {} };
+    const from = WORDGAME_FROM[fr ? "fr" : "en"];
+    const base = baseLevelOf(level);
+    const end = base === "beginner" ? from.intermediate : base === "intermediate" ? from.advanced : all.rounds.length;
+    wordGameSlices[level] = { rounds: all.rounds.slice(from[base], end), fr: all.fr };
+    return wordGameSlices[level];
   }
-  function readWordGameState(course) {
-    const store = wordGameStore(course);
+  function readWordGameState(level) {
+    const store = wordGameStore(level);
     let local = null;
     try {
       local = JSON.parse(localStorage.getItem(store.key) || "null");
@@ -3795,10 +2036,18 @@
     const user = getActiveUser();
     const remote = user ? ensureLearningHub(ensureStats(user))[store.field] : null;
     if (remote && (!local || (remote.best || 0) >= (local.best || 0))) return remote;
-    return local || {};
+    if (local) return local;
+    // Before the levels were separate everyone shared one list: students keep the rounds they had reached.
+    if (baseLevelOf(level) !== "beginner") {
+      const shared = readWordGameState(courseOfLevel(level) === "fr" ? "fr-beginner" : "beginner");
+      const offset = WORDGAME_FROM[courseOfLevel(level)][baseLevelOf(level)];
+      const best = Math.max(0, (shared.best || 0) - offset);
+      if (best) return { round: best, best: best, paid: Math.max(0, (shared.paid || 0) - offset) };
+    }
+    return {};
   }
-  function writeWordGameState(st, course) {
-    const store = wordGameStore(course);
+  function writeWordGameState(st, level) {
+    const store = wordGameStore(level);
     const copy = JSON.parse(JSON.stringify(st));
     try {
       localStorage.setItem(store.key, JSON.stringify(copy));
@@ -3875,8 +2124,8 @@
     }
     if (tool === "words") {
       const course = courseOfLevel(lvl);
-      const wg = readWordGameState(course);
-      const total = window.AndronicusWordGame ? window.AndronicusWordGame.count(wordGameData(course)) : 0;
+      const wg = readWordGameState(lvl);
+      const total = window.AndronicusWordGame ? window.AndronicusWordGame.count(wordGameData(lvl)) : 0;
       return I18n.t("learning_landing_words_progress", {
         n: String(Math.min((wg.round || 0) + 1, total || 1)),
         t: String(total),
@@ -5058,8 +3307,12 @@
         const wordCount = en.split(/\s+/).length;
         const sim = vocabSimilarity(en, fr);
         // Short, single words and French look-alikes first; long phrases last.
-        const score = en.length * (1 - 0.6 * sim) + 4 * (wordCount - 1) + deckIndex * 0.8 + idx * 0.01;
-        const w = { key: key, en: en, fr: fr, deck: deckName, len: en.length, score: score };
+        // Beginner themes are already in teaching order, so the path follows them theme by theme.
+        const score =
+          baseLevelOf(level) === "beginner"
+            ? deckIndex * 1000 + idx
+            : en.length * (1 - 0.6 * sim) + 4 * (wordCount - 1) + deckIndex * 0.8 + idx * 0.01;
+        const w = { key: key, en: en, fr: fr, ex: card.ex || "", deck: deckName, len: en.length, score: score };
         byKey[key] = w;
         words.push(w);
       });
@@ -5501,6 +3754,7 @@
   function vocabKind(w, course) {
     const t = String(course === "fr" ? w.fr : w.en).trim().toLowerCase();
     const first = t.split("/")[0].replace(/\([^)]*\)/g, "").replace(/[.…!]+$/, "").trim();
+    if (w.deck === "Phrasal Verbs" || w.deck === "Collocations") return "verb";
     if (VOCAB_LINKERS[first]) return "link";
     if (/\?\s*$/.test(t)) return "q";
     if (/^to /.test(t)) return "verb";
@@ -5510,12 +3764,20 @@
     return "other";
   }
 
+  /** Can these two sit next to each other as options? Same kind of item, or everyday words and phrases of one theme. */
+  const VOCAB_LOOSE_KINDS = { phrase: 1, other: 1, noun: 1 };
+  function vocabSameKind(a, b, course) {
+    const ka = vocabKind(a, course);
+    const kb = vocabKind(b, course);
+    return ka === kb || (a.deck === b.deck && !!VOCAB_LOOSE_KINDS[ka] && !!VOCAB_LOOSE_KINDS[kb]);
+  }
+
   function vocabLookalikeScore(word, cand, answerField, prompt, level, course) {
     const a = vocabShape(word[answerField]);
     const c = vocabShape(cand[answerField]);
     let s = 0;
-    if (vocabKind(word, course) !== vocabKind(cand, course)) s -= 8;
-    if (cand.deck === word.deck) s += 3;
+    if (!vocabSameKind(word, cand, course)) s -= 8;
+    if (cand.deck === word.deck) s += level === "beginner" ? 5.5 : 3;
     // Same shape: the number of words is the first thing students use to rule options out.
     const dw = Math.abs(a.tokens.length - c.tokens.length);
     s += dw === 0 ? 3 : dw === 1 ? 1 : -1.5 * dw;
@@ -5546,12 +3808,68 @@
     return s;
   }
 
-  function buildVocabPathQuestion(bank, key, lap) {
+  /** "I'll [drop] you [off]." -> [{ t: "I'll " }, { t: "drop", on: true }, …] */
+  function sentenceParts(ex) {
+    return String(ex || "")
+      .split(/(\[[^\]]+\])/)
+      .filter(Boolean)
+      .map(function (p) {
+        return p.charAt(0) === "[" ? { t: p.slice(1, -1), on: true } : { t: p, on: false };
+      });
+  }
+
+  /** The word on its own, ready to be spelt with letter tiles ("To swim" -> "swim"), or "". */
+  function spellable(word) {
+    const w = String(word.en).replace(/^To /, "").trim();
+    return /^[A-Za-zÀ-ÖØ-öø-ÿ]{3,11}$/.test(w) ? w.toLowerCase() : "";
+  }
+
+  /**
+   * Which kind of question a word gets. It changes from word to word and from lap to lap:
+   *   word    the word alone, choose the translation
+   *   context the word in a real sentence, choose what it means there
+   *   gap     a sentence with the word missing (its translation is given), choose the word
+   *   spell   the translation, build the word with letter tiles
+   *   listen  the word is spoken, choose what it means (only with a natural voice on the device)
+   * A word that was missed comes back in its simplest form.
+   */
+  function vocabQuestionMode(bank, word, lap, isRetry) {
+    if (isRetry) return "word";
+    const rank = bank.rank[word.key] || 0;
+    if (lap === 1 && rank < 2) return "word"; // the first two are always the plain kind
+    const parts = sentenceParts(word.ex);
+    const targets = parts.filter(function (p) {
+      return p.on;
+    });
+    const bare = function (x) {
+      return vocabNormalize(x).replace(/^to /, "");
+    };
+    const gapOk =
+      targets.length === 1 &&
+      !/[?!…]|\.\.\.|\//.test(word.en) &&
+      bare(targets[0].t) === bare(word.en) &&
+      vocabKind(word, bank.course) !== "phrase";
+    const choices = ["word"];
+    if (targets.length) choices.push("context", "context");
+    if (gapOk) choices.push("gap", "gap");
+    if (spellable(word)) choices.push("spell");
+    if (window.AndVoice && window.AndVoice.natural(bank.course)) choices.push("listen");
+    // Walk through the kinds in turn, starting somewhere different for each word and lap.
+    return choices[Math.floor(vocabHash(word.key + "#" + lap) * choices.length)];
+  }
+
+  function buildVocabPathQuestion(bank, key, lap, isRetry) {
     const word = bank.byKey[key];
     const t = vocabDifficulty(bank, key);
     const level = bank.level || "beginner";
+    const mode = vocabQuestionMode(bank, word, lap, isRetry);
     // Early on: see the English, pick the French. Gradually more "say it in English".
-    const toEnglish = !vocabFrLookalike[key] && vocabHash(key + "|" + lap) < 0.15 + 0.6 * t;
+    const toEnglish =
+      mode === "gap" || mode === "spell"
+        ? true
+        : mode === "context" || mode === "listen"
+          ? false
+          : !vocabFrLookalike[key] && vocabHash(key + "|" + lap) < 0.15 + 0.6 * t;
     const answerField = toEnglish ? "en" : "fr";
     const prompt = toEnglish ? word.fr : word.en;
     const optionCount = 4;
@@ -5574,9 +3892,8 @@
     // like the answer (or like the word being asked). Fall back to the rest only if
     // a topic is too small to fill the options.
     const ans = vocabShape(word[answerField]);
-    const ansKind = vocabKind(word, bank.course);
     function isTrap(w) {
-      if (vocabKind(w, bank.course) !== ansKind) return false;
+      if (!vocabSameKind(word, w, bank.course)) return false;
       if (w.deck === word.deck) return true;
       const c = vocabShape(w[answerField]);
       if (ans.main.length >= 4 && c.main.length >= 4) {
@@ -5610,11 +3927,11 @@
     // Same kind first (questions with questions, verbs with verbs…), and never draw from
     // other kinds while there are enough of the right kind to fill the options.
     const sameKind = pool.filter(function (p) {
-      return vocabKind(p.w, bank.course) === ansKind;
+      return vocabSameKind(word, p.w, bank.course);
     });
     if (sameKind.length >= optionCount - 1) {
       const otherKind = pool.filter(function (p) {
-        return vocabKind(p.w, bank.course) !== ansKind;
+        return !vocabSameKind(word, p.w, bank.course);
       });
       pool.length = 0;
       Array.prototype.push.apply(pool, sameKind.concat(otherKind));
@@ -5636,6 +3953,7 @@
     return {
       key: key,
       word: word,
+      mode: mode,
       toEnglish: toEnglish,
       prompt: prompt,
       answer: answer,
@@ -5644,509 +3962,13 @@
     };
   }
 
-  function vocabDifficultyStep(t) {
-    return Math.min(5, 1 + Math.floor(t * 5));
-  }
 
-  /** Builds the whole Vocabulary panel for one level. Returns a render() to refresh on login/logout. */
-  /**
-   * Vocabulary intro: "Vocabulary" appears, vines grow up from the bottom of
-   * the screen, wrap around it and pull it down, then the game rises in.
-   * Click or press a key to skip. Skipped entirely for reduced motion.
-   */
-  function playVocabIntro(panel) {
-    if (window.__andQuietIntro) return; // switching level inside a game: no replay
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const old = document.querySelector(".vine-intro");
-    if (old) old.remove();
 
-    const NS = "http://www.w3.org/2000/svg";
-    // Each main vine climbs to the word, then loops up over a letter and wraps back down its front
-    const vines = [
-      { d: "M110 1060 C 170 900, 70 800, 190 690 S 280 590, 290 545 C 296 510, 276 490, 288 468 C 298 450, 322 458, 316 478 C 310 498, 288 500, 292 520", delay: 0.35 },
-      { d: "M330 1070 C 290 930, 390 830, 345 720 S 372 600, 372 550 C 372 515, 360 490, 376 470 C 390 452, 410 470, 398 488 C 388 504, 370 496, 378 482", delay: 0.45 },
-      { d: "M500 1070 C 545 930, 455 840, 505 725 S 455 600, 455 550 C 455 515, 470 492, 452 472 C 436 455, 418 474, 430 490 C 442 504, 458 496, 450 482", delay: 0.4 },
-      { d: "M700 1060 C 640 905, 730 800, 610 695 S 525 595, 520 545 C 516 510, 536 490, 522 468 C 510 452, 488 460, 492 480 C 496 500, 516 502, 512 520", delay: 0.5 },
-      { d: "M220 1060 C 250 960, 200 880, 260 800 S 330 640, 330 560 C 330 520, 345 500, 338 480 c -4 -12 -18 -8 -14 4", delay: 0.6, thin: true },
-      { d: "M610 1060 C 580 960, 640 880, 575 800 S 490 650, 490 560 C 490 520, 478 500, 486 482 c 4 -12 18 -8 14 4", delay: 0.65, thin: true }
-    ];
-    const leafColors = ["#5fb64f", "#4c9e45", "#8fd16e"];
 
-    const overlay = document.createElement("div");
-    overlay.className = "vine-intro";
-    overlay.setAttribute("aria-hidden", "true");
-    const pull = document.createElement("div");
-    pull.className = "vine-intro__pull";
-    const svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("class", "vine-intro__vines");
-    svg.setAttribute("viewBox", "0 0 800 1000");
-    svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
-    vines.forEach(function (v) {
-      const path = document.createElementNS(NS, "path");
-      path.setAttribute("d", v.d);
-      path.setAttribute("pathLength", "1");
-      path.setAttribute("class", "vine-intro__vine" + (v.thin ? " vine-intro__vine--thin" : ""));
-      path.style.setProperty("--d", v.delay + "s");
-      svg.appendChild(path);
-    });
 
-    const word = document.createElement("h2");
-    word.className = "vine-intro__word";
-    const inner = document.createElement("span");
-    inner.className = "vine-intro__word-inner";
-    Array.from(I18n.t("learning_tab_vocab")).forEach(function (ch, i) {
-      const sp = document.createElement("span");
-      sp.textContent = ch === " " ? " " : ch;
-      sp.style.setProperty("--i", String(i));
-      inner.appendChild(sp);
-    });
-    word.appendChild(inner);
 
-    pull.appendChild(word);
-    pull.appendChild(svg);
-    overlay.appendChild(pull);
-    document.body.appendChild(overlay);
 
-    // Leaves sprout along each vine as it grows past them
-    svg.querySelectorAll(".vine-intro__vine").forEach(function (path, vi) {
-      const v = vines[vi];
-      const len = path.getTotalLength();
-      const count = v.thin ? 4 : 7;
-      for (let k = 1; k <= count; k += 1) {
-        const f = 0.06 + (k / (count + 1)) * 0.66;
-        const a = path.getPointAtLength(len * f);
-        const b = path.getPointAtLength(Math.min(len, len * f + 2));
-        const ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-        const side = k % 2 ? 1 : -1;
-        const g = document.createElementNS(NS, "g");
-        g.setAttribute("transform", "translate(" + a.x + " " + a.y + ") rotate(" + (ang + 90 * side) + ")");
-        const leaf = document.createElementNS(NS, "path");
-        const size = v.thin ? 0.7 : 1;
-        leaf.setAttribute("d", "M0 0 q " + 9 * size + " " + -10 * size + " 0 " + -24 * size + " q " + -9 * size + " " + 10 * size + " 0 " + 24 * size + "z");
-        leaf.setAttribute("fill", leafColors[(vi + k) % leafColors.length]);
-        leaf.setAttribute("class", "vine-intro__leaf");
-        leaf.style.setProperty("--d", (v.delay + f * 0.9).toFixed(2) + "s");
-        g.appendChild(leaf);
-        svg.appendChild(g);
-      }
-    });
 
-    const shell = panel && panel.querySelector(".lh-vocab");
-    if (shell) {
-      shell.classList.remove("vp-reveal");
-      shell.style.opacity = "0";
-    }
-    let finished = false;
-    function reveal() {
-      if (!shell) return;
-      shell.style.opacity = "";
-      void shell.offsetWidth;
-      shell.classList.add("vp-reveal");
-    }
-    const revealTimer = setTimeout(reveal, 2250);
-    function finish() {
-      if (finished) return;
-      finished = true;
-      clearTimeout(revealTimer);
-      clearTimeout(endTimer);
-      document.removeEventListener("keydown", finish);
-      overlay.remove();
-      if (shell && shell.style.opacity === "0") reveal();
-    }
-    const endTimer = setTimeout(finish, 2850);
-    overlay.addEventListener("click", finish);
-    document.addEventListener("keydown", finish);
-  }
-
-  /**
-   * Word wheel intro: the title appears, a waterfall pours down from the top
-   * of the screen, hits it with a splash and washes it down off the screen.
-   * Click or press a key to skip. Skipped for reduced motion.
-   */
-  function playWordsIntro(panel) {
-    if (window.__andQuietIntro) return; // switching level inside a game: no replay
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const old = document.querySelector(".sea-intro");
-    if (old) old.remove();
-
-    const overlay = document.createElement("div");
-    overlay.className = "sea-intro";
-    overlay.setAttribute("aria-hidden", "true");
-    overlay.innerHTML =
-      '<div class="sea-intro__fall"><div class="sea-intro__lip"></div></div>' +
-      '<div class="sea-intro__pool"></div>';
-
-    const word = document.createElement("h2");
-    word.className = "sea-intro__word";
-    const inner = document.createElement("span");
-    inner.className = "sea-intro__word-inner";
-    Array.from(I18n.t("learning_tab_words")).forEach(function (ch, i) {
-      const sp = document.createElement("span");
-      sp.textContent = ch === " " ? "\u00a0" : ch;
-      sp.style.setProperty("--i", String(i));
-      inner.appendChild(sp);
-    });
-    word.appendChild(inner);
-    overlay.appendChild(word);
-
-    // Spray bursting off the top of the word as the water hits it
-    for (let i = 0; i < 18; i += 1) {
-      const d = document.createElement("span");
-      d.className = "sea-intro__drop";
-      const ang = (-160 + Math.random() * 140) * (Math.PI / 180);
-      const dist = 40 + Math.random() * 90;
-      d.style.left = (30 + Math.random() * 40).toFixed(1) + "%";
-      d.style.setProperty("--dx", (Math.cos(ang) * dist).toFixed(0) + "px");
-      d.style.setProperty("--dy", (Math.sin(ang) * dist).toFixed(0) + "px");
-      d.style.setProperty("--d", (0.66 + Math.random() * 0.2).toFixed(2) + "s");
-      const size = 5 + Math.round(Math.random() * 8);
-      d.style.width = size + "px";
-      d.style.height = size + "px";
-      overlay.appendChild(d);
-    }
-    // Bubbles fizzing up in the pool once the word lands
-    for (let i = 0; i < 14; i += 1) {
-      const b = document.createElement("span");
-      b.className = "sea-intro__bubble";
-      const size = 8 + Math.round(Math.random() * 16);
-      b.style.left = (25 + Math.random() * 50).toFixed(1) + "%";
-      b.style.width = size + "px";
-      b.style.height = size + "px";
-      b.style.setProperty("--d", (1.35 + Math.random() * 0.6).toFixed(2) + "s");
-      b.style.setProperty("--x", (Math.random() * 40 - 20).toFixed(0) + "px");
-      overlay.appendChild(b);
-    }
-
-    document.body.appendChild(overlay);
-
-    const shell = panel;
-    if (shell) {
-      shell.classList.remove("sea-reveal");
-      shell.style.opacity = "0";
-    }
-    let finished = false;
-    function reveal() {
-      if (!shell) return;
-      shell.style.opacity = "";
-      void shell.offsetWidth;
-      shell.classList.add("sea-reveal");
-    }
-    const revealTimer = setTimeout(reveal, 2250);
-    function finish() {
-      if (finished) return;
-      finished = true;
-      clearTimeout(revealTimer);
-      clearTimeout(endTimer);
-      document.removeEventListener("keydown", finish);
-      overlay.remove();
-      if (shell && shell.style.opacity === "0") reveal();
-    }
-    const endTimer = setTimeout(finish, 2850);
-    overlay.addEventListener("click", finish);
-    document.addEventListener("keydown", finish);
-  }
-
-  /** Fish and bubbles swimming behind the word wheel. Added once; the game never clears it. */
-  function addSeaDecor(panel) {
-    if (!panel || panel.querySelector(".sea-decor")) return;
-    const decor = document.createElement("div");
-    decor.className = "sea-decor";
-    decor.setAttribute("aria-hidden", "true");
-    const fish = [
-      { top: 14, size: 46, dur: 26, delay: -4, color: "#ef7a63", fin: "#f4a08f", left: false },
-      { top: 34, size: 30, dur: 19, delay: -12, color: "#2a9fa6", fin: "#6cc6c8", left: true },
-      { top: 58, size: 38, dur: 31, delay: -20, color: "#f29a5c", fin: "#f7bf91", left: false },
-      { top: 72, size: 26, dur: 22, delay: -2, color: "#1d7f87", fin: "#5fb8bb", left: true },
-      { top: 46, size: 22, dur: 17, delay: -9, color: "#ef7a63", fin: "#f4a08f", left: true },
-      { top: 86, size: 34, dur: 28, delay: -15, color: "#3fb3a0", fin: "#8ed8cb", left: false }
-    ];
-    fish.forEach(function (f) {
-      const lane = document.createElement("span");
-      lane.className = "sea-fish" + (f.left ? " sea-fish--left" : "");
-      lane.style.top = f.top + "%";
-      lane.style.setProperty("--dur", f.dur + "s");
-      lane.style.setProperty("--delay", f.delay + "s");
-      lane.innerHTML =
-        '<svg width="' + f.size + '" height="' + Math.round(f.size * 0.6) + '" viewBox="0 0 50 30">' +
-        '<path d="M2 15 L12 5 L11 15 L12 25 Z" fill="' + f.fin + '"/>' +
-        '<ellipse cx="28" cy="15" rx="18" ry="10" fill="' + f.color + '"/>' +
-        '<path d="M24 6 q 6 -6 10 1" fill="' + f.fin + '"/>' +
-        '<path d="M22 8 q 3 7 0 14" fill="none" stroke="' + f.fin + '" stroke-width="2" stroke-linecap="round"/>' +
-        '<circle cx="38" cy="12" r="2.6" fill="#fff"/><circle cx="38.6" cy="12" r="1.3" fill="#0b3f47"/>' +
-        "</svg>";
-      decor.appendChild(lane);
-    });
-    for (let i = 0; i < 14; i += 1) {
-      const b = document.createElement("span");
-      b.className = "sea-bub";
-      const size = 5 + Math.round(Math.random() * 12);
-      b.style.left = (Math.random() < 0.5 ? 3 + Math.random() * 22 : 75 + Math.random() * 22).toFixed(1) + "%";
-      b.style.width = size + "px";
-      b.style.height = size + "px";
-      b.style.setProperty("--dur", (7 + Math.random() * 7).toFixed(1) + "s");
-      b.style.setProperty("--delay", (-Math.random() * 14).toFixed(1) + "s");
-      decor.appendChild(b);
-    }
-    panel.insertBefore(decor, panel.firstChild);
-  }
-
-  /**
-   * Flashcards intro: the title appears, a wall of flames rises and engulfs
-   * it, the letters glow and burn away into embers. Click or press a key to
-   * skip. Skipped for reduced motion.
-   */
-  function playFlashIntro(panel) {
-    if (window.__andQuietIntro) return; // switching level inside a game: no replay
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const old = document.querySelector(".fire-intro");
-    if (old) old.remove();
-
-    const overlay = document.createElement("div");
-    overlay.className = "fire-intro";
-    overlay.setAttribute("aria-hidden", "true");
-
-    const word = document.createElement("h2");
-    word.className = "fire-intro__word";
-    const letters = Array.from(I18n.t("learning_tab_flashcards"));
-    letters.forEach(function (ch, i) {
-      const sp = document.createElement("span");
-      sp.textContent = ch === " " ? " " : ch;
-      sp.style.setProperty("--i", String(i));
-      // Letters burn away in a ragged order, not left to right
-      sp.style.setProperty("--b", (1.15 + Math.random() * 0.45).toFixed(2) + "s");
-      word.appendChild(sp);
-    });
-
-    const flames = document.createElement("div");
-    flames.className = "fire-intro__flames";
-    const NS = "http://www.w3.org/2000/svg";
-    const count = 11;
-    for (let i = 0; i < count; i += 1) {
-      const svg = document.createElementNS(NS, "svg");
-      svg.setAttribute("viewBox", "0 0 100 200");
-      svg.setAttribute("preserveAspectRatio", "none");
-      svg.setAttribute("class", "fire-intro__flame");
-      const w = 14 + Math.random() * 10;
-      svg.style.left = ((i / (count - 1)) * 108 - 4 - w / 2).toFixed(1) + "%";
-      svg.style.width = w.toFixed(1) + "%";
-      svg.style.height = (70 + Math.random() * 30).toFixed(0) + "%";
-      svg.style.setProperty("--f", (0.35 + Math.random() * 0.3).toFixed(2) + "s");
-      svg.style.setProperty("--fd", (-Math.random()).toFixed(2) + "s");
-      svg.innerHTML =
-        '<path d="M50 0 C 62 40, 98 70, 92 128 C 88 170, 70 200, 50 200 C 30 200, 12 170, 8 128 C 2 80, 40 60, 50 0 Z" fill="#e2533a"/>' +
-        '<path d="M52 50 C 60 80, 82 100, 78 140 C 76 172, 64 200, 50 200 C 36 200, 24 172, 22 142 C 20 108, 46 92, 52 50 Z" fill="#f5843e"/>' +
-        '<path d="M50 105 C 56 125, 66 140, 64 165 C 62 186, 56 200, 50 200 C 44 200, 37 186, 36 168 C 35 146, 47 132, 50 105 Z" fill="#ffd9b0"/>';
-      flames.appendChild(svg);
-    }
-
-    overlay.appendChild(flames);
-    overlay.appendChild(word);
-
-    // Embers flying off as the letters burn
-    for (let i = 0; i < 26; i += 1) {
-      const e = document.createElement("span");
-      e.className = "fire-intro__ember";
-      const size = 3 + Math.round(Math.random() * 6);
-      e.style.left = (28 + Math.random() * 44).toFixed(1) + "%";
-      e.style.width = size + "px";
-      e.style.height = size + "px";
-      e.style.setProperty("--d", (1.1 + Math.random() * 0.7).toFixed(2) + "s");
-      e.style.setProperty("--x", (Math.random() * 120 - 60).toFixed(0) + "px");
-      overlay.appendChild(e);
-    }
-
-    document.body.appendChild(overlay);
-
-    const shell = panel;
-    if (shell) {
-      shell.classList.remove("fire-reveal");
-      shell.style.opacity = "0";
-    }
-    let finished = false;
-    function reveal() {
-      if (!shell) return;
-      shell.style.opacity = "";
-      void shell.offsetWidth;
-      shell.classList.add("fire-reveal");
-    }
-    const revealTimer = setTimeout(reveal, 2250);
-    function finish() {
-      if (finished) return;
-      finished = true;
-      clearTimeout(revealTimer);
-      clearTimeout(endTimer);
-      document.removeEventListener("keydown", finish);
-      overlay.remove();
-      if (shell && shell.style.opacity === "0") reveal();
-    }
-    const endTimer = setTimeout(finish, 2850);
-    overlay.addEventListener("click", finish);
-    document.addEventListener("keydown", finish);
-  }
-
-  /** Embers drifting up and flames licking the bottom edge behind the flashcards. */
-  function addFireDecor(panel) {
-    if (!panel || panel.querySelector(".fire-decor")) return;
-    const decor = document.createElement("div");
-    decor.className = "fire-decor";
-    decor.setAttribute("aria-hidden", "true");
-    for (let i = 0; i < 22; i += 1) {
-      const e = document.createElement("span");
-      e.className = "fire-ember";
-      const size = 3 + Math.round(Math.random() * 5);
-      // Embers stay in the side strips so the middle stays still for reading
-      e.style.left = (i % 2 ? 1 + Math.random() * 12 : 87 + Math.random() * 12).toFixed(1) + "%";
-      e.style.width = size + "px";
-      e.style.height = size + "px";
-      e.style.setProperty("--dur", (6 + Math.random() * 7).toFixed(1) + "s");
-      e.style.setProperty("--delay", (-Math.random() * 13).toFixed(1) + "s");
-      e.style.setProperty("--x", (Math.random() * 16 - 8).toFixed(0) + "px");
-      decor.appendChild(e);
-    }
-    const edge = document.createElement("div");
-    edge.className = "fire-edge";
-    decor.appendChild(edge);
-    ["left", "right"].forEach(function (side) {
-      const f = document.createElement("div");
-      f.className = "fire-side fire-side--" + side;
-      decor.appendChild(f);
-    });
-    // Occasional faint sparks that pop and vanish at random spots
-    for (let i = 0; i < 10; i += 1) {
-      const sp = document.createElement("span");
-      sp.className = "fire-spark";
-      sp.style.left = (i % 2 ? 2 + Math.random() * 11 : 87 + Math.random() * 11).toFixed(1) + "%";
-      sp.style.bottom = (4 + Math.random() * 40).toFixed(1) + "%";
-      sp.style.setProperty("--dur", (5 + Math.random() * 6).toFixed(1) + "s");
-      sp.style.setProperty("--delay", (-Math.random() * 11).toFixed(1) + "s");
-      sp.style.setProperty("--x", (Math.random() * 30 - 15).toFixed(0) + "px");
-      decor.appendChild(sp);
-    }
-    panel.insertBefore(decor, panel.firstChild);
-  }
-
-  /** A small music-note SVG (one note, or two beamed notes). */
-  function musicNoteSvg(kind, color) {
-    if (kind === 2) {
-      return '<svg viewBox="0 0 40 40" width="100%" height="100%"><g fill="' + color + '">' +
-        '<ellipse cx="9" cy="31" rx="6" ry="4.4" transform="rotate(-20 9 31)"/>' +
-        '<ellipse cx="29" cy="27" rx="6" ry="4.4" transform="rotate(-20 29 27)"/>' +
-        '<rect x="13.2" y="6" width="2.4" height="25"/><rect x="33.2" y="2" width="2.4" height="25"/>' +
-        '<path d="M13.2 6 L35.6 2 L35.6 8 L13.2 12 Z"/></g></svg>';
-    }
-    return '<svg viewBox="0 0 30 40" width="100%" height="100%"><g fill="' + color + '">' +
-      '<ellipse cx="10" cy="31" rx="7" ry="5" transform="rotate(-20 10 31)"/>' +
-      '<rect x="15" y="3" width="2.6" height="28"/>' +
-      '<path d="M17.6 3 C 22 9, 28 11, 25 20 C 24 14, 21 12, 17.6 11 Z"/></g></svg>';
-  }
-
-  /**
-   * Dictation intro: staff lines draw across the screen, the title's letters
-   * hop along them like a melody, then each letter turns into a note and
-   * floats away. Click or press a key to skip. Skipped for reduced motion.
-   */
-  function playDictIntro(panel) {
-    if (window.__andQuietIntro) return; // switching level inside a game: no replay
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const old = document.querySelector(".music-intro");
-    if (old) old.remove();
-
-    const overlay = document.createElement("div");
-    overlay.className = "music-intro";
-    overlay.setAttribute("aria-hidden", "true");
-    const staff = document.createElement("div");
-    staff.className = "music-intro__staff";
-    for (let i = 0; i < 5; i += 1) {
-      const line = document.createElement("span");
-      line.style.setProperty("--i", String(i));
-      staff.appendChild(line);
-    }
-    overlay.appendChild(staff);
-
-    const word = document.createElement("h2");
-    word.className = "music-intro__word";
-    Array.from(I18n.t("learning_tab_dictation")).forEach(function (ch, i) {
-      const sp = document.createElement("span");
-      sp.textContent = ch === " " ? " " : ch;
-      sp.style.setProperty("--i", String(i));
-      word.appendChild(sp);
-    });
-    overlay.appendChild(word);
-    document.body.appendChild(overlay);
-
-    // Each letter becomes a note that drifts up and away
-    const colors = ["#6a46c2", "#8360d6", "#b05fb8", "#5a6fd0"];
-    word.querySelectorAll("span").forEach(function (sp, i) {
-      if (!sp.textContent.trim()) return;
-      const r = sp.getBoundingClientRect();
-      const n = document.createElement("span");
-      n.className = "music-intro__note";
-      const size = Math.max(30, Math.min(80, r.height * 0.75));
-      n.style.width = size + "px";
-      n.style.height = size * 1.3 + "px";
-      n.style.left = (r.left + r.width / 2 - size / 2).toFixed(0) + "px";
-      n.style.top = (r.top + r.height / 2 - size * 0.65).toFixed(0) + "px";
-      n.style.setProperty("--d", (1.35 + i * 0.035).toFixed(2) + "s");
-      n.style.setProperty("--x", (Math.random() * 80 - 40).toFixed(0) + "px");
-      n.style.setProperty("--r", (Math.random() * 50 - 25).toFixed(0) + "deg");
-      n.innerHTML = musicNoteSvg(i % 3 === 0 ? 2 : 1, colors[i % colors.length]);
-      overlay.appendChild(n);
-    });
-
-    const shell = panel;
-    if (shell) {
-      shell.classList.remove("music-reveal");
-      shell.style.opacity = "0";
-    }
-    let finished = false;
-    function reveal() {
-      if (!shell) return;
-      shell.style.opacity = "";
-      void shell.offsetWidth;
-      shell.classList.add("music-reveal");
-    }
-    const revealTimer = setTimeout(reveal, 2250);
-    function finish() {
-      if (finished) return;
-      finished = true;
-      clearTimeout(revealTimer);
-      clearTimeout(endTimer);
-      document.removeEventListener("keydown", finish);
-      overlay.remove();
-      if (shell && shell.style.opacity === "0") reveal();
-    }
-    const endTimer = setTimeout(finish, 2850);
-    overlay.addEventListener("click", finish);
-    document.addEventListener("keydown", finish);
-  }
-
-  /** Notes drifting up the sides of the dictation panel; the middle stays still. */
-  function addMusicDecor(panel) {
-    if (!panel || panel.querySelector(".music-decor")) return;
-    const decor = document.createElement("div");
-    decor.className = "music-decor";
-    decor.setAttribute("aria-hidden", "true");
-    const colors = ["#8360d6", "#b05fb8", "#6a46c2", "#5a6fd0"];
-    for (let i = 0; i < 10; i += 1) {
-      const n = document.createElement("span");
-      n.className = "music-note";
-      const size = 14 + Math.round(Math.random() * 12);
-      n.style.width = size + "px";
-      n.style.height = Math.round(size * 1.3) + "px";
-      n.style.left = (i % 2 ? 1.5 + Math.random() * 9 : 89 + Math.random() * 8).toFixed(1) + "%";
-      n.style.setProperty("--dur", (9 + Math.random() * 7).toFixed(1) + "s");
-      n.style.setProperty("--delay", (-Math.random() * 16).toFixed(1) + "s");
-      n.style.setProperty("--x", (Math.random() * 14 - 7).toFixed(0) + "px");
-      n.innerHTML = musicNoteSvg(i % 3 === 0 ? 2 : 1, colors[i % colors.length]);
-      decor.appendChild(n);
-    }
-    ["left", "right"].forEach(function (side) {
-      const eq = document.createElement("div");
-      eq.className = "music-side music-side--" + side;
-      decor.appendChild(eq);
-    });
-    panel.insertBefore(decor, panel.firstChild);
-  }
 
   /** A pencil, drawn lying flat with the tip on the left. */
   function pencilSvg() {
@@ -6267,268 +4089,75 @@
     panel.insertBefore(decor, panel.firstChild);
   }
 
-  /** A four-point twinkle star. */
-  function sparkleSvg(color) {
-    return '<svg viewBox="0 0 20 20" width="100%" height="100%"><path d="M10 0 C 11 7, 13 9, 20 10 C 13 11, 11 13, 10 20 C 9 13, 7 11, 0 10 C 7 9, 9 7, 10 0 Z" fill="' + color + '"/></svg>';
-  }
 
-  /**
-   * Grammar intro: stars twinkle in, the title floats among them, a spiral
-   * galaxy opens up behind it and swallows the word in a swirl.
-   * Click or press a key to skip. Skipped for reduced motion.
-   */
-  function playSpaceIntro(panel) {
-    if (window.__andQuietIntro) return; // switching level inside a game: no replay
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const old = document.querySelector(".space-intro");
-    if (old) old.remove();
 
-    const overlay = document.createElement("div");
-    overlay.className = "space-intro";
-    overlay.setAttribute("aria-hidden", "true");
 
-    const starColors = ["#3b3a8c", "#7c6fd8", "#c2408f", "#4fb3c8", "#ffffff"];
-    for (let i = 0; i < 46; i += 1) {
-      const st = document.createElement("span");
-      st.className = "space-intro__star";
-      const size = 5 + Math.round(Math.random() * 12);
-      st.style.width = size + "px";
-      st.style.height = size + "px";
-      st.style.left = (Math.random() * 100).toFixed(1) + "%";
-      st.style.top = (Math.random() * 100).toFixed(1) + "%";
-      st.style.setProperty("--d", (Math.random() * 0.6).toFixed(2) + "s");
-      st.style.setProperty("--t", (0.6 + Math.random() * 0.8).toFixed(2) + "s");
-      st.innerHTML = sparkleSvg(starColors[i % starColors.length]);
-      overlay.appendChild(st);
-    }
 
-    const galaxy = document.createElement("div");
-    galaxy.className = "space-intro__galaxy";
-    galaxy.innerHTML =
-      '<svg viewBox="-100 -100 200 200" width="100%" height="100%">' +
-      '<defs><radialGradient id="sgCore"><stop offset="0" stop-color="#ffffff"/><stop offset="0.35" stop-color="#f6c9e6"/><stop offset="1" stop-color="#b9a8f0" stop-opacity="0"/></radialGradient>' +
-      '<linearGradient id="sgArm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c2408f"/><stop offset="0.5" stop-color="#7c6fd8"/><stop offset="1" stop-color="#4fb3c8"/></linearGradient></defs>' +
-      '<g fill="none" stroke="url(#sgArm)" stroke-linecap="round" opacity="0.85">' +
-      '<path d="M0 0 C 20 -10, 40 0, 45 25 C 50 55, 20 80, -15 80 C -55 80, -85 50, -88 10" stroke-width="7"/>' +
-      '<path d="M0 0 C -20 10, -40 0, -45 -25 C -50 -55, -20 -80, 15 -80 C 55 -80, 85 -50, 88 -10" stroke-width="7"/>' +
-      '<path d="M0 0 C 12 -18, 34 -24, 52 -10 C 72 6, 70 40, 52 58" stroke-width="3" opacity="0.6"/>' +
-      '<path d="M0 0 C -12 18, -34 24, -52 10 C -72 -6, -70 -40, -52 -58" stroke-width="3" opacity="0.6"/>' +
-      '</g><circle r="34" fill="url(#sgCore)"/></svg>';
-    overlay.appendChild(galaxy);
 
-    const word = document.createElement("h2");
-    word.className = "space-intro__word";
-    const inner = document.createElement("span");
-    inner.className = "space-intro__word-inner";
-    Array.from(I18n.t("learning_tab_grammar")).forEach(function (ch, i) {
-      const sp = document.createElement("span");
-      sp.textContent = ch === " " ? " " : ch;
-      sp.style.setProperty("--i", String(i));
-      inner.appendChild(sp);
-    });
-    word.appendChild(inner);
-    overlay.appendChild(word);
 
-    const flash = document.createElement("div");
-    flash.className = "space-intro__flash";
-    overlay.appendChild(flash);
 
-    document.body.appendChild(overlay);
-
-    const shell = panel;
-    if (shell) {
-      shell.classList.remove("space-reveal");
-      shell.style.opacity = "0";
-    }
-    let finished = false;
-    function reveal() {
-      if (!shell) return;
-      shell.style.opacity = "";
-      void shell.offsetWidth;
-      shell.classList.add("space-reveal");
-    }
-    const revealTimer = setTimeout(reveal, 2250);
-    function finish() {
-      if (finished) return;
-      finished = true;
-      clearTimeout(revealTimer);
-      clearTimeout(endTimer);
-      document.removeEventListener("keydown", finish);
-      overlay.remove();
-      if (shell && shell.style.opacity === "0") reveal();
-    }
-    const endTimer = setTimeout(finish, 2850);
-    overlay.addEventListener("click", finish);
-    document.addEventListener("keydown", finish);
-  }
-
-  /** Twinkling stars down the sides of the grammar panel, with a planet and moon resting in the corners. */
-  function addSpaceDecor(panel) {
-    if (!panel || panel.querySelector(".space-decor")) return;
-    const decor = document.createElement("div");
-    decor.className = "space-decor";
-    decor.setAttribute("aria-hidden", "true");
-    const colors = ["#7c6fd8", "#c2408f", "#4fb3c8", "#3b3a8c"];
-    for (let i = 0; i < 18; i += 1) {
-      const st = document.createElement("span");
-      st.className = "space-star";
-      const size = 9 + Math.round(Math.random() * 12);
-      st.style.width = size + "px";
-      st.style.height = size + "px";
-      st.style.left = (i % 2 ? 1.5 + Math.random() * 9 : 89 + Math.random() * 8).toFixed(1) + "%";
-      st.style.top = (4 + Math.random() * 70).toFixed(1) + "%";
-      st.style.setProperty("--dur", (2.5 + Math.random() * 3).toFixed(1) + "s");
-      st.style.setProperty("--delay", (-Math.random() * 5).toFixed(1) + "s");
-      st.innerHTML = sparkleSvg(colors[i % colors.length]);
-      decor.appendChild(st);
-    }
-    const planet = document.createElement("div");
-    planet.className = "space-planet";
-    decor.appendChild(planet);
-    const moon = document.createElement("div");
-    moon.className = "space-moon";
-    decor.appendChild(moon);
-    panel.insertBefore(decor, panel.firstChild);
-  }
-
-  /** A tumbleweed: a loose tangle of looping strands. */
-  function tumbleweedSvg() {
-    return '<svg viewBox="0 0 60 60" width="100%" height="100%"><g fill="none" stroke="#9b8a97" stroke-width="2" stroke-linecap="round" opacity="0.95">' +
-      '<circle cx="30" cy="30" r="26"/>' +
-      '<path d="M8 22 C 20 8, 44 10, 52 26 C 58 40, 40 56, 24 50 C 10 44, 12 26, 26 24 C 38 22, 44 34, 34 40"/>' +
-      '<path d="M14 46 C 6 32, 18 12, 34 12 C 50 12, 56 32, 46 44 C 38 52, 22 48, 22 36"/>' +
-      '<path d="M30 4 C 22 18, 40 26, 30 38 C 24 46, 40 54, 44 50"/>' +
-      '<path d="M6 32 C 18 30, 26 40, 40 34 C 50 30, 54 22, 56 30"/>' +
-      '</g><g fill="none" stroke="#b9a8b3" stroke-width="1.4" stroke-linecap="round">' +
-      '<path d="M16 16 C 26 22, 30 14, 40 18"/><path d="M18 40 C 26 34, 34 44, 44 38"/></g></svg>';
-  }
-
-  /** A simple saguaro cactus. */
-  function cactusSvg() {
-    return '<svg viewBox="0 0 60 100" width="100%" height="100%"><g fill="#7fa58a">' +
-      '<rect x="24" y="10" width="13" height="90" rx="6.5"/>' +
-      '<path d="M24 52 H 14 a 6 6 0 0 1 -6 -6 V 30 a 5 5 0 0 1 10 0 V 42 H 24 Z"/>' +
-      '<path d="M37 44 H 46 a 6 6 0 0 0 6 -6 V 22 a 5 5 0 0 0 -10 0 V 34 H 37 Z"/>' +
-      '</g><g stroke="#6a917a" stroke-width="1.2" fill="none"><path d="M30.5 16 V 96"/><path d="M13 30 V 44"/><path d="M47 22 V 36"/></g></svg>';
-  }
-
-  /**
-   * Irregular verbs intro: dunes rise under the title, the wind picks up
-   * and a tumbleweed rolls through, blowing the letters away.
-   * Click or press a key to skip. Skipped for reduced motion.
-   */
-  function playDesertIntro(panel) {
-    if (window.__andQuietIntro) return; // switching level inside a game: no replay
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const old = document.querySelector(".desert-intro");
-    if (old) old.remove();
-
-    const overlay = document.createElement("div");
-    overlay.className = "desert-intro";
-    overlay.setAttribute("aria-hidden", "true");
-    overlay.innerHTML =
-      '<div class="desert-intro__sun"></div>' +
-      '<div class="desert-intro__dunes desert-intro__dunes--back"></div>' +
-      '<div class="desert-intro__dunes desert-intro__dunes--front"></div>' +
-      '<div class="desert-intro__cactus desert-intro__cactus--l">' + cactusSvg() + "</div>" +
-      '<div class="desert-intro__cactus desert-intro__cactus--r">' + cactusSvg() + "</div>";
-
-    // Wind streaks
-    for (let i = 0; i < 9; i += 1) {
-      const w = document.createElement("span");
-      w.className = "desert-intro__wind";
-      w.style.top = (30 + Math.random() * 40).toFixed(1) + "%";
-      w.style.width = (10 + Math.random() * 18).toFixed(0) + "vw";
-      w.style.setProperty("--d", (0.75 + Math.random() * 0.5).toFixed(2) + "s");
-      overlay.appendChild(w);
-    }
-
-    const word = document.createElement("h2");
-    word.className = "desert-intro__word";
-    const letters = Array.from(I18n.t("learning_tab_verbs"));
-    letters.forEach(function (ch, i) {
-      const sp = document.createElement("span");
-      sp.textContent = ch === " " ? " " : ch;
-      sp.style.setProperty("--i", String(i));
-      // Letters blow away as the tumbleweed passes them, left to right
-      sp.style.setProperty("--b", (1.05 + (i / Math.max(1, letters.length - 1)) * 0.55).toFixed(2) + "s");
-      sp.style.setProperty("--y", (Math.random() * 60 - 40).toFixed(0) + "px");
-      sp.style.setProperty("--r", (Math.random() * 120 - 30).toFixed(0) + "deg");
-      word.appendChild(sp);
-    });
-    overlay.appendChild(word);
-
-    const weed = document.createElement("div");
-    weed.className = "desert-intro__weed";
-    weed.innerHTML = tumbleweedSvg();
-    overlay.appendChild(weed);
-
-    // Sand kicked up behind the tumbleweed
-    for (let i = 0; i < 18; i += 1) {
-      const g = document.createElement("span");
-      g.className = "desert-intro__grain";
-      g.style.left = (5 + (i / 17) * 90).toFixed(1) + "%";
-      g.style.setProperty("--d", (0.95 + (i / 17) * 0.8).toFixed(2) + "s");
-      g.style.setProperty("--y", (-10 - Math.random() * 40).toFixed(0) + "px");
-      overlay.appendChild(g);
-    }
-
-    document.body.appendChild(overlay);
-
-    const shell = panel;
-    if (shell) {
-      shell.classList.remove("desert-reveal");
-      shell.style.opacity = "0";
-    }
-    let finished = false;
-    function reveal() {
-      if (!shell) return;
-      shell.style.opacity = "";
-      void shell.offsetWidth;
-      shell.classList.add("desert-reveal");
-    }
-    const revealTimer = setTimeout(reveal, 2250);
-    function finish() {
-      if (finished) return;
-      finished = true;
-      clearTimeout(revealTimer);
-      clearTimeout(endTimer);
-      document.removeEventListener("keydown", finish);
-      overlay.remove();
-      if (shell && shell.style.opacity === "0") reveal();
-    }
-    const endTimer = setTimeout(finish, 2850);
-    overlay.addEventListener("click", finish);
-    document.addEventListener("keydown", finish);
-  }
-
-  /** Dunes, cacti and an occasional tumbleweed along the bottom of the verbs panel. */
-  function addDesertDecor(panel) {
-    if (!panel || panel.querySelector(".desert-decor")) return;
-    const decor = document.createElement("div");
-    decor.className = "desert-decor";
-    decor.setAttribute("aria-hidden", "true");
-    decor.innerHTML =
-      '<div class="desert-sun"></div>' +
-      '<div class="desert-dunes"></div>' +
-      '<div class="desert-cactus desert-cactus--l">' + cactusSvg() + "</div>" +
-      '<div class="desert-cactus desert-cactus--r">' + cactusSvg() + "</div>" +
-      '<div class="desert-weed">' + tumbleweedSvg() + "</div>";
-    panel.insertBefore(decor, panel.firstChild);
-  }
-
-  // Animal silhouettes from game-icons.net, CC BY 3.0: deer & fox by Caro Asercion,
-  // elephant & gorilla by Delapouite, eagle-emblem, lion, paw-print & claw-slashes by Lorc.
+  // Animal silhouettes from game-icons.net, CC BY 3.0: deer by Caro Asercion,
+  // elephant & gorilla by Delapouite.
   const GAME_ANIMALS = {
     'deer': '<path fill="currentColor" d="m139.3 20.25l-16.1 4.5c9.4 33.5 22.3 51.1 37 60.3c14.9 9.4 32.1 10.2 50.9 8.5c25-2.3 53.2-9.6 82 1.1c7.8 3.5 16 7.95 24.7 13.85c4.6-1.4 8.6-3.2 12.6-4.5c0 0 3.2-10.25-2-23.35c-4.5-11.5-15.7-26-44-36.2l-5.6 15.6c17.4 6.4 26.8 14.3 31.6 21.8c.7 1.1 1.2 2.1 1.7 3.1c-3.8-2-7.7-3.8-11.5-5.2c-28.1-13-50.6-13.8-68.6-15.8c-9.6-1-17.7-2.2-24.4-7c-6.7-4.9-11.7-13.4-16-28.2l-16 4.7c5.7 19.6 13.3 30.4 22.2 36.9c4 2.9 8.3 5 12.9 6.5c-15.8.85-30.7.67-41.7-5.9c-12.2-7.7-21.9-22.9-29.7-50.7m89.5 3.6c-.9 11.2 1.1 20.3 4.4 27.7c7.7.96 14.4 1.1 21.4 2.3c-5.4-6-10.2-15.2-9.2-28.8zm120.3 13.5l-10.9 12.5c8.2 7.2 10.5 15.8 10.5 23.1c-4.4-3.92-8.4-6.53-13.1-8.9c7.2 8.42 8.2 23.36 8.7 31.4l15.5 1.7s17.6-35.2-10.7-59.8m-80.7 69.35c-17.5 2-26.8-2.6-32.4 13.8c0 0 18.8 27.9 68.9 27.2c-2.8 11.4-1.5 19.8-1.5 29.9c0 33.6-27 62.9-86.5 62.9c-30.2 0-66.9 5.4-94.9 20.5c-19.9 10.7-35.47 26.2-42.36 47.7l7.81 10.9l14.95.2v61.7l-18.24 28.3l5.24 82h17.3l1.5-66c8.6-5 28.3-18 45.1-38c22.8-26.9 40.3-66 19.7-114.4l15.4-6.5c16.9 39.7 11 74.1-3.8 101.8c28.3-.9 52.6-2.7 73.2-6.1l-4.7-56.3l16.6-1.4l15.8 186.9h17.2l2.9-121.7c13.7-5.8 44.9-27.1 59.5-101.1c1.8-9 2.8-16.6 3.3-23.1c2.3-16.5 3.6-35.1 4-56.3l-24.5-7.7h75.3l7.3-16.5c-7.1.3-15.6-3.4-15.6-3.4l1.7-8h15.8l-85.5-44.3c-9.5 3.6-19.5 8.3-26.5 14c-5.6-4-25-16.5-52-17m95.5 226.6c-9.7 18.1-20.1 31.6-29.1 41.2l47.1 20.8l-20.9 47.5l15 7l33.4-64.8l-44.3-37.4c-.4-2.3-.9-6.8-1.2-14.3m-153.8 50.8c-11.3.7-23.3 1.2-36.1 1.4c-8.7 11.5-18.7 22.6-29.1 31.2l8.7 75h17.1v-65c7.3-6 24.9-21.3 39.4-42.6"/>',
     'elephant': '<path fill="currentColor" d="M236.422 98.393c-126.642-1.276-206.07 46.77-212.058 83.93c-2.977 41.18-4.165 83.628-4.016 124.617l4.31 3.796c3.963-15.315 6.47-31.843 14.122-44.085c1.3 27.18 5.068 58.562 11.369 82.067c-2.477 24.988-2.118 47.99-3.436 72.978c21.158 12.726 60.485 10.65 67.541 1.986c2.936-20.695 4.981-42.58 3.973-68.535l7.592-35.355c6.418-14.587 25.29-17.243 23.406-31.799l17.828-2.467c.355 25.196-14.375 27.1-24.713 41.653c12.994 5.357 14.676 3.886 24.059 5.124c23.848 2.742 45.234 3.774 67.802-8.175l-3.101-17.541l17.723-3.135l3.064 17.328c4.22 14.097 11.996 104.392 18.559 108.361c13.411 6.417 53.823 6.417 55.472-5.312c1.647-45.786 3.861-90.1-5.07-133.242c3.702-4.1 7.34-8.112 10.928-12.096c-20.178-10.157-44.214-25.838-57.62-41.797c-9.037-17.21-13.75-38.688-17.304-56.256c-2.546-12.943-4.3-26.074-3.81-37.486c.244-5.706 1.003-11.018 2.982-15.938c19.848-20.186 56.606-35.68 79.58-46.503c-33.273-7.269-71.55 7.386-99.182 17.882m128.934-9.931c-29.757 10.977-72.215 22.174-92.633 45.267c-.807 2.008-1.51 5.563-1.7 9.994c-.38 8.863 1.097 21.093 3.487 33.243s5.644 24.32 8.53 33.642c1.442 4.662 2.797 8.624 3.865 11.44c15.216 22.215 45.646 39.625 67.966 44.959l14.495-28.713c-11.574-15.04-13.779-35.226-4.59-50.352c4.932-6.143 9.727-10.553 16.982-10.416c4.545.109 9.194 1.996 12.856 5.045c25.905 21.572 49.481 48.69 83.37 70.66c-.136-6.626-.26-12.94-.243-18.761c.026-9.03-18.924-97.759-50.614-139.553c-22.918-5.83-40.343-9.14-61.771-6.455m68.883 76.232c4.327-.07 8.421.563 11.857 2.319c.061 4.922-.298 10.035-10.887 16.152c-4.501-4.72-11.239-10.838-17.908-15.627c5.427-1.506 11.374-2.754 16.938-2.844m-54.233 32.838c-2.263 3.593-3.912 11.657-2.703 17.531c1.402 6.812 9.062 16.901 21.55 26.47c12.49 9.567 29.242 18.77 46.753 26.087c15.609 6.522 31.748 11.435 46.058 14.19c-49.78-25.118-79.482-61.19-108.566-85.409c-1.548-1.595-2.387.034-3.092 1.131m58.914 86.797c.526 23.427-2.416 50.265-17.086 59.894c-11.128 7.306-33.235 1.34-38.41-10.925c-3.657-8.667 15.567-15.677 13.408-24.832c-1.718-7.287-11.033-14.374-18.375-12.912c-17.881 3.558-34.905 28.836-29.3 46.185c10.14 31.387 62.177 51.105 91.875 36.75c27.49-13.288 35.058-46.714 36.808-81.19c-12.704-3.13-25.983-7.579-38.92-12.97m-200.681 52.52a129 129 0 0 1-9.993 4.34l-8.67 77.603c1.22 8.802 15.819 12.647 30.385 12.81zm-100.65 4.519c-1.341 10.733-2.367 21.785-3.073 30.953c-1.545 20.225-2.483 41.562-2.496 51.49c18.869 11.927 54.798 4.533 53.105-2.005c-.656-27.278-6.002-49.806-12.58-73.717c-11.983-1.258-23.524-3.864-34.957-6.721z"/>',
     'gorilla': '<path fill="currentColor" d="M426.353 45.894c-8.969.095-19.91 4.567-31.41 9.43c-25.134 10.628-30.824 23.015-37.95 37.133c8.482 4.036 15.74 10.27 21.727 17.762c8.672 10.848 15.098 24.363 20.451 39.345c9.563 26.764 15.67 58.434 21.848 88.18l28.812 3.615s38.02-28.257 40.22-47.99c.65-5.84-9.27-14.992-9.27-14.992s5.937-6.614 4.83-11.323c-1.252-5.326-10.38-14.755-10.38-14.755s2.699-6.325.099-10.178c-3.468-5.14-18.98-8.572-18.98-8.572c-1.734-1.69-1.576-8.596-.006-10.287c0 0 14.776-12.887 10.903-17.684c-7.036-8.714-18.633-19.625-18.633-19.625c-.26-30.99-9.153-40.198-22.261-40.059m-102.4 58.86c-47.7.281-69.23 71.742-94.848 86.466c-43.488 23.83-109.511-11.463-145.203 22.045c-36.712 34.467-47.593 68.766-32.047 135.63L32.918 405.23c-7.483 37.268-14.09 30.759-9.463 60.877c38.011-.97 75.93-1.63 113.888 0l2.664-16.361l-26.021-16.215c2.142-13.369 6.033-31.024 20.459-51.959c14.426-20.934 21.727-36.387 21.836-48.713l17.998.158c-.155 17.545-8.409 34.347-18.783 50.23c47.235 15.354 119.223 7.67 173.01-47c-9.46-29.17-21.687-58.052-37.315-79.72l14.598-10.53c35.673 51.447 55.01 132.403 65.963 186.274c-6.292 2.041-11.578 3.946-17.47 6.602c.338 9.09 1.043 18.16 1.65 27.234c31.173-2.124 62.215-.722 93.612 0c17.246-68.035-10.26-117.857-38.76-187.59c-20.847-73.492-18.395-161.324-74.122-172.496c-4.437-.89-8.667-1.291-12.71-1.267zm10.12 249.748c-5.42 5.297-12.046 10.358-19.609 15.297c-5.077 3.315-10.599 6.528-16.472 9.584L284.37 442.32l-10.905 4.906l-1.091 18.881h65.113l-1.73-38.625l14.767-6.658c-4.007-18.973-9.748-42.998-16.451-66.322m-186.929 42.72l15.645 68.885h92.91l-1.543-18.615l-24.672-5.783l-4.56-38.51c-26.065 3.93-53.18 3.051-77.78-5.977"/>',
-    'fox': '<path fill="currentColor" d="m214.5 23.24l-1 8.1c-14 61.5 21 88.66 21 88.66l11-13s-24-19.76-18-63.56c41 11.6 58 36.6 64 48.8c-44 15.76-56 57.26-80 87.96l21-3.9l-2 31.3s44-8.7 69 17.7c5-8.6 8-18.9 6-29.2l-3-28.2c-3-1.1-7-3-11-5.4c-12-7.3-25-19.1-25-19.1c-2-1.9-2-5.2-1-7.8c2-2.5 5-3.7 7-2.7c0 0 11 3.5 21 6.7c11 3.9 20 14.3 21 26.6c1 8.4 3 18.9 4 28.3c2 15.4-3 30.8-12 42.7l7 18.3h38l7-18.3c-9-11.9-14-27.3-12-42.7c1-9.4 3-19.9 4-28.3c1-12.3 10-22.7 21-26.6c10-3.2 21-6.7 21-6.7c2-1 5 .2 7 2.7c1 2.6 1 5.9-1 7.8c0 0-13 11.8-25 19.1c-4 2.4-8 4.3-11 5.4l-3 28.2c-2 10.3 1 20.6 6 29.2c25-26.4 69-17.7 69-17.7l-2-31.3l21 3.9c-24-30.7-36-72.2-80-87.96c6-12.2 23-37.2 64-48.8c6 43.8-18 63.56-18 63.56l11 13s35-27.16 21-88.66l-1-8.1c-43.3 7.32-85.9 35.37-110 62.9c-5.5-.13-10.5-.52-16 0c-42.8-34.75-61.3-56.12-110-62.9m24.7 205.26c38.2 53.2-87.7 46.6-153.61 119.5c-26.11 28-32.53 56.3-25.95 80.3c12.23 44 71.86 73 144.06 55c49.8-13 96-32 134.8-40c35.1-8 63.8-5 82.3 24l15.3-5c-2.9-38-14.4-68.8-36.5-87.5c-16.8-14.2-39.9-22-70.9-21.1c-29.3.8-65.9 9.3-111.2 27.3c-27 9.5-76.5 27.7-102.4 12.6c-9.1-5.6-11.9-15-11.2-24.3c34.4 52 124.1-27 198.5-35.7c0 0 6.6-88.3-63.2-105.1m188.6 0c-53.1 12.4-64.1 54.1-65.2 105.1c26.5-.2 49.9 23.7 49.9 23.7s-27-98.6 15.3-128.8m-100.3 1.3h10c3 0 6 2.8 6 6.3c0 3.4-3 6.2-6 6.2h-10c-3 0-6-2.8-6-6.2c0-3.5 3-6.3 6-6.3m61.4 157.7c13.7 11.6 22.2 28.8 26.8 49.8c-15.8-12-35-16-57.1-14c-24.1 2-51.9 10-82.3 20l26.1-25c-28.3 14-53.1 17-75.4 12l80.9-40.2l-61.2 11.2c23.8-20.2 95.2-52.2 142.2-13.8"/>',
-    'eagle-emblem': '<path fill="currentColor" d="M35.31 22.3C27.498 42.766 22.138 64.643 20 87.378l103.705 27.79l-4.838 18.052l-99.873-26.763c-.012.954-.035 1.905-.035 2.86a245 245 0 0 0 3.48 41.23h94.146v18.687H26.393a241.5 241.5 0 0 0 13.29 38.547l79.184-21.216l4.838 18.05l-75.64 20.27a243 243 0 0 0 20.396 31.636l61.933-35.756l9.343 16.183l-59.22 34.192a243 243 0 0 0 25.132 24.4l44.73-44.726l13.214 13.215l-43.055 43.052a240 240 0 0 0 28.186 17.357l28.734-49.772l16.186 9.346l-27.987 48.472a237.3 237.3 0 0 0 39.156 12.87c.99 3.566 2.08 7.103 3.25 10.593c-12.36 9.993-24.163 20.49-35.12 31.728a33.7 33.7 0 0 0-14.75-3.373c-18.707 0-33.874 15.164-33.874 33.873c0 1.715.13 3.402.377 5.05c2.02-11.514 12.06-20.265 24.153-20.265c3.103 0 6.068.582 8.8 1.633c-10.103 12.102-19.193 25.08-26.906 39.23c13.897-7.544 27.684-15.755 41.15-24.764a24.5 24.5 0 0 1 1.485 8.43c0 12.122-8.796 22.184-20.352 24.168a34 34 0 0 0 5.168.393c18.71 0 33.873-15.168 33.873-33.875c0-4.17-.757-8.16-2.134-11.848c10.033-7.467 19.823-15.43 29.26-23.984c2.978 5.705 6.203 11.034 9.65 15.818l-43.53 87.17c48.267 22.47 115.7 22.76 157.872 0l-42.13-84.36c3.722-4.81 7.21-10.25 10.426-16.14c8.577 7.617 17.428 14.77 26.483 21.508a33.8 33.8 0 0 0-2.13 11.836c0 18.707 15.165 33.873 33.874 33.873c1.758 0 3.486-.132 5.172-.39c-11.56-1.983-20.355-12.045-20.355-24.168c0-2.964.525-5.805 1.49-8.435c13.464 9.006 27.247 17.223 41.143 24.767c-7.71-14.148-16.78-27.136-26.877-39.238a24.5 24.5 0 0 1 8.775-1.623c12.09 0 22.13 8.75 24.15 20.262c.246-1.647.377-3.332.377-5.047c0-18.71-15.166-33.873-33.875-33.873a33.76 33.76 0 0 0-14.72 3.355c-10.007-10.27-20.74-19.908-31.946-29.12a209 209 0 0 0 5.132-16.886a238 238 0 0 0 23.2-8.283l-28.497-49.356l16.186-9.346l29.34 50.816c9.98-5.11 19.555-10.9 28.672-17.308l-44.146-44.147l13.215-13.216l45.926 45.922a243 243 0 0 0 25.666-24.6l-60.95-35.19l9.343-16.182l63.748 36.804a243 243 0 0 0 20.87-32.07l-77.93-20.883l4.837-18.05l81.534 21.847a241.7 241.7 0 0 0 13.584-39.178h-92.836v-18.687h96.777a245.4 245.4 0 0 0 3.48-41.23c0-1.19-.025-2.376-.044-3.563L397.652 133.22l-4.836-18.054L499.09 86.69c-2.18-22.49-7.52-44.13-15.254-64.39h-.004c-26.517 41.51-83.592 73.934-154.764 87.02c12.67 15.603 20.442 35.52 20.442 57.233c0 31.196-15.723 58.718-39.604 75c-21.27-12.407-42.907-28.878-45.52-43.814l17.653-3.81l-2.235-10.352c15.67-11.335 33.936-9.138 53.433-.01l-18.302-40.414l-41.903 9.04l-2.846-13.188V139l-80.87 17.453l20.458 30.266c-8.595 19.678-2.717 41.68 5.45 58.56c-27.204-15.57-45.592-44.998-45.592-78.73c0-21.713 7.772-41.63 20.44-57.232C118.904 96.234 61.83 63.81 35.312 22.3zm216.45 132.567c5.244-.056 9.98 3.573 11.13 8.9c1.312 6.085-2.557 12.084-8.644 13.397s-12.085-2.556-13.398-8.643c-1.314-6.085 2.556-12.086 8.642-13.4c.76-.163 1.52-.245 2.27-.253z"/>',
-    'lion': '<path fill="currentColor" d="M123.885 20.447c-10.348.467-21.337 3.146-32.194 5.366l62.492 65.628l-21.645.188c-29.376.187-75.695 6.154-103.555 22.303l31.756 51.576l-40.625 21.098v56.577l46.54 26.32l-46.54 40.076v32.268c28.217-1.233 60.63.636 89.135-8.907l31.902-10.658l-21.828 25.586c-18.76 22-29.782 55.133-50.736 87.713c31.91-2.394 63.352-7.65 96.8-25.81l16.026-8.683l-9.746 77.124c26.333-12.19 52.103-28.923 71.178-49.055c22.683-23.94 35.713-50.49 33.36-72.71l-.074-.75c-18.488-12.687-32.26-31.173-39.236-54.18c-8.414-27.753-5.867-62.33 6.643-101.145c-26.406-4.04-46.536-14.637-57.307-30.11c-12.33-17.716-14.222-39.26-7.738-57.018s22.29-32.165 43.437-33.4c20.558-1.195 44.48 10.033 69.972 36.102c11.368 4.11 21.73 8.034 31.14 11.94c2.434-21.395-1.46-38.033-10.408-52.9c-8.41-13.975-23.217-26.43-41.1-38.582l4.27 42.888l-16.425-10.985C222.37 43.57 168.973 18.49 123.885 20.597l.002-.225zm100.387 77.997c-.436.008-.866 0-1.29 0h-.002c-13.54.785-22.545 9.105-26.937 21.135c-4.393 12.03-3.243 27.353 5.51 39.93c8.755 12.576 25.128 23.158 53.548 24.784l12.595.69l-4.344 11.827c-14.837 40.46-16.242 73.928-8.577 99.212c7.66 25.267 24.04 42.795 47.305 52.56h.037l108.59 38.474c5.65-11.9 11.672-23.813 17.988-35.71a40.6 40.6 0 0 1-16.32 3.41c-22.52 0-40.78-18.262-40.78-40.782c0-22.518 18.26-40.78 40.78-40.78c20.66 0 37.697 15.373 40.373 35.3c10.666-18.062 21.885-36 33.48-53.683l-103.224-52.377l-4.746-5.732c-3.93-13.556-11.515-23.32-26.39-33.324c-14.876-10.002-37.034-19.57-67.784-30.623l-2.08-.767l-1.53-1.607c-23.283-24.532-42.7-32.278-56.202-32.024zm119.04 89.93c8.272 0 14.657 6.387 14.657 14.657c0 8.274-6.387 14.688-14.658 14.688c-8.27 0-14.687-6.414-14.687-14.687c0-8.27 6.416-14.655 14.687-14.655z"/>',
-    'paw-print': '<path fill="currentColor" d="m258.53 16.727l-7.553 10.367s-14.79 20.28-29.64 44.75c-7.424 12.236-14.9 25.517-20.622 38.108c-5.722 12.588-9.965 24.188-9.965 35.076c0 37.323 30.458 67.783 67.78 67.783c37.327 0 67.784-30.46 67.784-67.782c0-10.888-4.242-22.488-9.964-35.076c-5.723-12.59-13.162-25.872-20.586-38.108c-14.85-24.47-29.676-44.75-29.676-44.75zm0 32.778c4.848 6.853 10.65 14.592 21.245 32.05c7.185 11.838 14.33 24.617 19.565 36.133c5.235 11.518 8.285 22.092 8.285 27.34c0 14.03-5.816 26.627-15.172 35.553a36.4 36.4 0 0 0 2.662-13.698c0-20.197-36.57-70.364-36.57-70.364s-36.572 50.167-36.572 70.364c0 4.86.955 9.492 2.675 13.734c-9.377-8.928-15.21-21.54-15.21-35.588c0-5.248 3.087-15.822 8.322-27.34c5.234-11.516 12.38-24.295 19.564-36.133c10.594-17.457 16.36-25.195 21.207-32.05zM60.66 79.365l-3.285 12.374s-6.49 24.27-11.496 52.45c-2.503 14.09-4.652 29.19-5.44 42.998c-.786 13.807-.538 26.13 3.395 36.28c13.484 34.803 52.873 52.214 87.676 38.73c34.803-13.486 52.21-52.913 38.728-87.713c-3.933-10.153-12.09-19.383-21.974-29.055c-9.884-9.67-21.653-19.38-32.996-28.105C92.578 99.875 71.463 86.3 71.463 86.3l-10.805-6.936zm394.725 0L444.578 86.3s-21.114 13.574-43.8 31.025c-11.344 8.726-23.114 18.434-33 28.105c-9.883 9.672-18.002 18.902-21.936 29.055c-13.483 34.8 3.888 74.227 38.69 87.713c34.804 13.484 74.23-3.927 87.714-38.73c3.934-10.15 4.145-22.473 3.358-36.28s-2.935-28.907-5.438-42.998c-5.006-28.18-11.498-52.45-11.498-52.45l-3.285-12.376zm-11.826 30.55c2.042 8.137 4.64 17.446 8.213 37.56c2.42 13.636 4.46 28.142 5.18 40.772s-.255 23.576-2.15 28.47c-5.067 13.076-15.038 22.716-26.98 27.66a36.5 36.5 0 0 0 7.412-11.788c7.298-18.834-8.68-78.824-8.68-78.824s-52.227 33.564-59.523 52.395a36.4 36.4 0 0 0-2.467 13.725c-5.504-11.706-6.38-25.56-1.31-38.648c1.897-4.893 8.553-13.598 17.595-22.445c9.042-8.85 20.34-18.203 31.316-26.647c16.206-12.465 24.41-17.6 31.393-22.23zm-371.035.037c6.997 4.64 15.17 9.745 31.355 22.193c10.977 8.444 22.276 17.798 31.318 26.647c9.042 8.847 15.696 17.552 17.592 22.445c5.068 13.082 4.197 26.932-1.3 38.635c.063-4.557-.722-9.2-2.47-13.71c-7.295-18.832-59.523-52.396-59.523-52.396s-15.975 59.99-8.678 78.823a36.5 36.5 0 0 0 7.415 11.79c-11.945-4.942-21.92-14.583-26.988-27.663c-1.896-4.894-2.872-15.84-2.152-28.47s2.797-27.137 5.22-40.772c3.568-20.096 6.167-29.375 8.212-37.523zm184.294 122.39c-43.658 0-79.31 28.473-87.347 66.686c-22.89 8.593-43.324 19.73-57.71 34.275c-15.516 15.688-25.112 34.84-25.112 55.518c0 30.856 20.97 57.578 52.124 75.997s73.17 29.38 119.322 29.38s87.99-10.95 118.994-29.38s51.832-45.18 51.832-75.996c0-20.867-9.736-40.188-25.48-55.99c-14.613-14.672-35.395-25.875-58.692-34.423c-8.38-37.994-44.513-66.066-87.932-66.066zm0 18.686c37.094 0 66.64 24.44 71.178 54.936l.838 5.656l5.44 1.832c23.44 7.892 42.783 19.37 55.92 32.557c13.136 13.187 20.04 27.7 20.04 42.817c0 14.93-6.83 29.376-19.52 42.178c3.65-7.606 5.618-15.66 5.618-24.004c0-25.25-31.607-64.705-89.514-79.745q.259-2.356.26-4.774c0-25.574-22.076-46.31-49.308-46.31c-27.233 0-49.31 20.736-49.31 46.31c0 1.543.085 3.065.24 4.568c-58.223 14.926-89.483 54.81-89.483 79.953h-.002c0 8.25 1.937 16.215 5.533 23.743c-12.622-12.743-19.41-27.096-19.41-41.916c0-14.955 6.777-29.303 19.71-42.38C137.982 333.37 157.032 321.95 180.09 314l5.402-1.868l.805-5.694c4.324-30.847 33.236-55.41 70.52-55.41z"/>',
-    'claw-slashes': '<path fill="currentColor" d="M182.338 22.55c152.455 20.22 254.7 176.264 228.928 258.163c-34.76-89.215-143.516-189.588-300.207-196.15C255.855 103.772 355.365 245.5 342.92 329.856c-9.85.97-20.79.927-32.852-.24c-41.436-84.32-146.004-172.382-292.437-178.513c142.546 18.907 241.2 156.557 232.36 241.316c-15.664-.633-33.447-3.34-53.48-8.46c18.37 8.188 35.514 14.817 51.502 20.067c-10.614 44.085-55.285 69.374-144.93 46.47C250 515.968 319.647 483.338 328.736 419.743c56.24 1.254 85.915-24.86 92.856-63.008c164.112-19.88 36.806-322.627-239.254-334.185m132.808 318.083c7.97 2.704 15.666 5.077 23.07 7.11c-3.122 7.893-7.546 14.993-13.35 21.095c-2.393-9.222-5.635-18.663-9.72-28.205"/>'
   };
+
+  /* Which scene each game lives in (drawn by scenes.js; homework keeps its hand-drawn notebook). */
+  const GAME_ZONES = {
+    vocab: ["forest", "learning_tab_vocab"],
+    words: ["ocean", "learning_tab_words"],
+    flashcards: ["fire", "learning_tab_flashcards"],
+    dictation: ["music", "learning_tab_dictation"],
+    grammar: ["space", "learning_tab_grammar"],
+    verbs: ["desert", "learning_tab_verbs"],
+    leaderboard: ["zoo", "lb_title"],
+    progress: ["wind", "learning_tab_progress"],
+  };
+
+  /** Wild animals crossing the grassland in single file for the leaderboard's intro. */
+  function zooHerd() {
+    const herd = document.createElement("div");
+    herd.className = "and-herd";
+    ["elephant", "deer", "gorilla"].forEach(function (kind, i) {
+      const a = document.createElement("span");
+      a.className = "and-herd__a and-herd__a--" + kind;
+      a.style.setProperty("--k", String(i));
+      a.innerHTML = animalSvg(kind, "#3d4a43");
+      herd.appendChild(a);
+    });
+    return herd;
+  }
+
+  /** Called whenever a game opens: its short intro (first time in), then its quiet backdrop. */
+  function enterZone(tool, panel, entering) {
+    const quiet = !!window.__andQuietIntro; // switching level inside a game: no replay
+    if (tool === "homework") {
+      if (window.AndScenes) window.AndScenes.stop();
+      addSchoolDecor(panel);
+      if (entering && !quiet) playSchoolIntro(panel);
+      return;
+    }
+    const zone = GAME_ZONES[tool];
+    if (!zone || !window.AndScenes) return;
+    window.AndScenes.ambient(panel, zone[0]);
+    if (tool === "leaderboard" && !panel.querySelector(".zoo-credit")) {
+      const credit = document.createElement("p");
+      credit.className = "zoo-credit";
+      credit.innerHTML =
+        'Animal silhouettes by Delapouite &amp; Caro Asercion, <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>)';
+      panel.appendChild(credit);
+    }
+    if (entering && !quiet) {
+      window.AndScenes.intro({
+        zone: zone[0],
+        title: I18n.t(zone[1]),
+        panel: panel,
+        extra: tool === "leaderboard" ? zooHerd() : null,
+      });
+    }
+  }
 
   /** A detailed animal silhouette (game-icons.net), coloured with `color`. */
   function animalSvg(kind, color) {
@@ -6536,268 +4165,13 @@
     return '<svg viewBox="0 0 512 512" width="100%" height="100%" style="color:' + (color || "#2f2a33") + '">' + body + "</svg>";
   }
 
-  /** A clawed paw print. */
-  function pawSvg(color) {
-    return animalSvg("paw-print", color);
-  }
 
-  /**
-   * Leaderboard intro: wild animals stand on the horizon, three claw marks
-   * rip across the title and it splits apart.
-   * Click or press a key to skip. Skipped for reduced motion.
-   */
-  function playAnimalIntro(panel) {
-    if (window.__andQuietIntro) return; // switching level inside a game: no replay
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const old = document.querySelector(".zoo-intro");
-    if (old) old.remove();
 
-    const overlay = document.createElement("div");
-    overlay.className = "zoo-intro";
-    overlay.setAttribute("aria-hidden", "true");
-    overlay.innerHTML = '<div class="zoo-intro__ground"></div>';
 
-    [["elephant", 4, 0.1], ["deer", 26, 0.18], ["gorilla", 58, 0.26], ["fox", 80, 0.34]].forEach(function (a, i) {
-      const el = document.createElement("div");
-      el.className = "zoo-intro__animal" + (i === 1 ? " is-flipped" : "");
-      el.style.left = a[1] + "%";
-      el.style.setProperty("--d", a[2] + "s");
-      el.innerHTML = animalSvg(a[0], "#3a3240");
-      overlay.appendChild(el);
-    });
-    const eagle = document.createElement("div");
-    eagle.className = "zoo-intro__eagle";
-    eagle.innerHTML = animalSvg("eagle-emblem", "#3a3240");
-    overlay.appendChild(eagle);
 
-    const word = document.createElement("h2");
-    word.className = "zoo-intro__word";
-    const label = I18n.t("lb_title");
-    word.innerHTML =
-      '<span class="zoo-intro__half zoo-intro__half--top"></span><span class="zoo-intro__half zoo-intro__half--bottom"></span>';
-    word.querySelectorAll(".zoo-intro__half").forEach(function (h) {
-      h.textContent = label;
-    });
-    overlay.appendChild(word);
 
-    const claws = document.createElement("div");
-    claws.className = "zoo-intro__claws";
-    claws.innerHTML = animalSvg("claw-slashes", "#b8324a");
-    overlay.appendChild(claws);
 
-    document.body.appendChild(overlay);
 
-    const shell = panel;
-    if (shell) {
-      shell.classList.remove("zoo-reveal");
-      shell.style.opacity = "0";
-    }
-    let finished = false;
-    function reveal() {
-      if (!shell) return;
-      shell.style.opacity = "";
-      void shell.offsetWidth;
-      shell.classList.add("zoo-reveal");
-    }
-    const revealTimer = setTimeout(reveal, 2250);
-    function finish() {
-      if (finished) return;
-      finished = true;
-      clearTimeout(revealTimer);
-      clearTimeout(endTimer);
-      document.removeEventListener("keydown", finish);
-      overlay.remove();
-      if (shell && shell.style.opacity === "0") reveal();
-    }
-    const endTimer = setTimeout(finish, 2850);
-    overlay.addEventListener("click", finish);
-    document.addEventListener("keydown", finish);
-  }
-
-  /** Wild silhouettes in the bottom corners and clawed tracks walking up the sides of the leaderboard. */
-  function addAnimalDecor(panel) {
-    if (!panel || panel.querySelector(".zoo-decor")) return;
-    const decor = document.createElement("div");
-    decor.className = "zoo-decor";
-    decor.setAttribute("aria-hidden", "true");
-    ["left", "right"].forEach(function (side) {
-      const trail = document.createElement("div");
-      trail.className = "zoo-trail zoo-trail--" + side;
-      for (let i = 0; i < 6; i += 1) {
-        const p = document.createElement("span");
-        p.className = "zoo-step";
-        p.style.bottom = (10 + i * 13) + "%";
-        p.style.setProperty("--k", String(i));
-        p.style.setProperty("--off", (i % 2 ? 1 : -1) * 9 + "px");
-        p.innerHTML = pawSvg("#3a3240");
-        trail.appendChild(p);
-      }
-      decor.appendChild(trail);
-    });
-    const left = document.createElement("div");
-    left.className = "zoo-peek zoo-peek--left";
-    left.innerHTML = '<span class="zoo-peek__a">' + animalSvg("deer", "#3a3240") + "</span>";
-    decor.appendChild(left);
-    const right = document.createElement("div");
-    right.className = "zoo-peek zoo-peek--right";
-    right.innerHTML = '<span class="zoo-peek__a is-flipped">' + animalSvg("elephant", "#3a3240") + "</span>";
-    decor.appendChild(right);
-    panel.insertBefore(decor, panel.firstChild);
-    const credit = document.createElement("p");
-    credit.className = "zoo-credit";
-    credit.innerHTML =
-      'Animal illustrations by Lorc, Delapouite &amp; Caro Asercion, <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>)';
-    panel.appendChild(credit);
-  }
-
-  /** A leaf caught in the wind. */
-  function leafSvg(color) {
-    return '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M3 21 C 3 11, 9 4, 21 3 C 20 15, 13 21, 3 21 Z" fill="' + color + '"/><path d="M4 20 C 9 15, 13 11, 18 6" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.2" stroke-linecap="round"/></svg>';
-  }
-
-  /** A curling gust of wind. */
-  function gustSvg() {
-    return '<svg viewBox="0 0 120 40" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">' +
-      '<path d="M4 14 H 78 C 92 14, 96 2, 86 2 C 78 2, 78 10, 84 10"/><path d="M14 26 H 98 C 112 26, 116 38, 106 38 C 98 38, 98 30, 104 30"/></svg>';
-  }
-
-  /** Builds a twisting tornado out of stacked rings. */
-  function buildTornado(cls, rings) {
-    const t = document.createElement("div");
-    t.className = cls;
-    const body = document.createElement("i");
-    body.className = "twister-body";
-    t.appendChild(body);
-    const dust = document.createElement("i");
-    dust.className = "twister-dust";
-    t.appendChild(dust);
-    for (let i = 0; i < rings; i += 1) {
-      const r = document.createElement("span");
-      r.className = "twister-ring";
-      const f = i / (rings - 1);
-      r.style.setProperty("--w", (100 - Math.pow(f, 0.7) * 88).toFixed(1) + "%");
-      r.style.setProperty("--top", (f * 92).toFixed(1) + "%");
-      r.style.setProperty("--sway", (6 + f * f * 26).toFixed(1));
-      r.style.setProperty("--ph", (-i * 0.09).toFixed(2) + "s");
-      t.appendChild(r);
-    }
-    return t;
-  }
-
-  /**
-   * "Blown Away" intro (the section that replaced Progress): gusts sweep across the screen,
-   * the title settles in, then the wind blows its letters away one by one, with leaves.
-   * Click or press a key to skip. Skipped for reduced motion.
-   */
-  function playWindIntro(panel) {
-    if (window.__andQuietIntro) return; // switching level inside a game: no replay
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const old = document.querySelector(".breeze-intro");
-    if (old) old.remove();
-
-    const overlay = document.createElement("div");
-    overlay.className = "breeze-intro";
-    overlay.setAttribute("aria-hidden", "true");
-
-    for (let i = 0; i < 12; i += 1) {
-      const g = document.createElement("span");
-      g.className = "breeze-intro__gust";
-      g.style.top = (8 + Math.random() * 80).toFixed(1) + "%";
-      g.style.width = (14 + Math.random() * 16).toFixed(0) + "vw";
-      g.style.setProperty("--d", (Math.random() * 1.1).toFixed(2) + "s");
-      g.innerHTML = gustSvg();
-      overlay.appendChild(g);
-    }
-
-    const word = document.createElement("h2");
-    word.className = "breeze-intro__word";
-    const letters = Array.from(I18n.t("learning_tab_progress"));
-    letters.forEach(function (ch, i) {
-      const sp = document.createElement("span");
-      sp.textContent = ch === " " ? "\u00a0" : ch;
-      sp.style.setProperty("--i", String(i));
-      // Blown away from the left-hand letters first, each on its own path.
-      sp.style.setProperty("--b", (1.05 + i * 0.045).toFixed(2) + "s");
-      sp.style.setProperty("--tx", (55 + Math.random() * 45).toFixed(0) + "vw");
-      sp.style.setProperty("--ty", (-30 + Math.random() * 40).toFixed(0) + "vh");
-      sp.style.setProperty("--spin", (200 + Math.random() * 360).toFixed(0) + "deg");
-      word.appendChild(sp);
-    });
-    overlay.appendChild(word);
-
-    const leafColors = ["#6cc48e", "#9bd37a", "#4fa874"];
-    for (let i = 0; i < 14; i += 1) {
-      const l = document.createElement("span");
-      l.className = "breeze-intro__leaf";
-      l.style.top = (10 + Math.random() * 75).toFixed(1) + "%";
-      l.style.setProperty("--d", (0.5 + Math.random() * 1.2).toFixed(2) + "s");
-      l.style.setProperty("--dy", (-20 + Math.random() * 40).toFixed(0) + "vh");
-      l.innerHTML = leafSvg(leafColors[i % 3]);
-      overlay.appendChild(l);
-    }
-
-    document.body.appendChild(overlay);
-
-    const shell = panel;
-    if (shell) {
-      shell.classList.remove("wind-reveal");
-      shell.style.opacity = "0";
-    }
-    let finished = false;
-    function reveal() {
-      if (!shell) return;
-      shell.style.opacity = "";
-      void shell.offsetWidth;
-      shell.classList.add("wind-reveal");
-    }
-    const revealTimer = setTimeout(reveal, 2000);
-    function finish() {
-      if (finished) return;
-      finished = true;
-      clearTimeout(revealTimer);
-      clearTimeout(endTimer);
-      document.removeEventListener("keydown", finish);
-      overlay.remove();
-      if (shell && shell.style.opacity === "0") reveal();
-    }
-    const endTimer = setTimeout(finish, 2600);
-    overlay.addEventListener("click", finish);
-    document.addEventListener("keydown", finish);
-  }
-
-  /** Gusts and leaves swirling up the sides of the progress panel, with a small twister in each corner. */
-  function addWindDecor(panel) {
-    if (!panel || panel.querySelector(".wind-decor")) return;
-    const decor = document.createElement("div");
-    decor.className = "wind-decor";
-    decor.setAttribute("aria-hidden", "true");
-    const leafColors = ["#7fa58a", "#9cbf86", "#5f8f6e"];
-    for (let i = 0; i < 10; i += 1) {
-      const l = document.createElement("span");
-      l.className = "wind-leaf";
-      const size = 10 + Math.round(Math.random() * 8);
-      l.style.width = size + "px";
-      l.style.height = size + "px";
-      l.style.left = (i % 2 ? 1.5 + Math.random() * 8 : 90 + Math.random() * 7).toFixed(1) + "%";
-      l.style.setProperty("--dur", (7 + Math.random() * 6).toFixed(1) + "s");
-      l.style.setProperty("--delay", (-Math.random() * 13).toFixed(1) + "s");
-      l.style.setProperty("--x", ((i % 2 ? 1 : -1) * (8 + Math.random() * 14)).toFixed(0) + "px");
-      l.innerHTML = leafSvg(leafColors[i % 3]);
-      decor.appendChild(l);
-    }
-    for (let i = 0; i < 6; i += 1) {
-      const g = document.createElement("span");
-      g.className = "wind-gust";
-      g.style.top = (8 + i * 13).toFixed(0) + "%";
-      g.style.left = (i % 2 ? "0.4rem" : "auto");
-      g.style.right = (i % 2 ? "auto" : "0.4rem");
-      if (i % 2 === 0) g.classList.add("is-right");
-      g.style.setProperty("--delay", (i * 1.3).toFixed(1) + "s");
-      g.innerHTML = gustSvg();
-      decor.appendChild(g);
-    }
-    panel.insertBefore(decor, panel.firstChild);
-  }
 
   function mountVocabPath(root, level, panel, onLevelProgressChange) {
     const bank = buildVocabBank(level);
@@ -6820,38 +4194,27 @@
     const daysBox = document.createElement("div");
     daysBox.className = "lh-chip vp-days hidden";
     header.appendChild(daysBox);
-    shell.appendChild(header);
 
     const card = document.createElement("section");
     card.className = "vp-card";
     card.innerHTML =
       '<div class="vp-top">' +
       '  <div class="vp-top__text">' +
-      '    <h3 class="vp-title"></h3>' +
+      '    <h3 class="vp-title visually-hidden"></h3>' +
       '    <p class="vp-meta"></p>' +
       "  </div>" +
       '  <div class="vp-level"></div>' +
       "</div>" +
       '<div class="vp-bar"><div class="vp-bar__fill"></div></div>' +
-      '<div class="vp-river vp-scene" aria-hidden="true">' +
-      '  <div class="vp-sky"><span class="vp-sun"></span><span class="vp-cloud vp-cloud--a"></span><span class="vp-cloud vp-cloud--b"></span><span class="vp-stars"></span></div>' +
-      '  <div class="vp-farbank"></div>' +
-      '  <div class="vp-water"><span class="vp-flow"></span><span class="vp-flow vp-flow--slow"></span>' +
-      '    <span class="vp-glint" style="left:12%;top:30%"></span><span class="vp-glint" style="left:38%;top:68%;animation-delay:-1.3s"></span>' +
-      '    <span class="vp-glint" style="left:63%;top:40%;animation-delay:-2.1s"></span><span class="vp-glint" style="left:86%;top:72%;animation-delay:-0.6s"></span>' +
-      '    <span class="vp-pad vp-pad--a"><i class="vp-lotus"></i></span><span class="vp-pad vp-pad--b"></span><span class="vp-pad vp-pad--c"></span>' +
-      '  </div>' +
-      '  <div class="vp-stones"></div>' +
-      '  <div class="vp-nearbank"></div>' +
-      '  <span class="vp-dragonfly"><i></i></span>' +
-      '  <span class="vp-firefly" style="left:18%;top:38%"></span><span class="vp-firefly" style="left:52%;top:30%;animation-delay:-2s"></span><span class="vp-firefly" style="left:80%;top:44%;animation-delay:-3.4s"></span>' +
-      "</div>" +
-      '<p class="vp-pending hidden"></p>' +
+      '<div class="vp-river vp-scene" aria-hidden="true"><div class="vp-water"></div><div class="vp-stones"></div></div>' +
       '<div class="vp-play">' +
       '  <p class="vp-instruction"></p>' +
       '  <p class="vp-word"></p>' +
+      '  <p class="vp-sentence hidden"></p>' +
+      '  <button type="button" class="vp-hear vp-hear--big hidden"></button>' +
       '  <div class="vp-options" role="group"></div>' +
-      '  <p class="vp-feedback" aria-live="polite"></p>' +
+      '  <button type="button" class="vp-skip-listen hidden"></button>' +
+      '  <div class="vp-after"><p class="vp-feedback" aria-live="polite"></p><p class="vp-example hidden"></p></div>' +
       '  <button type="button" class="btn-primary vp-continue hidden"></button>' +
       '  <button type="button" class="vp-lookback-btn hidden"></button>' +
       "</div>" +
@@ -6874,44 +4237,21 @@
       '  <button type="button" class="btn-primary vp-next-lap"></button>' +
       "</div>" +
       '<p class="vp-foot"></p>';
+    card.querySelector(".vp-top").appendChild(header);
     shell.appendChild(card);
     panel.appendChild(shell);
 
-    /* The river scene: light follows the time of day, and now and then a fish jumps. */
+    /* The river (drawn by scenes.js): its light follows the time of day and the banks drift past with each stone. */
     const scene = card.querySelector(".vp-scene");
-    (function setDaylight() {
-      const h = new Date().getHours();
-      scene.classList.remove("is-day", "is-dusk", "is-night");
-      scene.classList.add(h >= 21 || h < 6 ? "is-night" : h >= 18 || h < 8 ? "is-dusk" : "is-day");
-    })();
-    function vpFishJump() {
-      if (vpReducedMotionScene() || !scene.isConnected || !scene.offsetParent || document.hidden) return;
-      const water = scene.querySelector(".vp-water");
-      if (!water || !water.animate) return;
-      const fish = document.createElement("span");
-      fish.className = "vp-fish";
-      const fromLeft = Math.random() < 0.5;
-      const x = 8 + Math.random() * 80;
-      fish.style.left = x + "%";
-      water.appendChild(fish);
-      const dir = fromLeft ? 1 : -1;
-      fish.animate(
-        [
-          { transform: "translate(0, 0) rotate(" + -40 * dir + "deg) scaleX(" + dir + ")", opacity: 0 },
-          { transform: "translate(" + 14 * dir + "px, -34px) rotate(" + -10 * dir + "deg) scaleX(" + dir + ")", opacity: 1, offset: 0.4 },
-          { transform: "translate(" + 30 * dir + "px, -38px) rotate(" + 20 * dir + "deg) scaleX(" + dir + ")", opacity: 1, offset: 0.6 },
-          { transform: "translate(" + 44 * dir + "px, 4px) rotate(" + 60 * dir + "deg) scaleX(" + dir + ")", opacity: 0 },
-        ],
-        { duration: 1100, easing: "ease-in-out" }
-      ).onfinish = function () {
-        fish.remove();
-      };
-      vpSplashAt(water, x, 62, 5, 0);
-      const splash2 = setTimeout(function () {
-        vpSplashAt(water, x + (44 / Math.max(1, water.offsetWidth)) * 100 * dir, 62, 6, 0);
-      }, 1000);
-      void splash2;
-    }
+    const river =
+      window.AndScenes &&
+      window.AndScenes.panorama(scene, "river", {
+        at: getVocabPathState(level).correct || 0,
+        mode: (function () {
+          const h = new Date().getHours();
+          return h >= 21 || h < 6 ? 1.3 : h >= 18 || h < 8 ? 1 : 0; // evening light, never pitch dark
+        })(),
+      });
     function vpReducedMotionScene() {
       return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     }
@@ -6940,79 +4280,42 @@
         };
       }
     }
-    /** 5, 15, 25… in a row: a rainbow, a big fish leaping over the stones, the stones lighting up. */
+    /** 5, 15, 25… in a row: the stones light up one after another under a small banner. */
     function vpStreakShow(run) {
       if (!scene.isConnected) return;
-      const old = scene.querySelector(".vp-show");
+      const old = scene.querySelector(".vp-banner");
       if (old) old.remove();
-      const show = document.createElement("div");
-      show.className = "vp-show";
-      show.innerHTML =
-        '<span class="vp-rainbow"></span>' +
-        '<span class="vp-banner"><b></b><small></small></span>' +
-        '<span class="vp-bigfish"></span>';
-      show.querySelector("b").textContent = I18n.t("cele_streak", { n: String(run) });
-      show.querySelector("small").textContent = I18n.t("vp_roll_sub");
-      for (let i = 0; i < 16; i += 1) {
-        const sp = document.createElement("i");
-        sp.className = "vp-spark";
-        sp.style.left = 6 + Math.random() * 88 + "%";
-        sp.style.top = 6 + Math.random() * 50 + "%";
-        sp.style.animationDelay = (0.3 + Math.random() * 1.4).toFixed(2) + "s";
-        show.appendChild(sp);
-      }
-      scene.appendChild(show);
+      const banner = document.createElement("span");
+      banner.className = "vp-banner";
+      banner.innerHTML = "<b></b><small></small>";
+      banner.querySelector("b").textContent = I18n.t("cele_streak", { n: String(run) });
+      banner.querySelector("small").textContent = I18n.t("vp_roll_sub");
+      scene.appendChild(banner);
       haptic([8, 40, 8]);
-      const reduce = vpReducedMotionScene();
-      // The stones light up one after another, left to right.
-      el.stones.querySelectorAll(".vp-stone").forEach(function (s, i) {
-        if (reduce || !s.animate) return;
-        const base = stoneBase(s);
-        s.animate(
-          [
-            { transform: base, filter: "brightness(1)" },
-            { transform: base + " translateY(-6px)", filter: "brightness(1.35) saturate(1.3)", offset: 0.4 },
-            { transform: base, filter: "brightness(1)" },
-          ],
-          { duration: 520, delay: 350 + i * 90, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" }
-        );
-      });
-      // A big fish leaps from one bank of the river to the other.
-      const fish = show.querySelector(".vp-bigfish");
-      if (!reduce && fish.animate) {
-        const w = scene.offsetWidth;
-        const h = scene.offsetHeight;
-        fish.animate(
-          [
-            { transform: "translate(" + (w * 0.08) + "px," + (h * 0.78) + "px) rotate(-55deg)", opacity: 0 },
-            { transform: "translate(" + (w * 0.2) + "px," + (h * 0.45) + "px) rotate(-35deg)", opacity: 1, offset: 0.15 },
-            { transform: "translate(" + (w * 0.5) + "px," + (h * 0.12) + "px) rotate(0deg)", opacity: 1, offset: 0.5 },
-            { transform: "translate(" + (w * 0.8) + "px," + (h * 0.45) + "px) rotate(35deg)", opacity: 1, offset: 0.85 },
-            { transform: "translate(" + (w * 0.9) + "px," + (h * 0.78) + "px) rotate(55deg)", opacity: 0 },
-          ],
-          { duration: 1500, delay: 250, easing: "cubic-bezier(0.35, 0.1, 0.65, 0.9)", fill: "both" }
-        );
-        const water = scene.querySelector(".vp-water");
-        if (water) {
-          vpSplashAt(water, 12, 55, 8, 300);
-          vpSplashAt(water, 88, 55, 10, 1650);
-        }
+      if (!vpReducedMotionScene()) {
+        el.stones.querySelectorAll(".vp-stone").forEach(function (s, i) {
+          if (!s.animate) return;
+          const base = stoneBase(s);
+          s.animate(
+            [
+              { transform: base, filter: "brightness(1)" },
+              { transform: base + " translateY(-7px)", filter: "brightness(1.4)", offset: 0.4 },
+              { transform: base, filter: "brightness(1)" },
+            ],
+            { duration: 560, delay: 120 + i * 80, easing: "cubic-bezier(0.3, 1.4, 0.5, 1)" }
+          );
+          setTimeout(function () {
+            if (s.isConnected) vpSplashAt(s, 50, 60, 6, 0);
+          }, 420 + i * 80);
+        });
       }
       setTimeout(function () {
-        show.classList.add("is-leaving");
+        banner.classList.add("is-leaving");
         setTimeout(function () {
-          show.remove();
-        }, 600);
-      }, 3200);
+          banner.remove();
+        }, 500);
+      }, 2600);
     }
-
-    (function fishLoop() {
-      setTimeout(function () {
-        if (!scene.isConnected) return; // this game was closed and rebuilt
-        vpFishJump();
-        fishLoop();
-      }, 6000 + Math.random() * 7000);
-    })();
 
     const el = {
       title: card.querySelector(".vp-title"),
@@ -7020,10 +4323,13 @@
       level: card.querySelector(".vp-level"),
       barFill: card.querySelector(".vp-bar__fill"),
       stones: card.querySelector(".vp-stones"),
-      pending: card.querySelector(".vp-pending"),
       play: card.querySelector(".vp-play"),
       instruction: card.querySelector(".vp-instruction"),
       word: card.querySelector(".vp-word"),
+      sentence: card.querySelector(".vp-sentence"),
+      hear: card.querySelector(".vp-hear"),
+      skipListen: card.querySelector(".vp-skip-listen"),
+      example: card.querySelector(".vp-example"),
       options: card.querySelector(".vp-options"),
       feedback: card.querySelector(".vp-feedback"),
       cont: card.querySelector(".vp-continue"),
@@ -7237,6 +4543,8 @@
       }
       el.stones.innerHTML = "";
       const here = st.lapDone ? total : st.correct;
+      if (river) river.go(here, !hop);
+      const rocks = window.AndScenes ? window.AndScenes.rocks() : null;
       /* Phones show fewer, bigger stones so the path fits without clipping. */
       const narrow = window.innerWidth < 560;
       const before = narrow ? 2 : VOCAB_PATH_WINDOW_BEFORE;
@@ -7259,6 +4567,7 @@
           stone.setAttribute("title", I18n.t("vocab_look_stone"));
         }
         stone.className = cls;
+        if (rocks && i !== total) stone.style.setProperty("--rock", rocks[(i * 7 + 3) % rocks.length]);
         const num = document.createElement("span");
         num.className = "vp-stone__num";
         if (i === total) num.innerHTML = AndIcon("flag");
@@ -7369,11 +4678,8 @@
         (st.lapDone
           ? I18n.t("vocab_path_meta_done", { t: String(total) })
           : I18n.t("vocab_path_meta", { n: String(shown), t: String(total) })) +
-        " · " +
-        I18n.t("vocab_path_lap", { n: String(st.lap) });
+        (st.lap > 1 ? " · " + I18n.t("vocab_path_lap", { n: String(st.lap) }) : "");
       el.barFill.style.width = (total ? Math.round((st.correct / total) * 100) : 0) + "%";
-      // The "missed words waiting at the back of the line" note is no longer shown.
-      el.pending.classList.add("hidden");
       card.classList.toggle("is-complete", st.completedLaps > 0);
       el.foot.textContent = getActiveUser()
         ? I18n.t("vocab_path_autosave")
@@ -7386,8 +4692,6 @@
         return "vocab";
       })
     );
-    function renderLevelDots() {}
-
     let restartTimer = null;
     function startNextLap() {
       clearTimeout(restartTimer);
@@ -7424,7 +4728,6 @@
       el.doneTitle.textContent = I18n.t("vocab_path_done_title", { t: String(total) });
       el.doneText.textContent = I18n.t("vocab_path_done_text");
       el.nextLap.textContent = I18n.t("vocab_path_next_lap", { n: String(st.lap + 1) });
-      renderLevelDots(1);
     }
 
     function render(opts) {
@@ -7450,22 +4753,74 @@
       el.play.classList.remove("hidden");
       const head = vocabPathHeadKey(st, bank);
       if (!head) return;
-      current = buildVocabPathQuestion(bank, head.key, st.lap);
+      current = buildVocabPathQuestion(bank, head.key, st.lap, head.from === "back");
       current.from = head.from;
       answered = false;
       busy = false;
-      renderLevelDots(current.difficulty);
-      el.instruction.textContent = I18n.t(
-        current.toEnglish ? "vocab_path_ask_en" : "vocab_path_ask_fr"
-      );
-      el.word.textContent = current.prompt;
-      el.word.classList.toggle("is-review", head.from === "back");
-      el.feedback.textContent =
-        head.from === "back" ? I18n.t("vocab_path_review_hint") : "";
+      renderQuestion();
+      renderLookBtn();
+      if (lookIdx >= 0) {
+        el.play.classList.add("hidden");
+        renderLook();
+      }
+    }
+
+    const HEAR_ICON =
+      '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.4v5.2h3.6l5 4.1V5.3l-5 4.1z"/><path d="M16 9.2a4 4 0 0 1 0 5.6M18.6 6.6a7.7 7.7 0 0 1 0 10.8"/></svg>';
+    function hear(text) {
+      if (window.AndVoice && panel.offsetParent) window.AndVoice.say(text, bank.course);
+    }
+    function spokenForm(w) {
+      return String(w.en).split("/")[0].replace(/\([^)]*\)|…|\.\.\./g, "").trim();
+    }
+
+    /** Writes a sentence, with the word marked, or replaced by a gap. */
+    function writeSentence(node, ex, gap) {
+      node.innerHTML = "";
+      // French puts a space before : ; ! ? and inside « »: keep it from starting a new line.
+      sentenceParts(bank.course === "fr" ? ex.replace(/ ([:;!?»])/g, "\u00a0$1").replace(/« /g, "«\u00a0") : ex).forEach(function (p) {
+        if (!p.on) return node.appendChild(document.createTextNode(p.t));
+        const m = document.createElement(gap ? "span" : "mark");
+        if (gap) {
+          m.className = "vp-gap";
+          m.textContent = "\u00a0";
+        } else m.textContent = p.t;
+        node.appendChild(m);
+      });
+    }
+
+    function renderQuestion() {
+      const q = current;
+      const back = q.from === "back";
+      const mode = q.mode;
+      card.setAttribute("data-mode", mode);
+      el.instruction.textContent = back
+        ? I18n.t("vocab_path_review_hint")
+        : I18n.t(
+            mode === "context" ? "vq_context" : mode === "gap" ? "vq_gap" : mode === "spell" ? "vq_spell" :
+            mode === "listen" ? "vq_listen" : q.toEnglish ? "vocab_path_ask_en" : "vocab_path_ask_fr"
+          );
+      el.word.textContent = q.prompt;
+      el.word.classList.toggle("hidden", mode === "context" || mode === "listen");
+      el.word.classList.toggle("is-small", mode === "gap");
+      el.sentence.classList.toggle("hidden", mode !== "context" && mode !== "gap");
+      if (mode === "context" || mode === "gap") writeSentence(el.sentence, q.word.ex, mode === "gap");
+      el.hear.classList.toggle("hidden", mode !== "listen");
+      el.skipListen.classList.toggle("hidden", mode !== "listen");
+      if (mode === "listen") {
+        el.hear.innerHTML = HEAR_ICON;
+        el.hear.setAttribute("aria-label", I18n.t("vq_hear"));
+        el.skipListen.textContent = I18n.t("vq_cant_listen");
+        hear(spokenForm(q.word));
+      }
+      el.feedback.textContent = "";
       el.feedback.className = "vp-feedback";
+      el.example.classList.add("hidden");
       el.cont.classList.add("hidden");
       el.options.innerHTML = "";
-      current.options.forEach(function (opt, i) {
+      el.options.classList.toggle("vp-options--tiles", mode === "spell");
+      if (mode === "spell") return renderTiles();
+      q.options.forEach(function (opt, i) {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "vp-option";
@@ -7478,15 +4833,136 @@
         b.appendChild(k);
         b.appendChild(tx);
         b.addEventListener("click", function () {
-          choose(opt, b);
+          if (answered) return;
+          const ok = vocabNormalize(opt) === vocabNormalize(current.answer);
+          Array.from(el.options.querySelectorAll(".vp-option")).forEach(function (o) {
+            o.disabled = true;
+            const text = o.querySelector(".vp-option__text").textContent;
+            if (vocabNormalize(text) === vocabNormalize(current.answer)) o.classList.add("is-correct");
+          });
+          if (!ok) b.classList.add("is-wrong");
+          settle(ok, b);
         });
         el.options.appendChild(b);
       });
-      renderLookBtn();
-      if (lookIdx >= 0) {
-        el.play.classList.add("hidden");
-        renderLook();
+    }
+
+    /* Spelling: tap the letters in order. Every letter of the word is there, plus one or two that aren't in it. */
+    let tiles = null;
+    function renderTiles() {
+      const target = spellable(current.word);
+      const letters = target.split("");
+      const pool = (bank.course === "fr" ? "aeiouéèlmnprst" : "aeioulmnprsty").split("").filter(function (c) {
+        return letters.indexOf(c) < 0;
+      });
+      shuffleInPlace(pool);
+      const bag = shuffleInPlace(letters.concat(pool.slice(0, target.length > 5 ? 1 : 2)));
+      const line = document.createElement("div");
+      line.className = "vp-spell";
+      const slots = letters.map(function () {
+        const s = document.createElement("span");
+        s.className = "vp-spell__slot";
+        line.appendChild(s);
+        return s;
+      });
+      const rack = document.createElement("div");
+      rack.className = "vp-rack";
+      const picked = [];
+      function show() {
+        slots.forEach(function (s, i) {
+          s.textContent = picked[i] ? picked[i].textContent : "";
+          s.classList.toggle("is-filled", !!picked[i]);
+        });
+        undo.disabled = !picked.length;
       }
+      function put(btn) {
+        if (answered || btn.disabled || picked.length >= target.length) return;
+        btn.disabled = true;
+        picked.push(btn);
+        haptic(3);
+        show();
+        if (picked.length < target.length) return;
+        const said = picked
+          .map(function (b) {
+            return b.textContent;
+          })
+          .join("");
+        const ok = said === target;
+        line.classList.add(ok ? "is-correct" : "is-wrong");
+        rack.querySelectorAll("button").forEach(function (b) {
+          b.disabled = true;
+        });
+        settle(ok, line);
+      }
+      function takeBack() {
+        if (answered || !picked.length) return;
+        picked.pop().disabled = false;
+        show();
+      }
+      bag.forEach(function (c) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "vp-tile";
+        b.textContent = c;
+        b.addEventListener("click", function () {
+          put(b);
+        });
+        rack.appendChild(b);
+      });
+      const undo = document.createElement("button");
+      undo.type = "button";
+      undo.className = "vp-tile vp-tile--undo";
+      undo.setAttribute("aria-label", I18n.t("vq_undo"));
+      undo.innerHTML =
+        '<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg>';
+      undo.addEventListener("click", takeBack);
+      rack.appendChild(undo);
+      el.options.appendChild(line);
+      el.options.appendChild(rack);
+      show();
+      tiles = {
+        key: function (k) {
+          if (k === "Backspace") return takeBack();
+          const hit = Array.from(rack.querySelectorAll(".vp-tile:not(.vp-tile--undo)")).find(function (b) {
+            return !b.disabled && vocabNormalize(b.textContent) === vocabNormalize(k);
+          });
+          if (hit) put(hit);
+        },
+      };
+    }
+
+    el.hear.addEventListener("click", function () {
+      if (current) hear(spokenForm(current.word));
+    });
+    el.skipListen.addEventListener("click", function () {
+      if (!current || answered) return;
+      // Can't listen right now: the same question, with the word written down.
+      current.mode = "word";
+      renderQuestion();
+    });
+
+    /** After an answer: the word at work in a sentence, with a button to hear it. */
+    function showExample() {
+      const w = current.word;
+      const voice = window.AndVoice && window.AndVoice.natural(bank.course);
+      if (!w.ex) return;
+      el.example.innerHTML = "";
+      if (voice) {
+        const h = document.createElement("button");
+        h.type = "button";
+        h.className = "vp-hear";
+        h.innerHTML = HEAR_ICON;
+        h.setAttribute("aria-label", I18n.t("vq_hear"));
+        h.addEventListener("click", function (e) {
+          e.stopPropagation();
+          hear(w.ex.replace(/[[\]]/g, ""));
+        });
+        el.example.appendChild(h);
+      }
+      const s = document.createElement("span");
+      writeSentence(s, w.ex, false);
+      el.example.appendChild(s);
+      el.example.classList.remove("hidden");
     }
 
     function recordProgressSession(st) {
@@ -7507,23 +4983,28 @@
       else lh.vocabTopic[deck].w += 1;
     }
 
-    function choose(opt, btn) {
+    /** Moves on after a right answer: by itself after a moment, or at once with a tap or a key. */
+    let advance = null;
+    function settle(ok, btn) {
       if (answered || !current) return;
       answered = true;
-      haptic(4);
+      tiles = null;
+      haptic(ok ? 6 : [12, 40, 12]);
       const st = getVocabPathState(level);
-      const ok = vocabNormalize(opt) === vocabNormalize(current.answer);
       const user = getActiveUser();
       if (user && !vocabStreakBumped[level + "|" + activeUsername]) {
         vocabStreakBumped[level + "|" + activeUsername] = true;
         bumpLearningStreak(level);
       }
-
-      Array.from(el.options.querySelectorAll(".vp-option")).forEach(function (b) {
-        b.disabled = true;
-        const text = b.querySelector(".vp-option__text").textContent;
-        if (vocabNormalize(text) === vocabNormalize(current.answer)) b.classList.add("is-correct");
-      });
+      el.skipListen.classList.add("hidden");
+      if (current.mode === "gap") {
+        el.sentence.querySelectorAll(".vp-gap").forEach(function (g) {
+          g.textContent = sentenceParts(current.word.ex).filter(function (p) {
+            return p.on;
+          })[0].t;
+          g.classList.add(ok ? "is-right" : "is-fixed");
+        });
+      } else if (current.mode !== "context") showExample();
 
       st.answered = (st.answered || 0) + 1;
       st.sessionAnswered = (st.sessionAnswered || 0) + 1;
@@ -7540,10 +5021,11 @@
         refreshStreakChip("up");
         if (newBest && st.run >= 5 && st.run % 5 === 0) stBox.classList.add("is-record");
         if (!Array.isArray(st.recent)) st.recent = [];
-        st.recent.push({ n: st.correct, q: current.prompt, a: current.answer });
+        st.recent.push({ n: st.correct, q: current.toEnglish ? current.word.fr : current.word.en, a: current.answer });
         if (st.recent.length > 40) st.recent = st.recent.slice(-40);
         st.sessionCorrect = (st.sessionCorrect || 0) + 1;
         playElementAnimation(btn, "answer-correct-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)");
+        if (window.AndScenes) window.AndScenes.burst("forest", btn, Math.min(3, 1 + Math.floor(st.run / 5)));
         el.feedback.textContent = I18n.t("vocab_path_correct");
         el.feedback.className = "vp-feedback vp-feedback--ok";
         let finishedLap = false;
@@ -7564,7 +5046,12 @@
           totalStones = vocabGuestStonesTotal;
         }
         const runNow = st.run;
-        setTimeout(function () {
+        let moved = false;
+        advance = function () {
+          if (moved) return;
+          moved = true;
+          advance = null;
+          clearTimeout(timer);
           render({ hop: true });
           if (finishedLap) {
             celebrateVocabLap(card);
@@ -7575,9 +5062,11 @@
               vpStreakShow(runNow);
             }, 500);
           }
-        }, 650);
+        };
+        const timer = setTimeout(function () {
+          if (advance) advance();
+        }, el.example.classList.contains("hidden") ? 900 : 1900);
       } else {
-        btn.classList.add("is-wrong");
         playElementAnimation(btn, "shake 0.35s ease");
         vpWobble();
         const hadRun = (st.run || 0) > 0;
@@ -7605,7 +5094,7 @@
         recordProgressSession(st);
         if (user) saveUsers();
         el.feedback.textContent = I18n.t("vocab_path_wrong", {
-          prompt: current.prompt,
+          prompt: current.mode === "listen" || current.mode === "context" ? current.word.en : current.prompt,
           answer: current.answer,
         });
         el.feedback.className = "vp-feedback vp-feedback--wrong";
@@ -7618,6 +5107,9 @@
 
     el.cont.addEventListener("click", function () {
       render();
+    });
+    el.play.addEventListener("click", function (e) {
+      if (advance && !e.target.closest(".vp-hear, .vp-lookback-btn")) advance();
     });
 
     el.nextLap.addEventListener("click", startNextLap);
@@ -7647,7 +5139,13 @@
         openLook();
         return;
       }
-      if (!answered && current && /^[1-4]$/.test(e.key)) {
+      if (advance && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        advance();
+      } else if (!answered && tiles && (e.key === "Backspace" || e.key.length === 1)) {
+        e.preventDefault();
+        tiles.key(e.key);
+      } else if (!answered && current && /^[1-4]$/.test(e.key)) {
         const btns = el.options.querySelectorAll(".vp-option");
         const b = btns[Number(e.key) - 1];
         if (b) {
@@ -7811,30 +5309,7 @@
   }
 
   function celebrateVocabLap(container) {
-    const overlay = document.createElement("div");
-    overlay.className = "streak-celebration";
-    for (let i = 0; i < 28; i += 1) {
-      const particle = document.createElement("span");
-      particle.className = "confetti-particle";
-      particle.style.left = 5 + Math.random() * 90 + "%";
-      particle.style.animationDelay = Math.random() * 0.6 + "s";
-      particle.style.background =
-        STREAK_CONFETTI_COLORS[Math.floor(Math.random() * STREAK_CONFETTI_COLORS.length)];
-      overlay.appendChild(particle);
-    }
-    const emoji = document.createElement("div");
-    emoji.className = "streak-celebration__emoji";
-    emoji.setAttribute("aria-hidden", "true");
-    emoji.innerHTML = AndIcon("flag", "big");
-    const heading = document.createElement("h2");
-    heading.textContent = I18n.t("vocab_path_celebrate");
-    overlay.appendChild(emoji);
-    overlay.appendChild(heading);
-    document.body.appendChild(overlay);
-    haptic([6, 30, 6, 30, 6]);
-    setTimeout(function () {
-      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-    }, 2800);
+    celebrationCard("forest", "flag", I18n.t("vocab_path_celebrate"));
     if (container && container.scrollIntoView) container.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -9399,45 +6874,28 @@
     document.querySelectorAll(".learning-hub").forEach(resetHubToLanding);
   }
 
-  function homeworkCategoryLabel(category) {
-    if (!category) return "";
-    const keys = {
-      Vocab: "learning_hw_cat_vocab",
-      Reading: "learning_hw_cat_reading",
-      Grammar: "learning_hw_cat_grammar",
-      Writing: "learning_hw_cat_writing",
-      Listening: "learning_hw_cat_listening",
-      Speaking: "learning_hw_cat_speaking",
-    };
-    const key = keys[category];
-    return key ? I18n.t(key) : category;
-  }
 
-  function vocabMasteryLabel(correct, wrong) {
-    const c = correct || 0;
-    const w = wrong || 0;
-    const t = c + w;
-    if (t < 4) return "learning";
-    if (t < 12 || c / t < 0.65) return "practicing";
-    return "mastered";
-  }
-
-  function buildFlashcardSessionIndices(deckLen, rotationKey) {
-    if (deckLen <= 0) return [];
-    if (deckLen <= FLASHCARD_SESSION_CAP) {
-      const arr = [];
-      for (let i = 0; i < deckLen; i += 1) arr.push(i);
-      return arr;
-    }
-    // Big decks: each session takes the next 48 cards of a shuffled order, so the whole
-    // deck is seen before any card comes back.
-    return rotatingPick("fc|" + (rotationKey || deckLen), deckLen, FLASHCARD_SESSION_CAP).sort(function (a, b) {
-      return a - b;
-    });
-  }
-
-  function flashcardCardKey(card) {
-    return String(card.front) + "\t" + String(card.back);
+  /* Theme names in French (they are written in English in the vocabulary files). */
+  const DECK_NAMES_FR = {
+    "First words": "Premiers mots", "Questions and little words": "Questions et petits mots", "Family and people": "La famille et les gens",
+    "At school": "À l'école", "Body and health": "Le corps et la santé", "Clothes and colours": "Vêtements et couleurs",
+    "Food and drink": "Manger et boire", "At home": "À la maison", "In town": "En ville", "Transport and travel": "Transports et voyages",
+    "Shopping and money": "Achats et argent", "Animals and nature": "Animaux et nature", "Weather and time": "La météo et le temps",
+    "Everyday verbs": "Verbes de tous les jours", "Describing words": "Décrire", "Jobs, sport and free time": "Métiers, sport et loisirs",
+    "Collocations": "Collocations", "Phrasal Verbs": "Verbes à particule", "Opinions and discussion": "Opinions et discussion",
+    "Work and careers": "Travail et carrières", "Sport and free time": "Sport et temps libre", "Home and everyday life": "Maison et vie quotidienne",
+    "Opinions and argument": "Opinions et arguments", "Work and business": "Travail et entreprise", "News and society": "Actualité et société",
+    "Precise verbs": "Verbes précis", "Adjectives and nuance": "Adjectifs et nuances", "Idioms and expressions": "Expressions idiomatiques",
+    "Irregular verbs": "Verbes irréguliers", "Greetings and basics": "Saluer et se présenter", "School and classroom": "L'école et la classe",
+    "Town and transport": "Ville et transports", "Time, days and weather": "Jours, heures et météo", "Hobbies and sport": "Loisirs et sport",
+    "Daily routine": "La routine", "Travel and holidays": "Voyages et vacances", "Work and jobs": "Travail et métiers",
+    "Health and the body": "Le corps et la santé", "Feelings and opinions": "Sentiments et opinions", "Media and technology": "Médias et technologie",
+    "Useful expressions": "Expressions utiles", "Society and current affairs": "Société et actualité", "The environment": "L'environnement",
+    "Work and the economy": "Travail et économie", "Culture and the arts": "Culture et arts",
+  };
+  function flashcardDeckLabel(name) {
+    if (window.AndFlash && name === window.AndFlash.SAVED) return I18n.t("flashcard_saved_deck_name");
+    return I18n.getLang() === "fr" ? DECK_NAMES_FR[name] || name : name;
   }
 
   function recordFlashcardSessionComplete(payload) {
@@ -9534,47 +6992,6 @@
     "juillet", "ao\u00fbt", "septembre", "octobre", "novembre", "d\u00e9cembre",
   ];
 
-  function buildDraftMailto(username, user, stats) {
-    const parentEmail = (user.parentEmail || "").trim();
-    const fullName = user.fullName || username;
-    const now = new Date();
-    const frMonth = FR_MONTHS_ADMIN[now.getMonth()];
-    const year = now.getFullYear();
-    const firstName = fullName.trim().split(/\s+/)[0] || "\u00c9l\u00e8ve";
-
-    const subject = "Andronicus \u2013 R\u00e9sultats de " + frMonth + " " + year + " | " + firstName;
-
-    const lh = (stats && stats.learningHub) || {};
-    const level = (lh.lastLevel && ["beginner", "intermediate", "advanced"].indexOf(lh.lastLevel) >= 0)
-      ? lh.lastLevel : null;
-    const accuracy = formatPct(stats.flashcards.correct, stats.flashcards.attempts);
-    const quizSessions = String(stats.quizSessions || 0);
-    const exercisesDone = String((stats.completedExercises || []).length);
-    const hwDoneIds = studentHomeworkDoneIds(stats, level || "");
-    const hwDone = String(hwDoneIds.length);
-
-    const body = [
-      "Bonjour,",
-      "",
-      "Voici le r\u00e9sum\u00e9 mensuel de progression de " + fullName + " pour le mois de " + frMonth + ".",
-      "",
-      "Flashcards\u00a0: " + accuracy + " de pr\u00e9cision",
-      "Sessions de quiz\u00a0: " + quizSessions,
-      "Exercices compl\u00e9t\u00e9s\u00a0: " + exercisesDone,
-      "Devoirs coch\u00e9s\u00a0: " + hwDone,
-      "",
-      "[Ajoutez votre note personnelle ici]",
-      "",
-      "\u00c0 bient\u00f4t,",
-      "Louis",
-      "Andronicus \u2013 English Grinds",
-      "andronicus-two.vercel.app",
-    ].join("\n");
-
-    return "mailto:" + encodeURIComponent(parentEmail) +
-      "?subject=" + encodeURIComponent(subject) +
-      "&body=" + encodeURIComponent(body);
-  }
 
   function formatPct(correct, attempts) {
     if (!attempts) return "0%";
@@ -9608,7 +7025,6 @@
     const user = users[username];
     if (!user) return;
     const stats = ensureStats(user);
-    console.log("[admin] full stats for " + username, JSON.parse(JSON.stringify(stats)));
     adminStudentDetailInner.innerHTML = "";
 
     const lh = stats.learningHub || {};
@@ -12191,9 +9607,6 @@
         if (btn) btn.style.color = levelColor.accent;
       }
 
-      function homeworkKey(topic) {
-        return level + "|hw|" + topic;
-      }
 
       const levelLanding = root.querySelector("[data-level-landing]");
       const hubWorkspace = root.querySelector("[data-hub-workspace]");
@@ -12211,46 +9624,14 @@
       const leaderboardPanel = root.querySelector('[data-tool-panel="leaderboard"]');
       let leaderboardView = null;
       let wordGameView = null;
+      let flashcardsView = null;
       let dictationView = null;
       const wordsPanelEl = root.querySelector('[data-tool-panel="words"]');
 
       let currentTab = null;
       function activateTab(name) {
-        if (name === "vocab" && currentTab !== "vocab") {
-          playVocabIntro(root.querySelector('[data-tool-panel="vocab"]'));
-        }
-        if (name === "words") addSeaDecor(root.querySelector('[data-tool-panel="words"]'));
-        if (name === "flashcards") addFireDecor(root.querySelector('[data-tool-panel="flashcards"]'));
-        if (name === "dictation") addMusicDecor(root.querySelector('[data-tool-panel="dictation"]'));
-        if (name === "homework") addSchoolDecor(root.querySelector('[data-tool-panel="homework"]'));
-        if (name === "homework" && currentTab !== "homework") {
-          playSchoolIntro(root.querySelector('[data-tool-panel="homework"]'));
-        }
-        if (name === "grammar") addSpaceDecor(root.querySelector('[data-tool-panel="grammar"]'));
-        if (name === "verbs") addDesertDecor(root.querySelector('[data-tool-panel="verbs"]'));
-        if (name === "leaderboard") addAnimalDecor(root.querySelector('[data-tool-panel="leaderboard"]'));
-        // "progress" is the Blown Away game: it draws its own sky; a quick wind intro plays on entry.
-        if (name === "progress" && currentTab !== "progress") {
-          playWindIntro(root.querySelector('[data-tool-panel="progress"]'));
-        }
-        if (name === "leaderboard" && currentTab !== "leaderboard") {
-          playAnimalIntro(root.querySelector('[data-tool-panel="leaderboard"]'));
-        }
-        if (name === "verbs" && currentTab !== "verbs") {
-          playDesertIntro(root.querySelector('[data-tool-panel="verbs"]'));
-        }
-        if (name === "grammar" && currentTab !== "grammar") {
-          playSpaceIntro(root.querySelector('[data-tool-panel="grammar"]'));
-        }
-        if (name === "dictation" && currentTab !== "dictation") {
-          playDictIntro(root.querySelector('[data-tool-panel="dictation"]'));
-        }
-        if (name === "flashcards" && currentTab !== "flashcards") {
-          playFlashIntro(root.querySelector('[data-tool-panel="flashcards"]'));
-        }
-        if (name === "words" && currentTab !== "words") {
-          playWordsIntro(root.querySelector('[data-tool-panel="words"]'));
-        }
+        const panel = root.querySelector('[data-tool-panel="' + name + '"]');
+        const entering = currentTab !== name;
         currentTab = name;
         // The leaderboard covers every level; every other game gets the level button in the top bar.
         if (levelRow) levelRow.classList.toggle("hidden", name === "leaderboard");
@@ -12262,6 +9643,7 @@
         panels.forEach(function (panel) {
           panel.classList.toggle("hidden", panel.getAttribute("data-tool-panel") !== name);
         });
+        enterZone(name, panel, entering);
         if (name !== "dictation" && dictationView) dictationView.stop();
         if (name === "dictation" && dictationView) dictationView.render();
         if (name === "progress") renderProgressPanel();
@@ -12361,93 +9743,6 @@
         stEl.textContent = String(lh.streak || 0);
       }
 
-      function progressDonutColor(pct) {
-        const t = Math.max(0, Math.min(100, pct)) / 100;
-        const r = Math.round(0x1a + (0x16 - 0x1a) * t);
-        const g = Math.round(0x6f + (0xa3 - 0x6f) * t);
-        const b = Math.round(0xa3 + (0x4a - 0xa3) * t);
-        return (
-          "#" +
-          [r, g, b]
-            .map(function (n) {
-              const h = n.toString(16);
-              return h.length < 2 ? "0" + h : h;
-            })
-            .join("")
-        );
-      }
-
-      function progressDayAbbrev(d) {
-        const key = PROGRESS_DAY_KEYS[d.getDay()];
-        return key ? I18n.t(key) : "";
-      }
-
-      function buildHomeworkDonut(pct, strokeColor) {
-        const size = 120;
-        const strokeW = 12;
-        const r = (size - strokeW) / 2;
-        const cx = size / 2;
-        const circ = 2 * Math.PI * r;
-        const wrap = document.createElement("div");
-        wrap.className = "lh-donut-wrap";
-
-        const chart = document.createElement("div");
-        chart.className = "lh-donut-chart";
-
-        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        svg.setAttribute("class", "lh-donut");
-        svg.setAttribute("width", String(size));
-        svg.setAttribute("height", String(size));
-        svg.setAttribute("viewBox", "0 0 " + size + " " + size);
-        svg.setAttribute("aria-hidden", "true");
-
-        const track = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        track.setAttribute("class", "lh-donut__track");
-        track.setAttribute("cx", String(cx));
-        track.setAttribute("cy", String(cx));
-        track.setAttribute("r", String(r));
-        track.setAttribute("fill", "none");
-        track.setAttribute("stroke", "var(--border)");
-        track.setAttribute("stroke-width", String(strokeW));
-
-        const arc = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        arc.setAttribute("class", "lh-donut__arc");
-        arc.setAttribute("cx", String(cx));
-        arc.setAttribute("cy", String(cx));
-        arc.setAttribute("r", String(r));
-        arc.setAttribute("fill", "none");
-        arc.setAttribute("stroke", strokeColor);
-        arc.setAttribute("stroke-width", String(strokeW));
-        arc.setAttribute("stroke-linecap", "round");
-        arc.setAttribute("transform", "rotate(-90 " + cx + " " + cx + ")");
-        arc.style.strokeDasharray = String(circ);
-        arc.style.strokeDashoffset = String(circ);
-        arc.style.transition = "stroke-dashoffset 0.65s ease";
-
-        svg.appendChild(track);
-        svg.appendChild(arc);
-
-        const center = document.createElement("div");
-        center.className = "lh-donut__center";
-        center.textContent = String(pct) + "%";
-
-        chart.appendChild(svg);
-        chart.appendChild(center);
-        wrap.appendChild(chart);
-
-        requestAnimationFrame(function () {
-          requestAnimationFrame(function () {
-            arc.style.strokeDashoffset = String(circ * (1 - pct / 100));
-          });
-        });
-
-        return wrap;
-      }
-
-      function streakHintHtml() {
-        return I18n.t("learning_streak_hint_html");
-      }
-
       /* The Progress section is now "Emporté par le vent" (Blown Away), a daily rare-answer game. */
       let diveView = null;
       function renderProgressPanel() {
@@ -12485,231 +9780,9 @@
             });
             learningToolsLangRefreshers.push(diveView.render);
           }
-          return;
         }
-        legacyRenderProgressPanel();
       }
 
-      function legacyRenderProgressPanel() {
-        Array.from(progressPanel.children).forEach(function (c) {
-          if (!c.classList.contains("wind-decor")) c.remove();
-        });
-        const wrap = document.createElement("div");
-        wrap.className = "lh-progress";
-        const user = getActiveUser();
-        if (!user) {
-          const p = document.createElement("p");
-          p.className = "lh-muted";
-          p.textContent = I18n.t("learning_progress_no_user");
-          wrap.appendChild(p);
-          progressPanel.appendChild(wrap);
-          return;
-        }
-        const stats = ensureStats(user);
-        const lh = ensureLearningHub(stats);
-        const exercises = Array.isArray(data.exercises) ? data.exercises : [];
-        const hwList = Array.isArray(data.homeworkChecklist) ? data.homeworkChecklist : [];
-        const grammarDone = countGrammarCompleted(stats, level, exercises);
-        const grammarTotal = exercises.length;
-        const hwDone = countHomeworkCompleted(lh, level, hwList);
-        const hwTotal = hwList.length;
-        const grid = document.createElement("div");
-        grid.className = "lh-stat-grid";
-        function statCard(label, val, accentColor) {
-          const c = document.createElement("div");
-          c.className = "lh-stat-card";
-          const stripe = document.createElement("div");
-          stripe.className = "lh-stat-card__stripe";
-          stripe.style.backgroundColor = accentColor;
-          const content = document.createElement("div");
-          content.className = "lh-stat-card__content";
-          const lab = document.createElement("div");
-          lab.className = "lh-stat-card__label";
-          lab.textContent = label;
-          const v = document.createElement("div");
-          v.className = "lh-stat-card__value";
-          v.textContent = val;
-          content.appendChild(lab);
-          content.appendChild(v);
-          c.appendChild(stripe);
-          c.appendChild(content);
-          grid.appendChild(c);
-        }
-        statCard(
-          I18n.t("learning_progress_stat_grammar_label"),
-          I18n.t("learning_progress_stat_grammar", {
-            n: String(grammarDone),
-            t: String(grammarTotal),
-          }),
-          "#1a6fa3"
-        );
-        if (hwTotal > 0) {
-          statCard(
-            I18n.t("learning_progress_stat_homework_label"),
-            I18n.t("learning_progress_stat_homework", {
-              n: String(hwDone),
-              t: String(hwTotal),
-            }),
-            "#d97706"
-          );
-        }
-        const fa = stats.flashcards.attempts || 0;
-        const fc = stats.flashcards.correct || 0;
-        statCard(
-          I18n.t("learning_progress_flash_accuracy"),
-          fa ? String(Math.round((fc / fa) * 100)) + "%" : I18n.t("learning_progress_not_applicable"),
-          "#7c3aed"
-        );
-        const streakCard = document.createElement("div");
-        streakCard.className = "lh-stat-card lh-stat-card--streak";
-        const streakLab = document.createElement("div");
-        streakLab.className = "lh-stat-card__label";
-        streakLab.textContent = I18n.t("learning_progress_streak");
-        const streakVal = document.createElement("div");
-        streakVal.className = "lh-stat-card__value";
-        streakVal.textContent = String(lh.streak || 0);
-        streakCard.appendChild(streakLab);
-        streakCard.appendChild(streakVal);
-        const streakHint = document.createElement("p");
-        streakHint.className = "lh-streak-hint";
-        streakHint.innerHTML = streakHintHtml();
-        const streakWrap = document.createElement("div");
-        streakWrap.className = "lh-streak-stat-wrap";
-        streakWrap.appendChild(streakCard);
-        streakWrap.appendChild(streakHint);
-        grid.appendChild(streakWrap);
-        wrap.appendChild(grid);
-
-        const weekTitle = document.createElement("h4");
-        weekTitle.className = "lh-subheading";
-        weekTitle.textContent = I18n.t("learning_progress_week_activity");
-        wrap.appendChild(weekTitle);
-        const chart = document.createElement("div");
-        chart.className = "lh-week-chart";
-        const dayCounts = {};
-        function bumpDay(iso) {
-          if (!iso) return;
-          const d = String(iso).slice(0, 10);
-          dayCounts[d] = (dayCounts[d] || 0) + 1;
-        }
-        (stats.flashcardSessions || []).forEach(function (s) {
-          bumpDay(s.at);
-        });
-        (stats.quizSessionLog || []).forEach(function (s) {
-          bumpDay(s.at);
-        });
-        const exerciseLogByTopic = {};
-        (stats.exerciseCompletionLog || []).forEach(function (entry) {
-          if (entry && entry.topic) exerciseLogByTopic[entry.topic] = entry.at;
-        });
-        (stats.completedExercises || []).forEach(function (key) {
-          bumpDay(exerciseLogByTopic[key]);
-        });
-        const hwChecked = (lh.homeworkChecklist && lh.homeworkChecklist[level]) || {};
-        const hwDates = lh.homeworkChecklistDates || {};
-        Object.keys(hwChecked).forEach(function (itemId) {
-          if (hwChecked[itemId]) {
-            bumpDay(hwDates[level + "|" + itemId]);
-          }
-        });
-        let weekMax = 0;
-        for (let wi = 6; wi >= 0; wi -= 1) {
-          const wd = new Date();
-          wd.setDate(wd.getDate() - wi);
-          const wn = dayCounts[isoDay(wd)] || 0;
-          if (wn > weekMax) weekMax = wn;
-        }
-        for (let i = 6; i >= 0; i -= 1) {
-          const d = new Date();
-          d.setDate(d.getDate() - i);
-          const key = isoDay(d);
-          const col = document.createElement("div");
-          col.className = "lh-week-chart__col";
-          const n = dayCounts[key] || 0;
-          const bar = document.createElement("div");
-          bar.className = "lh-week-chart__bar";
-          const barH =
-            n === 0 ? 0 : weekMax > 0 ? Math.max(10, Math.round((n / weekMax) * 100)) : 10;
-          bar.style.height = String(Math.min(100, barH)) + "px";
-          bar.title = key + ": " + String(n);
-          const lab = document.createElement("span");
-          lab.className = "lh-week-chart__lab";
-          lab.textContent = progressDayAbbrev(d);
-          col.appendChild(bar);
-          col.appendChild(lab);
-          chart.appendChild(col);
-        }
-        wrap.appendChild(chart);
-
-        const hwPct = hwTotal ? Math.round((hwDone / hwTotal) * 100) : 0;
-        const completedKeys = stats.completedExercises || [];
-
-        const progressGrid = document.createElement("div");
-        progressGrid.className = "lh-progress-grid";
-
-        const hwSec = document.createElement("section");
-        hwSec.className = "lh-progress-section";
-        const hwTitle = document.createElement("h4");
-        hwTitle.className = "lh-subheading";
-        hwTitle.textContent = I18n.t("learning_progress_homework_title");
-        hwSec.appendChild(hwTitle);
-        const hwDonutWrap = buildHomeworkDonut(hwPct, progressDonutColor(hwPct));
-        const hwCaption = document.createElement("p");
-        hwCaption.className = "lh-donut-wrap__caption lh-muted";
-        hwCaption.textContent = I18n.t("learning_progress_tasks_caption", {
-          n: String(hwDone),
-          t: String(hwTotal),
-        });
-        hwDonutWrap.appendChild(hwCaption);
-        hwSec.appendChild(hwDonutWrap);
-        if (hwTotal > 0) progressGrid.appendChild(hwSec); // the French course has no homework
-
-        const grammarSec = document.createElement("section");
-        grammarSec.className = "lh-progress-section";
-        const grammarTitle = document.createElement("h4");
-        grammarTitle.className = "lh-subheading";
-        grammarTitle.textContent = I18n.t("learning_progress_grammar_title");
-        grammarSec.appendChild(grammarTitle);
-        const grammarList = document.createElement("ul");
-        grammarList.className = "lh-grammar-list";
-        exercises.forEach(function (ex) {
-          const li = document.createElement("li");
-          li.className = "lh-grammar-list__row";
-          const name = document.createElement("span");
-          name.className = "lh-grammar-list__topic";
-          name.textContent = exerciseTopicLabel(ex);
-          const done = completedKeys.includes(level + " - " + ex.topic);
-          const check = document.createElement("span");
-          check.className = "lh-grammar-list__check" + (done ? " is-complete" : "");
-          if (done) {
-            check.textContent = "✓";
-            check.style.background = levelColor.accent;
-            check.style.borderColor = levelColor.accent;
-          }
-          check.setAttribute("aria-hidden", "true");
-          li.appendChild(name);
-          li.appendChild(check);
-          grammarList.appendChild(li);
-        });
-        grammarSec.appendChild(grammarList);
-        const grammarSummary = document.createElement("p");
-        grammarSummary.className = "lh-grammar-list__summary lh-muted";
-        grammarSummary.textContent = I18n.t("learning_progress_grammar_summary", {
-          n: String(grammarDone),
-          t: String(grammarTotal),
-        });
-        grammarSec.appendChild(grammarSummary);
-        if (grammarTotal > 0 && grammarDone >= grammarTotal) {
-          const grammarCongrats = document.createElement("p");
-          grammarCongrats.className = "lh-grammar-list__congrats";
-          grammarCongrats.textContent = I18n.t("learning_progress_grammar_all_done");
-          grammarSec.appendChild(grammarCongrats);
-        }
-        progressGrid.appendChild(grammarSec);
-
-        wrap.appendChild(progressGrid);
-        progressPanel.appendChild(wrap);
-      }
 
       const openHwWeeks = Object.create(null);
       function renderHomeworkPanel() {
@@ -12920,11 +9993,7 @@
       if (verbsPanel) {
         const verbsView = mountTenses(level, verbsPanel, function (deckName) {
           enterSection("flashcards");
-          const sel = root.querySelector('[data-tool-panel="flashcards"] select.flashcard-topic');
-          if (sel && sel.value !== deckName) {
-            sel.value = deckName;
-            sel.dispatchEvent(new Event("change"));
-          }
+          flashcardsView.openDeck(deckName);
         });
         learningToolsLangRefreshers.push(verbsView.render);
       }
@@ -12935,12 +10004,12 @@
           t: function (k, vars) {
             return I18n.t(k, vars);
           },
-          data: wordGameData(courseOfLevel(level)),
+          data: wordGameData(level),
           loadState: function () {
-            return readWordGameState(courseOfLevel(level));
+            return readWordGameState(level);
           },
           saveState: function (st) {
-            writeWordGameState(st, courseOfLevel(level));
+            writeWordGameState(st, level);
           },
           signedIn: function () {
             return !!getActiveUser();
@@ -13018,196 +10087,13 @@
       }
 
       // The hint in brackets stays visible: without it some gaps have several right answers.
-      function gapQuestionText(item) {
-        return (item.before + " _____ " + item.after).replace(/\s+/g, " ").trim();
-      }
 
-      function parseLearnIntro(introFr) {
-        if (!introFr) return { prose: "", examples: [] };
-        const marker = "|||EXAMPLES|||";
-        if (introFr.indexOf(marker) >= 0) {
-          const bits = introFr.split(marker);
-          const prose = bits[0].trim();
-          const examples = (bits[1] || "")
-            .split("\n")
-            .map(function (l) {
-              return l.trim();
-            })
-            .filter(Boolean);
-          return { prose: prose, examples: examples };
-        }
-        const lines = introFr.trim().split("\n");
-        const examples = [];
-        while (lines.length > 0) {
-          const line = lines[lines.length - 1].trim();
-          if (!line) {
-            lines.pop();
-            continue;
-          }
-          if (/formule\s*:/i.test(line) || /^(en |on |le |la |les |pour |contrairement)/i.test(line)) {
-            break;
-          }
-          if (/[àâäéèêëïîôùûüçÀÂÄÉÈÊËÏÎÔÙÛÜÇ]/.test(line)) {
-            break;
-          }
-          if (/^[A-Z0-9"']/.test(line) && /[.?!]$/.test(line) && line.length < 140) {
-            examples.unshift(line);
-            lines.pop();
-          } else {
-            break;
-          }
-        }
-        return { prose: lines.join("\n").trim(), examples: examples };
-      }
 
-      function buildLearnPanel(ex) {
-        const parsed = parseLearnIntro(ex.introFr || "");
-        const panel = document.createElement("div");
-        panel.className = "lh-learn-panel";
-        if (parsed.prose) {
-          const prose = document.createElement("div");
-          prose.className = "lh-learn-panel__prose";
-          prose.textContent = parsed.prose;
-          panel.appendChild(prose);
-        }
-        if (parsed.examples.length) {
-          const list = document.createElement("ul");
-          list.className = "lh-learn-panel__examples";
-          parsed.examples.forEach(function (sentence) {
-            const li = document.createElement("li");
-            li.textContent = sentence;
-            list.appendChild(li);
-          });
-          panel.appendChild(list);
-        }
-        if (!parsed.prose && !parsed.examples.length) {
-          const fallback = document.createElement("p");
-          fallback.className = "lh-learn-panel__prose";
-          fallback.textContent = I18n.t("learning_exercise_intro_fr_fallback", {
-            topic: exerciseTopicLabel(ex),
-          });
-          panel.appendChild(fallback);
-        }
-        return panel;
-      }
 
-      function exerciseTopicBlurb(ex) {
-        if (ex.summary) return ex.summary;
-        if (ex.introFr) {
-          const bit = ex.introFr.split("|||EXAMPLES|||")[0].split(/[.!?]/)[0].trim();
-          if (bit) return bit + ".";
-        }
-        if (ex.practice) {
-          return ex.practice.length > 100 ? ex.practice.slice(0, 97) + "..." : ex.practice;
-        }
-        return I18n.t("learning_exercise_topic_fallback", { topic: exerciseTopicLabel(ex) });
-      }
 
-      function gapItemKey(item) {
-        return item.before + "|" + item.after + "|" + item.answer;
-      }
 
-      function copyGapItem(item) {
-        return { before: item.before, after: item.after, answer: item.answer };
-      }
 
-      function shuffleGapItems(arr) {
-        const a = arr.slice();
-        for (let i = a.length - 1; i > 0; i -= 1) {
-          const j = Math.floor(Math.random() * (i + 1));
-          const t = a[i];
-          a[i] = a[j];
-          a[j] = t;
-        }
-        return a;
-      }
 
-      function buildGapMcRow(item, pool, step, onAnswered) {
-        const wrap = document.createElement("div");
-        wrap.className = "lh-gap-card";
-        const q = document.createElement("p");
-        q.className = "lh-gap-q";
-        q.textContent = gapQuestionText(item);
-        wrap.appendChild(q);
-        // Wrong options: other forms of the same verb when the answer is a conjugated verb,
-        // otherwise other answers from this lesson, then from the rest of the level. No fillers.
-        const opts = [item.answer];
-        const seenAns = Object.create(null);
-        seenAns[String(item.answer).toLowerCase()] = true;
-        function addOpt(o) {
-          const k = String(o || "").toLowerCase();
-          if (!o || seenAns[k] || opts.length >= 4) return;
-          seenAns[k] = true;
-          opts.push(o);
-        }
-        frVerbAlternatives(item.answer, gapQuestionText(item)).forEach(addOpt);
-        const lessonAnswers = pool
-          .map(function (g) {
-            return g.answer;
-          })
-          .sort(function () {
-            return Math.random() - 0.5;
-          });
-        lessonAnswers.forEach(addOpt);
-        if (opts.length < 4) {
-          (data.exercises || []).forEach(function (other) {
-            (other.examples || []).forEach(function (line) {
-              const g = parseGapLine(line);
-              if (g && g.answer.split(" ").length === String(item.answer).split(" ").length) addOpt(g.answer);
-            });
-          });
-        }
-        opts.sort(function () {
-          return Math.random() - 0.5;
-        });
-        const row = document.createElement("div");
-        row.className = "lh-vocab-options lh-gap-card__options";
-        const continueBtn = document.createElement("button");
-        continueBtn.type = "button";
-        continueBtn.className = "btn-primary lh-gap-continue";
-        continueBtn.textContent = I18n.t("learning_gap_continue");
-        continueBtn.hidden = true;
-        let locked = false;
-        let pendingOk = false;
-        opts.forEach(function (o) {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = "flashcard-btn lh-option-btn";
-          b.textContent = o;
-          b.addEventListener("click", function () {
-            if (locked) return;
-            locked = true;
-            pendingOk = o === item.answer;
-            Array.from(row.querySelectorAll("button")).forEach(function (btn) {
-              btn.disabled = true;
-            });
-            if (pendingOk) {
-              b.classList.add("is-correct");
-              playElementAnimation(b, "answer-correct-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)");
-              burstParticles(b);
-            } else {
-              b.classList.add("is-wrong");
-              Array.from(row.querySelectorAll("button")).forEach(function (btn) {
-                if (btn.textContent === item.answer) btn.classList.add("is-correct");
-              });
-            }
-            continueBtn.hidden = false;
-          });
-          row.appendChild(b);
-        });
-        continueBtn.addEventListener("click", function () {
-          if (continueBtn.hidden) return;
-          haptic(6);
-          Array.from(row.querySelectorAll("button")).forEach(function (btn) {
-            btn.classList.remove("is-correct", "is-wrong");
-          });
-          continueBtn.hidden = true;
-          onAnswered(item, pendingOk);
-        });
-        wrap.appendChild(row);
-        wrap.appendChild(continueBtn);
-        return wrap;
-      }
 
       grammarPanel.innerHTML = "";
       const exFlow = document.createElement("div");
@@ -13259,12 +10145,13 @@
         return (stats.completedExercises || []).includes(level + " - " + topic);
       }
 
+      let firstOpen = -1;
       function renderExTopicCard(ex, i) {
         const done = isExerciseTopicDone(ex.topic);
         const card = document.createElement("button");
         card.type = "button";
         card.className = "lh-topic-card lh-ex-topic-card" + (done ? " lh-topic-card--done" : "");
-        if (i < 3 && !done) {
+        if (i === firstOpen) {
           const startHere = document.createElement("span");
           startHere.className = "lh-topic-card__start-here";
           startHere.textContent = I18n.t("learning_topic_start_here");
@@ -13320,24 +10207,6 @@
         return card;
       }
 
-      if (courseOfLevel(level) === "en" && root.querySelector('[data-tool-panel="verbs"]')) {
-        const tensesBanner = document.createElement("div");
-        tensesBanner.className = "lh-tenses-banner";
-        const tbText = document.createElement("p");
-        tbText.setAttribute("data-i18n", "grammar_tenses_banner");
-        tbText.textContent = I18n.t("grammar_tenses_banner");
-        const tbBtn = document.createElement("button");
-        tbBtn.type = "button";
-        tbBtn.className = "flashcard-btn lh-primary-btn";
-        tbBtn.setAttribute("data-i18n", "grammar_tenses_btn");
-        tbBtn.textContent = I18n.t("grammar_tenses_btn");
-        tbBtn.addEventListener("click", function () {
-          enterSection("verbs");
-        });
-        tensesBanner.appendChild(tbText);
-        tensesBanner.appendChild(tbBtn);
-        exGridWrap.insertBefore(tensesBanner, exGridWrap.firstChild);
-      }
 
       /* ------------------------------------------------------------------
        * Sentence builder game: pick a level and a topic, rebuild 10 sentences from word tiles.
@@ -13500,7 +10369,7 @@
         const go = document.createElement("button");
         go.type = "button";
         go.className = "sg-go";
-        go.textContent = en ? "Launch! 🚀" : "Décollage ! 🚀";
+        go.textContent = en ? "Start" : "Commencer";
         go.addEventListener("click", function () {
           startSentenceRound(topics);
         });
@@ -13598,7 +10467,8 @@
         gameCard.type = "button";
         gameCard.className = "sg-card";
         gameCard.innerHTML =
-          '<span class="sg-card__art" aria-hidden="true"><i></i><i></i><i></i><b>🚀</b></span><span class="sg-card__text"><strong></strong><span></span></span><span class="sg-card__go"></span>';
+          '<span class="sg-card__text"><strong></strong><span></span></span><span class="sg-card__go"></span>';
+        if (window.AndScenes) window.AndScenes.panorama(gameCard, "comet", { at: 0.42 });
         function labelGameCard() {
           const en = uiLang() === "en";
           gameCard.querySelector("strong").textContent = en ? "Game: Sentence builder" : "Jeu : Construis la phrase";
@@ -13631,9 +10501,24 @@
           if (isExerciseTopicDone(ex.topic)) completed.push(entry);
           else incomplete.push(entry);
         });
+        firstOpen = incomplete.length ? incomplete[0].i : -1;
         incomplete.forEach(function (entry) {
           exTopicGrid.appendChild(renderExTopicCard(entry.ex, entry.i));
         });
+        if (courseOfLevel(level) === "en") {
+          // Tenses have their own place: one card sends students there.
+          const link = document.createElement("button");
+          link.type = "button";
+          link.className = "lh-topic-card lh-ex-topic-card lh-topic-card--link";
+          link.innerHTML = '<span class="lh-topic-card__title"></span><span class="lh-topic-card__sub"></span><span class="lh-topic-card__go"></span>';
+          link.children[0].textContent = I18n.t("grammar_tenses_title");
+          link.children[1].textContent = "I play · I played · I have played · I will play";
+          link.children[2].textContent = I18n.t("grammar_tenses_btn");
+          link.addEventListener("click", function () {
+            enterSection("verbs");
+          });
+          exTopicGrid.appendChild(link);
+        }
         if (completed.length) {
           const sep = document.createElement("div");
           sep.className = "lh-ex-topic-grid__separator";
@@ -13676,6 +10561,8 @@
         exLessonPanel.appendChild(
           G.lessonView(ex, {
             lang: uiLang(),
+            accents: courseOfLevel(level) === "fr",
+            trapTitle: courseOfLevel(level) === "fr" ? (uiLang() === "en" ? "Watch out" : "Attention") : "",
             onFinish: function (n) {
               saveStars("grammarStars", level + "|" + ex.topic, n);
               if (getActiveUser() && !isExerciseTopicDone(ex.topic)) {
@@ -13693,213 +10580,7 @@
       function renderExLesson(idx) {
         const ex = data.exercises[idx];
         if (!ex) return;
-        if (ex.q && window.AndGrammar) {
-          renderNewLesson(ex);
-          return;
-        }
-        exLessonPanel.innerHTML = "";
-
-        const backBtn = document.createElement("button");
-        backBtn.type = "button";
-        backBtn.className = "btn-text lh-lesson-view__back";
-        backBtn.setAttribute("data-learning-chrome", "learning_ex_back");
-        backBtn.textContent = I18n.t("learning_ex_back");
-        backBtn.addEventListener("click", closeExLesson);
-
-        const title = document.createElement("h3");
-        title.className = "lh-lesson-view__title";
-        title.textContent = exerciseTopicLabel(ex);
-
-        const learnSec = document.createElement("section");
-        learnSec.className = "lh-lesson-block lh-lesson-section--learn";
-        const learnH = document.createElement("h4");
-        learnH.className = "lh-lesson-block__title";
-        learnH.setAttribute("data-learning-chrome", "learning_ex_learn");
-        learnH.textContent = I18n.t("learning_ex_learn");
-        learnSec.appendChild(learnH);
-        learnSec.appendChild(buildLearnPanel(ex));
-
-        const examplesSec = document.createElement("section");
-        examplesSec.className = "lh-lesson-block lh-lesson-section--examples";
-        const examplesH = document.createElement("h4");
-        examplesH.className = "lh-lesson-block__title";
-        examplesH.setAttribute("data-learning-chrome", "learning_ex_examples");
-        examplesH.textContent = I18n.t("learning_ex_examples");
-        examplesSec.appendChild(examplesH);
-        const examplesPlay = document.createElement("div");
-        examplesPlay.className = "lh-ex-examples-play";
-
-        const exGapAllItems = [];
-        (ex.examples || []).forEach(function (line) {
-          const g = parseGapLine(line);
-          if (g) exGapAllItems.push(g);
-        });
-        const exGapOriginalLength = exGapAllItems.length;
-        let exGapQueue = shuffleGapItems(exGapAllItems);
-        let exGapFirstPassCorrect = 0;
-        const exGapFirstSeen = Object.create(null);
-        let exGapPosition = 0;
-        let exGapWrongAdds = 0;
-
-        function resetGapSession() {
-          exGapQueue = shuffleGapItems(exGapAllItems);
-          exGapFirstPassCorrect = 0;
-          exGapPosition = 0;
-          exGapWrongAdds = 0;
-          Object.keys(exGapFirstSeen).forEach(function (k) {
-            delete exGapFirstSeen[k];
-          });
-          renderExampleStep();
-        }
-
-        function renderGapComplete() {
-          examplesPlay.innerHTML = "";
-          const card = document.createElement("div");
-          card.className = "lh-gap-results";
-
-          const emoji = document.createElement("p");
-          emoji.className = "lh-gap-results__emoji";
-          emoji.innerHTML = AndIcon("party", "big");
-
-          const fraction = document.createElement("p");
-          fraction.className = "lh-gap-results__fraction";
-          fraction.textContent =
-            String(exGapFirstPassCorrect) + "/" + String(exGapOriginalLength);
-
-          const restartBtn = document.createElement("button");
-          restartBtn.type = "button";
-          restartBtn.className = "flashcard-btn lh-primary-btn";
-          restartBtn.textContent = I18n.t("learning_gap_restart");
-          restartBtn.addEventListener("click", resetGapSession);
-
-          card.appendChild(emoji);
-          card.appendChild(fraction);
-          card.appendChild(restartBtn);
-          examplesPlay.appendChild(card);
-        }
-
-        function handleGapAnswer(item, ok) {
-          const key = gapItemKey(item);
-          if (!exGapFirstSeen[key]) {
-            exGapFirstSeen[key] = true;
-            if (ok) exGapFirstPassCorrect += 1;
-          }
-
-          exGapQueue.shift();
-          if (!ok) {
-            exGapWrongAdds += 1;
-            exGapQueue.push(copyGapItem(item));
-          }
-
-          if (!exGapQueue.length) renderGapComplete();
-          else renderExampleStep();
-        }
-
-        function renderExampleStep() {
-          examplesPlay.innerHTML = "";
-          if (!exGapOriginalLength) {
-            const p = document.createElement("p");
-            p.className = "lh-muted";
-            p.textContent = I18n.t("learning_exercise_no_inline");
-            examplesPlay.appendChild(p);
-            return;
-          }
-          if (!exGapQueue.length) {
-            renderGapComplete();
-            return;
-          }
-          exGapPosition += 1;
-          const item = exGapQueue[0];
-          const prog = document.createElement("p");
-          prog.className = "lh-muted lh-ex-example-prog";
-          prog.textContent = I18n.t("learning_ex_example_progress", {
-            current: String(exGapPosition),
-            total: String(exGapOriginalLength + exGapWrongAdds),
-          });
-          const card = buildGapMcRow(item, exGapAllItems, exGapPosition, handleGapAnswer);
-          examplesPlay.appendChild(prog);
-          examplesPlay.appendChild(card);
-        }
-        examplesSec.appendChild(examplesPlay);
-
-        const practiceSec = document.createElement("section");
-        practiceSec.className = "lh-lesson-block lh-lesson-section--practice";
-        const practiceH = document.createElement("h4");
-        practiceH.className = "lh-lesson-block__title";
-        practiceH.setAttribute("data-learning-chrome", "learning_ex_practice");
-        practiceH.textContent = I18n.t("learning_ex_practice");
-        const practiceP = document.createElement("p");
-        practiceP.className = "lh-lesson-practice";
-        practiceP.textContent = ex.practice || I18n.t("learning_exercise_extension_default");
-        const selfMarkBtn = document.createElement("button");
-        selfMarkBtn.type = "button";
-        selfMarkBtn.className = "flashcard-btn lh-primary-btn";
-        selfMarkBtn.setAttribute("data-learning-chrome", "learning_ex_mark_done");
-        const practiceMsg = document.createElement("p");
-        practiceMsg.className = "exercise-complete-msg hidden";
-
-        function syncPracticeMarkBtn() {
-          const user = getActiveUser();
-          const done = isExerciseTopicDone(ex.topic);
-          if (!user) {
-            selfMarkBtn.disabled = true;
-            selfMarkBtn.className = "flashcard-btn lh-primary-btn";
-            selfMarkBtn.textContent = I18n.t("learning_ex_mark_done");
-            practiceMsg.classList.add("hidden");
-            return;
-          }
-          selfMarkBtn.disabled = false;
-          if (done) {
-            selfMarkBtn.className = "lh-undo-link lh-practice-undo-btn";
-            selfMarkBtn.textContent = I18n.t("learning_ex_undo_done");
-            practiceMsg.textContent = I18n.t("learning_ex_practice_congrats");
-            practiceMsg.classList.remove("hidden");
-          } else {
-            selfMarkBtn.className = "flashcard-btn lh-primary-btn";
-            selfMarkBtn.textContent = I18n.t("learning_ex_mark_done");
-            practiceMsg.classList.add("hidden");
-          }
-        }
-
-        selfMarkBtn.addEventListener("click", function () {
-          if (!getActiveUser()) return;
-          if (isExerciseTopicDone(ex.topic)) {
-            undoExerciseCompletion(level, ex.topic);
-            renderExTopicList();
-            syncPracticeMarkBtn();
-            refreshLandingCardProgress(root, level, data);
-            renderProgressPanel();
-          } else {
-            const res = recordExerciseCompletion(level, ex.topic);
-            if (res && res.ok) {
-              const flash = showTopicCompleteFlash(exLessonPanel, exerciseTopicLabel(ex));
-              setTimeout(function () {
-                if (flash.parentNode) flash.parentNode.removeChild(flash);
-                renderExTopicList();
-                refreshLandingCardProgress(root, level, data);
-                renderProgressPanel();
-                closeExLesson();
-              }, 1200);
-            } else {
-              renderExTopicList();
-              syncPracticeMarkBtn();
-              refreshLandingCardProgress(root, level, data);
-              renderProgressPanel();
-            }
-          }
-        });
-        syncPracticeMarkBtn();
-        practiceSec.appendChild(practiceH);
-        practiceSec.appendChild(practiceP);
-        practiceSec.appendChild(selfMarkBtn);
-        practiceSec.appendChild(practiceMsg);
-
-        exLessonPanel.appendChild(backBtn);
-        exLessonPanel.appendChild(title);
-        exLessonPanel.appendChild(learnSec);
-        exLessonPanel.appendChild(examplesSec);
-        exLessonPanel.appendChild(practiceSec);
-        renderExampleStep();
+        renderNewLesson(ex);
       }
 
       function refreshExercisesPanel() {
@@ -13908,679 +10589,38 @@
       }
       renderExTopicList();
 
-      flashcardsPanel.innerHTML = "";
-      const stage = document.createElement("div");
-      stage.className = "flashcard-stage";
-      const top = document.createElement("div");
-      top.className = "flashcard-trainer__top flashcard-trainer__top--stack";
-      const deckRow = document.createElement("div");
-      deckRow.className = "flashcard-trainer__top-row";
-      const label = document.createElement("label");
-      label.setAttribute("for", "flashcard-topic-" + level);
-      label.textContent = I18n.t("flashcard_deck_label");
-      const topicSelect = document.createElement("select");
-      topicSelect.id = "flashcard-topic-" + level;
-      topicSelect.className = "flashcard-topic";
-      deckRow.appendChild(label);
-      deckRow.appendChild(topicSelect);
-      top.appendChild(deckRow);
-      const deckCountHint = document.createElement("p");
-      deckCountHint.className = "flashcard-deck-count";
-      deckCountHint.setAttribute("aria-live", "polite");
-      const sessionHint = document.createElement("p");
-      sessionHint.className = "flashcard-session-hint";
-      const sessionProgressTrack = document.createElement("div");
-      sessionProgressTrack.className = "flashcard-progress-bar-track";
-      const sessionProgressFill = document.createElement("div");
-      sessionProgressFill.className = "flashcard-progress-bar-fill";
-      sessionProgressTrack.appendChild(sessionProgressFill);
-      const sessionProgressLabel = document.createElement("p");
-      sessionProgressLabel.className = "flashcard-progress-label";
-      const liveScore = document.createElement("p");
-      liveScore.className = "flashcard-live-score";
-      liveScore.setAttribute("aria-live", "polite");
-      const flipBtn = document.createElement("button");
-      flipBtn.type = "button";
-      flipBtn.className = "flashcard";
-      const langToggleBtn = document.createElement("button");
-      langToggleBtn.type = "button";
-      langToggleBtn.className = "flashcard-lang-toggle";
-      function syncLangToggleLabel() {
-        const current = readFlashcardFirstLang();
-        langToggleBtn.textContent = I18n.t(
-          current === "fr" ? "flashcard_lang_toggle_to_en" : "flashcard_lang_toggle_to_fr"
-        );
-        langToggleBtn.setAttribute(
-          "aria-label",
-          I18n.t(current === "fr" ? "flashcard_order_en_option" : "flashcard_order_fr_option")
-        );
-      }
-      syncLangToggleLabel();
-      langToggleBtn.addEventListener("click", function (e) {
-        e.stopPropagation();
-        writeFlashcardFirstLang(readFlashcardFirstLang() === "fr" ? "en" : "fr");
-      });
-      const bookmarkBtn = document.createElement("button");
-      bookmarkBtn.type = "button";
-      bookmarkBtn.className = "flashcard-bookmark";
-      bookmarkBtn.setAttribute("aria-label", I18n.t("flashcard_bookmark_add"));
-      const removeSavedBtn = document.createElement("button");
-      removeSavedBtn.type = "button";
-      removeSavedBtn.className = "flashcard-btn flashcard-remove-saved";
-      removeSavedBtn.style.color = "#b74848";
-      removeSavedBtn.textContent = I18n.t("flashcard_remove_saved");
-      removeSavedBtn.hidden = true;
-      const bookmarkSvgOutline =
-        '<svg class="flashcard-bookmark__svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M7 3h10a1 1 0 0 1 1 1v17l-5-3.5L8 21V4a1 1 0 0 1 1-1z"/></svg>';
-      const bookmarkSvgFilled =
-        '<svg class="flashcard-bookmark__svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M7 3h10a1 1 0 0 1 1 1v17l-5-3.5L8 21V4a1 1 0 0 1 1-1z"/></svg>';
-      const front = document.createElement("span");
-      front.className = "flashcard__side flashcard__front";
-      const back = document.createElement("span");
-      back.className = "flashcard__side flashcard__back";
-      flipBtn.appendChild(langToggleBtn);
-      flipBtn.appendChild(removeSavedBtn);
-      flipBtn.appendChild(bookmarkBtn);
-      flipBtn.appendChild(front);
-      flipBtn.appendChild(back);
-      const controls = document.createElement("div");
-      controls.className = "flashcard-controls";
-      const prevBtn = document.createElement("button");
-      prevBtn.type = "button";
-      prevBtn.className = "flashcard-btn";
-      prevBtn.textContent = I18n.t("flashcard_prev");
-      const progress = document.createElement("span");
-      progress.className = "flashcard-progress";
-      const nextBtn = document.createElement("button");
-      nextBtn.type = "button";
-      nextBtn.className = "flashcard-btn";
-      nextBtn.textContent = I18n.t("flashcard_next");
-      const againBtn = document.createElement("button");
-      againBtn.type = "button";
-      againBtn.className = "flashcard-btn flashcard-btn--save-later";
-      againBtn.textContent = I18n.t("flashcard_again");
-      const gotItBtn = document.createElement("button");
-      gotItBtn.type = "button";
-      gotItBtn.className = "flashcard-btn flashcard-btn--got-it";
-      gotItBtn.textContent = I18n.t("flashcard_got_it");
-      controls.appendChild(prevBtn);
-      controls.appendChild(progress);
-      controls.appendChild(nextBtn);
-      controls.appendChild(againBtn);
-      controls.appendChild(gotItBtn);
-      const completeOverlay = document.createElement("div");
-      completeOverlay.className = "flashcard-complete-overlay hidden";
-      const completeInner = document.createElement("div");
-      completeInner.className = "flashcard-complete-overlay__inner";
-      const completeTitle = document.createElement("h4");
-      const completePct = document.createElement("div");
-      completePct.className = "flashcard-complete-pct";
-      const completeStars = document.createElement("div");
-      completeStars.className = "flashcard-complete-stars";
-      completeStars.setAttribute("aria-hidden", "true");
-      const completeStarSpans = [];
-      for (let si = 0; si < 3; si += 1) {
-        const starSpan = document.createElement("span");
-        starSpan.textContent = "★";
-        completeStars.appendChild(starSpan);
-        completeStarSpans.push(starSpan);
-      }
-      const completeMsg = document.createElement("p");
-      completeMsg.className = "flashcard-complete-msg";
-      const completeSummary = document.createElement("p");
-      const completeActions = document.createElement("div");
-      completeActions.className = "flashcard-complete-actions";
-      const btnWrongOnly = document.createElement("button");
-      btnWrongOnly.type = "button";
-      btnWrongOnly.className = "btn-primary";
-      btnWrongOnly.textContent = I18n.t("flashcard_complete_wrong_only");
-      const btnFullAgain = document.createElement("button");
-      btnFullAgain.type = "button";
-      btnFullAgain.className = "flashcard-btn";
-      btnFullAgain.textContent = I18n.t("flashcard_complete_full_again");
-      completeActions.appendChild(btnWrongOnly);
-      completeActions.appendChild(btnFullAgain);
-      completeInner.appendChild(completeTitle);
-      completeInner.appendChild(completePct);
-      completeInner.appendChild(completeStars);
-      completeInner.appendChild(completeMsg);
-      completeInner.appendChild(completeSummary);
-      completeInner.appendChild(completeActions);
-      completeOverlay.appendChild(completeInner);
-      stage.appendChild(top);
-      stage.appendChild(deckCountHint);
-      stage.appendChild(sessionHint);
-      stage.appendChild(sessionProgressTrack);
-      stage.appendChild(sessionProgressLabel);
-      stage.appendChild(liveScore);
-      stage.appendChild(flipBtn);
-      stage.appendChild(controls);
-      stage.appendChild(completeOverlay);
-      flashcardsPanel.appendChild(stage);
-
-      const decks = data.flashcards;
-      const topicNames = Object.keys(decks);
-      const SAVED_CARDS_DECK = "__saved_cards__";
-
-      function sortedFlashcardDeckNames(names) {
-        const themed = names
-          .filter(function (name) {
-            return name !== "Master 1000";
-          })
-          .sort();
-        if (names.indexOf("Master 1000") >= 0) {
-          themed.push("Master 1000");
-        }
-        return themed;
-      }
-
-      function defaultFlashcardTopic(names) {
-        const ordered = sortedFlashcardDeckNames(names);
-        return ordered[0] || "";
-      }
-
-      function flashcardDeckOptionLabel(name) {
-        if (name === "Master 1000") return I18n.t("flashcard_full_deck_name");
-        if (name === IRREGULAR_DECK_NAME) return I18n.t("learning_tab_verbs");
-        return name;
-      }
-
-      let activeTopic = defaultFlashcardTopic(topicNames);
-      let sessionIndices = [];
-      let sessionPos = 0;
-      let sessionCorrect = 0;
-      let sessionWrong = 0;
-      let wrongKeysThisSession = {};
-      let lastSessionWrongKeys = null;
-      let lastSessionMode = "full";
-      let lastCompleteStats = null;
-      let showingBack = false;
-      let sessionSummarySaved = false;
-
-      function updateFlashcardSessionProgress() {
-        const total = sessionIndices.length;
-        const completed = total ? Math.min(sessionPos, total) : 0;
-        const pct = total ? (completed / total) * 100 : 0;
-        sessionProgressFill.style.width = String(pct) + "%";
-        sessionProgressFill.style.backgroundColor = levelColor.accent;
-        sessionProgressLabel.textContent = total
-          ? I18n.t("flashcard_session_progress", {
-              n: String(completed),
-              total: String(total),
-            })
-          : "";
-        updateLiveScore();
-      }
-
-      function updateLiveScore() {
-        const total = sessionIndices.length;
-        if (!total) {
-          liveScore.textContent = "";
-          liveScore.classList.add("hidden");
-          return;
-        }
-        liveScore.classList.remove("hidden");
-        liveScore.textContent = I18n.t("flashcard_live_score", {
-          correct: String(sessionCorrect),
-          total: String(total),
-        });
-      }
-
-      function flashcardStarFillCount(pct) {
-        if (pct > 90) return 3;
-        if (pct >= 70) return 2;
-        return 1;
-      }
-
-      function flashcardCompleteEncouragement(pct) {
-        if (pct > 90) return I18n.t("flashcard_complete_msg_excellent");
-        if (pct >= 70) return I18n.t("flashcard_complete_msg_good");
-        return I18n.t("flashcard_complete_msg_review");
-      }
-
-      function updateCompleteOverlay(stats) {
-        const total = stats.total || 0;
-        const pct =
-          stats.pct != null ? stats.pct : total ? Math.round((stats.correct / total) * 100) : 0;
-        const filled = flashcardStarFillCount(pct);
-        completeTitle.textContent = I18n.t("flashcard_complete_title");
-        completePct.textContent = String(pct) + "%";
-        completeStarSpans.forEach(function (starSpan, i) {
-          starSpan.style.color = i < filled ? "var(--accent)" : "var(--border)";
-        });
-        completeMsg.textContent = flashcardCompleteEncouragement(pct);
-        completeSummary.textContent = I18n.t("flashcard_complete_summary", {
-          correct: String(stats.correct),
-          wrong: String(stats.wrong),
-          total: String(stats.total),
-        });
-      }
-
-      function applySessionHintFromState() {
-        const deck = fullDeck();
-        if (!deck.length || !sessionIndices.length) {
-          return;
-        }
-        const totalInDeck = deck.length;
-        const n = sessionIndices.length;
-        if (totalInDeck > FLASHCARD_SESSION_CAP) {
-          sessionHint.textContent = I18n.t("flashcard_session_sample_hint", {
-            n: String(n),
-            total: String(totalInDeck),
+      flashcardsView = window.AndFlash.mount(flashcardsPanel, {
+        level: level,
+        course: courseOfLevel(level),
+        decks: Object.keys(data.flashcards).reduce(function (out, name) {
+          if (name !== "Master 1000") out[name] = data.flashcards[name];
+          return out;
+        }, {}),
+        t: I18n.t,
+        lang: I18n.getLang,
+        label: flashcardDeckLabel,
+        hub: function () {
+          const user = getActiveUser();
+          return user ? ensureLearningHub(ensureStats(user)) : null;
+        },
+        save: saveUsers,
+        result: function (ok, deckName) {
+          recordFlashcardResult(ok, { level: level, topic: deckName });
+        },
+        done: function (sum) {
+          recordFlashcardSessionComplete({
+            level: level, topic: sum.topic, correct: sum.correct, wrong: sum.wrong, total: sum.total, mode: "round",
           });
-        } else {
-          sessionHint.textContent = I18n.t("flashcard_session_full_hint", { n: String(n) });
-        }
-      }
-
-      const flashMeta = function () {
-        return {
-          level: level,
-          topic: activeTopic === SAVED_CARDS_DECK ? I18n.t("flashcard_saved_deck_name") : activeTopic,
-        };
-      };
-
-      function savedDeckCards() {
-        const user = getActiveUser();
-        if (!user) return [];
-        const lh = ensureLearningHub(ensureStats(user));
-        return (lh.savedFlashcards || [])
-          .filter(function (item) {
-            return item.level === level;
-          })
-          .map(function (item) {
-            return {
-              front: item.front,
-              back: item.back,
-              _savedDeck: item.deck,
-            };
-          });
-      }
-
-      function currentCardSourceDeck(card) {
-        if (activeTopic === SAVED_CARDS_DECK) {
-          return (card && card._savedDeck) || I18n.t("flashcard_saved_deck_name");
-        }
-        return activeTopic;
-      }
-
-      function isCardBookmarked(card) {
-        const user = getActiveUser();
-        if (!user || !card) return false;
-        const lh = ensureLearningHub(ensureStats(user));
-        const sourceDeck = currentCardSourceDeck(card);
-        return (lh.savedFlashcards || []).some(function (item) {
-          return (
-            item.level === level &&
-            item.deck === sourceDeck &&
-            item.front === card.front &&
-            item.back === card.back
-          );
-        });
-      }
-
-      function updateBookmarkButton(card) {
-        if (!card) {
-          bookmarkBtn.hidden = true;
-          return;
-        }
-        bookmarkBtn.hidden = false;
-        const user = getActiveUser();
-        if (!user) {
-          bookmarkBtn.disabled = true;
-          bookmarkBtn.classList.remove("is-saved");
-          bookmarkBtn.innerHTML = bookmarkSvgOutline;
-          bookmarkBtn.setAttribute("aria-label", I18n.t("flashcard_bookmark_add"));
-          return;
-        }
-        bookmarkBtn.disabled = false;
-        const saved = isCardBookmarked(card);
-        bookmarkBtn.classList.toggle("is-saved", saved);
-        bookmarkBtn.innerHTML = saved ? bookmarkSvgFilled : bookmarkSvgOutline;
-        bookmarkBtn.setAttribute(
-          "aria-label",
-          saved ? I18n.t("flashcard_bookmark_remove") : I18n.t("flashcard_bookmark_add")
-        );
-      }
-
-      function updateRemoveSavedButton(card) {
-        const onSavedDeck = activeTopic === SAVED_CARDS_DECK;
-        if (
-          !onSavedDeck ||
-          !card ||
-          !getActiveUser() ||
-          !sessionIndices.length ||
-          sessionPos >= sessionIndices.length
-        ) {
-          removeSavedBtn.hidden = true;
-          return;
-        }
-        removeSavedBtn.hidden = false;
-        removeSavedBtn.textContent = I18n.t("flashcard_remove_saved");
-      }
-
-      function fullDeck() {
-        if (activeTopic === SAVED_CARDS_DECK) {
-          return savedDeckCards();
-        }
-        return decks[activeTopic] || [];
-      }
-
-      function startSession(mode, wrongKeyFilter) {
-        const deck = fullDeck();
-        lastSessionMode = mode || "full";
-        wrongKeysThisSession = {};
-        sessionCorrect = 0;
-        sessionWrong = 0;
-        showingBack = false;
-        sessionSummarySaved = false;
-        completeOverlay.classList.add("hidden");
-        lastCompleteStats = null;
-        if (!deck.length) {
-          sessionIndices = [];
-          sessionPos = 0;
-          lastSessionWrongKeys = null;
-          sessionHint.textContent = "";
-          updateFlashcardSessionProgress();
-          renderCard();
-          return;
-        }
-        const useWrongFilter =
-          wrongKeyFilter &&
-          typeof wrongKeyFilter.has === "function" &&
-          wrongKeyFilter.size > 0;
-        if (useWrongFilter) {
-          sessionIndices = [];
-          for (let i = 0; i < deck.length; i += 1) {
-            if (wrongKeyFilter.has(flashcardCardKey(deck[i]))) sessionIndices.push(i);
-          }
-        } else {
-          sessionIndices = buildFlashcardSessionIndices(deck.length, level + "|" + activeTopic);
-        }
-        if (!sessionIndices.length) {
-          sessionPos = 0;
-          lastSessionWrongKeys = null;
-          updateFlashcardSessionProgress();
-          renderCard();
-          return;
-        }
-        sessionPos = 0;
-        lastSessionWrongKeys = null;
-        applySessionHintFromState();
-        prevBtn.classList.add("hidden");
-        nextBtn.classList.add("hidden");
-        updateFlashcardSessionProgress();
-        renderCard();
-      }
-
-      function finishSession() {
-        if (sessionSummarySaved) return;
-        sessionSummarySaved = true;
-        const total = sessionIndices.length;
-        const wrongCount = sessionWrong;
-        const correctCount = sessionCorrect;
-        const accuracyPct = total ? Math.round((sessionCorrect / total) * 100) : 0;
-        lastSessionWrongKeys = {};
-        Object.keys(wrongKeysThisSession).forEach(function (k) {
-          lastSessionWrongKeys[k] = true;
-        });
-        lastCompleteStats = {
-          correct: correctCount,
-          wrong: wrongCount,
-          total: total,
-          pct: accuracyPct,
-        };
-        recordFlashcardSessionComplete({
-          level: level,
-          topic: activeTopic,
-          correct: correctCount,
-          wrong: wrongCount,
-          total: total,
-          mode: lastSessionMode,
-        });
-        updateCompleteOverlay(lastCompleteStats);
-        const wrongSetSize = Object.keys(lastSessionWrongKeys).length;
-        btnWrongOnly.classList.toggle("hidden", wrongSetSize === 0);
-        completeOverlay.classList.remove("hidden");
-        playElementAnimation(completeInner, "celebrate-bounce 0.4s ease");
-      }
-
-      function updateDeckCountHint() {
-        const n = fullDeck().length;
-        deckCountHint.textContent =
-          n === 1 ? I18n.t("flashcard_deck_card_count_one") : I18n.t("flashcard_deck_card_count", { n: String(n) });
-      }
-
-      function populateTopicSelect() {
-        const prev = activeTopic;
-        topicSelect.innerHTML = "";
-        const savedOpt = document.createElement("option");
-        savedOpt.value = SAVED_CARDS_DECK;
-        savedOpt.setAttribute("data-saved-deck-option", "1");
-        savedOpt.textContent = I18n.t("flashcard_saved_deck_name");
-        topicSelect.appendChild(savedOpt);
-        sortedFlashcardDeckNames(topicNames).forEach(function (name) {
-          const option = document.createElement("option");
-          option.value = name;
-          option.textContent = flashcardDeckOptionLabel(name);
-          topicSelect.appendChild(option);
-        });
-        if (prev === SAVED_CARDS_DECK || (prev && topicNames.indexOf(prev) >= 0)) {
-          activeTopic = prev;
-        } else {
-          activeTopic = defaultFlashcardTopic(topicNames);
-        }
-        topicSelect.value = activeTopic;
-      }
-
-      populateTopicSelect();
-      updateDeckCountHint();
-
-      function renderCard() {
-        const deck = fullDeck();
-        if (sessionIndices.length && sessionPos >= sessionIndices.length) {
-          if (!sessionSummarySaved) finishSession();
-          front.textContent = I18n.t("flashcard_session_done_face");
-          back.textContent = I18n.t("flashcard_session_done_back");
-          progress.textContent =
-            String(sessionIndices.length) + " / " + String(sessionIndices.length);
-          flipBtn.classList.remove("is-flipped");
-          showingBack = false;
-          bookmarkBtn.hidden = true;
-          removeSavedBtn.hidden = true;
-          updateFlashcardSessionProgress();
-          return;
-        }
-        if (!deck.length) {
-          if (activeTopic === SAVED_CARDS_DECK) {
-            front.textContent = I18n.t("flashcard_saved_empty");
-          } else {
-            front.textContent = I18n.t("flashcard_empty_deck");
-          }
-          back.textContent = "";
-          progress.textContent = "0 / 0";
-          sessionHint.textContent = "";
-          bookmarkBtn.hidden = true;
-          removeSavedBtn.hidden = true;
-          updateFlashcardSessionProgress();
-          return;
-        }
-        if (!sessionIndices.length) {
-          front.textContent = I18n.t("flashcard_pick_deck");
-          back.textContent = "";
-          progress.textContent = "0 / 0";
-          bookmarkBtn.hidden = true;
-          removeSavedBtn.hidden = true;
-          updateFlashcardSessionProgress();
-          return;
-        }
-        const idx = sessionIndices[sessionPos];
-        const card = deck[idx];
-        if (!card) return;
-        const enLine = I18n.t("flashcard_side_english") + card.front;
-        const frLine = I18n.t("flashcard_side_french") + card.back;
-        if (readFlashcardFirstLang() === "fr") {
-          front.textContent = frLine;
-          back.textContent = enLine;
-        } else {
-          front.textContent = enLine;
-          back.textContent = frLine;
-        }
-        progress.textContent =
-          String(sessionPos + 1) + " / " + String(sessionIndices.length);
-        flipBtn.classList.toggle("is-flipped", showingBack);
-        updateBookmarkButton(card);
-        updateRemoveSavedButton(card);
-        updateFlashcardSessionProgress();
-      }
-
-      removeSavedBtn.addEventListener("click", function (e) {
-        e.stopPropagation();
-        const user = getActiveUser();
-        if (!user || activeTopic !== SAVED_CARDS_DECK) return;
-        const deckNow = fullDeck();
-        if (!deckNow.length || sessionPos >= sessionIndices.length) return;
-        const idx = sessionIndices[sessionPos];
-        const card = deckNow[idx];
-        if (!card) return;
-        const stats = ensureStats(user);
-        const lh = ensureLearningHub(stats);
-        lh.savedFlashcards = (lh.savedFlashcards || []).filter(function (item) {
-          return !(item.front === card.front && item.back === card.back);
-        });
-        saveUsers();
-        updateDeckCountHint();
-        startSession("full", null);
+        },
       });
-
-      bookmarkBtn.addEventListener("click", function (e) {
-        e.stopPropagation();
-        const user = getActiveUser();
-        if (!user) return;
-        const deckNow = fullDeck();
-        if (!deckNow.length || sessionPos >= sessionIndices.length) return;
-        const idx = sessionIndices[sessionPos];
-        const card = deckNow[idx];
-        if (!card) return;
-        const stats = ensureStats(user);
-        const lh = ensureLearningHub(stats);
-        if (!lh.savedFlashcards) lh.savedFlashcards = [];
-        const sourceDeck = currentCardSourceDeck(card);
-        let found = -1;
-        for (let si = 0; si < lh.savedFlashcards.length; si += 1) {
-          const item = lh.savedFlashcards[si];
-          if (
-            item.level === level &&
-            item.deck === sourceDeck &&
-            item.front === card.front &&
-            item.back === card.back
-          ) {
-            found = si;
-            break;
-          }
-        }
-        if (found >= 0) {
-          lh.savedFlashcards.splice(found, 1);
-        } else {
-          lh.savedFlashcards.push({
-            level: level,
-            deck: sourceDeck,
-            front: card.front,
-            back: card.back,
-          });
-        }
-        saveUsers();
-        if (activeTopic === SAVED_CARDS_DECK) {
-          updateDeckCountHint();
-          startSession("full", null);
-        } else {
-          updateBookmarkButton(card);
-        }
-      });
-
-      topicSelect.addEventListener("change", function () {
-        activeTopic = topicSelect.value;
-        updateDeckCountHint();
-        startSession("full", null);
-      });
-
-      flipBtn.addEventListener("click", function () {
-        haptic(4);
-        showingBack = !showingBack;
-        renderCard();
-      });
-
-      nextBtn.addEventListener("click", function () {
-        if (!sessionIndices.length) return;
-        sessionPos = Math.min(sessionIndices.length - 1, sessionPos + 1);
-        showingBack = false;
-        renderCard();
-      });
-
-      prevBtn.addEventListener("click", function () {
-        if (!sessionIndices.length) return;
-        sessionPos = Math.max(0, sessionPos - 1);
-        showingBack = false;
-        renderCard();
-      });
-
-      againBtn.addEventListener("click", function () {
-        haptic([8, 40, 8]);
-        if (!sessionIndices.length || sessionPos >= sessionIndices.length) return;
-        if (!showingBack) showingBack = true;
-        const deck = fullDeck();
-        const idx = sessionIndices[sessionPos];
-        const card = deck[idx];
-        const key = flashcardCardKey(card);
-        wrongKeysThisSession[key] = true;
-        sessionWrong += 1;
-        recordFlashcardResult(false, flashMeta());
-        playElementAnimation(flipBtn, "card-again 0.3s ease");
-        sessionPos += 1;
-        showingBack = false;
-        if (sessionPos >= sessionIndices.length) {
-          renderCard();
-        } else {
-          renderCard();
-        }
-      });
-
-      gotItBtn.addEventListener("click", function () {
-        haptic(8);
-        if (!sessionIndices.length || sessionPos >= sessionIndices.length) return;
-        if (!showingBack) showingBack = true;
-        sessionCorrect += 1;
-        recordFlashcardResult(true, flashMeta());
-        playElementAnimation(flipBtn, "card-got-it 0.3s ease");
-        sessionPos += 1;
-        showingBack = false;
-        renderCard();
-      });
-
-      btnWrongOnly.addEventListener("click", function () {
-        if (!lastSessionWrongKeys) return;
-        const filter = new Set(Object.keys(lastSessionWrongKeys));
-        startSession("wrong_retry", filter);
-      });
-
-      btnFullAgain.addEventListener("click", function () {
-        startSession("full", null);
-      });
-
-      startSession("full", null);
-
-      flashcardOrderRefreshers.push(function () {
-        syncLangToggleLabel();
-        showingBack = false;
-        renderCard();
+      vocabPathRenderers.push(function () {
+        flashcardsView.reload();
       });
 
       learningToolsLangRefreshers.push(function () {
         root.querySelectorAll(".lh-chip--streak .lh-chip__lab").forEach(function (lab) {
           lab.textContent = I18n.t("learning_hub_streak");
         });
-        const streakHintEl = root.querySelector(".lh-streak-hint");
-        if (streakHintEl) streakHintEl.innerHTML = streakHintHtml();
         root.querySelectorAll("[data-learning-chrome]").forEach(function (el) {
           const key = el.getAttribute("data-learning-chrome");
           if (key) el.textContent = I18n.t(key);
@@ -14597,32 +10637,12 @@
           landingHeading.style.color = levelColor.accent;
         }
         applyBackToMenuColor();
-        label.textContent = I18n.t("flashcard_deck_label");
-        syncLangToggleLabel();
-        const savedDeckOpt = topicSelect.querySelector('[data-saved-deck-option="1"]');
-        if (savedDeckOpt) savedDeckOpt.textContent = I18n.t("flashcard_saved_deck_name");
-        populateTopicSelect();
-        updateDeckCountHint();
-        prevBtn.textContent = I18n.t("flashcard_prev");
-        nextBtn.textContent = I18n.t("flashcard_next");
-        againBtn.textContent = I18n.t("flashcard_again");
-        gotItBtn.textContent = I18n.t("flashcard_got_it");
-        if (!removeSavedBtn.hidden) {
-          removeSavedBtn.textContent = I18n.t("flashcard_remove_saved");
-        }
-        btnWrongOnly.textContent = I18n.t("flashcard_complete_wrong_only");
-        btnFullAgain.textContent = I18n.t("flashcard_complete_full_again");
-        applySessionHintFromState();
-        updateFlashcardSessionProgress();
-        if (!completeOverlay.classList.contains("hidden") && lastCompleteStats) {
-          updateCompleteOverlay(lastCompleteStats);
-        }
+        flashcardsView.render();
         refreshExercisesPanel();
         renderHomeworkPanel();
         renderProgressPanel();
         refreshLandingCardProgress(root, level, data);
         refreshStreakHeader();
-        renderCard();
       });
   }
 

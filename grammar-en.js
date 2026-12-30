@@ -59,7 +59,9 @@ window.ANDRONICUS_GRAMMAR_EN.beginner = [
       ["mc", "I love ___ football.", "", "—", ["the", "a", "an"], "En général (le football en général) → pas d'article.", "In general → no article."],
       ["mc", "There is ___ university in my town.", "", "a", ["an", "—", "the"], "university se prononce « you » → son de consonne → a.", "university sounds like « you » → consonant sound → a."],
       ["spot", "He is *an* teacher.", "a", "teacher commence par une consonne → a teacher.", "teacher starts with a consonant → a teacher."],
-      ["spot", "I don't like *the* vegetables.", "—", "En général on ne met pas the : I don't like vegetables.", "In general, no the: I don't like vegetables."],
+      ["spot", "I play *the* football every Saturday.", "—", "Avec un sport, on ne met pas the : I play football.", "No the with sports: I play football."],
+      ["spot", "My sister is *doctor*.", "a doctor", "Pour un métier, il faut a / an : She is a doctor.", "Jobs need a / an: She is a doctor."],
+      ["mc", "She wants to be ___ engineer.", "", "an", ["a", "the", "—"], "engineer commence par un son de voyelle → an.", "engineer starts with a vowel sound → an."],
     ],
   },
   {
@@ -306,7 +308,7 @@ window.ANDRONICUS_GRAMMAR_EN.intermediate = [
       ["mc", "Your English is ___ than mine.", "good", "better", ["gooder", "best", "more good"], "good → better.", "good → better."],
       ["spot", "Dublin is *more big* than Cork.", "bigger", "Mot court → bigger.", "Short word → bigger."],
       ["spot", "He is older *that* his cousin.", "than", "Pour comparer → than.", "To compare → than."],
-      ["type", "Mount Everest is the ___ mountain in the world.", "high", ["highest"], "the + est.", "the + est."],
+      ["type", "Mount Everest is the ___ mountain in the world.", "high", ["highest", "tallest"], "the + est.", "the + est."],
     ],
   },
   {
@@ -478,7 +480,7 @@ window.ANDRONICUS_GRAMMAR_EN.advanced = [
       ["build", "Never have I felt so tired."],
       ["build", "Little did they know about the surprise."],
       ["spot", "Seldom *we see* such talent.", "do we see", "Seldom en tête → inversion : do we see.", "Seldom at the start → inversion: do we see."],
-      ["type", "Under no circumstances ___ you open this door.", "", ["should", "must"], "Under no circumstances + auxiliaire + sujet : should you.", "Under no circumstances + auxiliary + subject: should you."],
+      ["type", "Under no circumstances ___ you open this door.", "modal", ["should", "must", "can", "may", "will", "shall"], "Under no circumstances + auxiliaire + sujet : should you.", "Under no circumstances + auxiliary + subject: should you."],
     ],
   },
   {
@@ -617,7 +619,7 @@ window.ANDRONICUS_GRAMMAR_EN.advanced = [
       ["mc", "The painting is believed ___ in 1900.", "it was painted then", "to have been painted", ["to be painted", "being painted", "to paint"], "Passé + passif → to have been + participe.", "Past + passive → to have been + participle."],
       ["mc", "He is said ___ very rich when he was young.", "in the past", "to have been", ["to be", "being", "that he was"], "Passé → to have + participe.", "Past → to have + participle."],
       ["build", "It is believed that the house is haunted."],
-      ["spot", "The robbers are thought *escaping* through the window.", "to have escaped", "is thought + to have + participe pour le passé.", "is thought + to have + participle for the past."],
+      ["spot", "The robbers are thought *escaping* through the window last night.", "to have escaped", "is thought + to have + participe pour le passé.", "is thought + to have + participle for the past."],
     ],
   },
   {

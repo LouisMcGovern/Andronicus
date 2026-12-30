@@ -1,6 +1,6 @@
 /* Emporté par le vent / Blown Away — a daily rare-answer word game (replaces the Progress section).
  *
- * Every day: 7 prompts (the same for everyone on the same course and level), 25 seconds each.
+ * Every day: 7 prompts (the same for everyone on the same course and level), 35 seconds each.
  * Any valid answer counts, but the RARER the answer, the more points it scores:
  *   Light breeze 10 · Bluster 15 · Strong gust 30 · Gale 60 · Storm 85 · One in a million 100.
  * Each point blows the player's character 10 m further (a perfect flight = 7,000 m), across
@@ -28,7 +28,7 @@
       title: "Emporté par le vent",
       tagline: "Trouve la réponse que personne d'autre ne donnera. Plus elle est rare, plus le vent t'emporte loin.",
       daily: "Vol du jour",
-      dailySub: "7 questions · 25 secondes chacune · les mêmes pour tout le monde",
+      dailySub: "7 questions · 35 secondes chacune · les mêmes pour tout le monde",
       dive: "S'envoler",
       resume: "Reprendre le vol ({n}/7)",
       doneToday: "Vol du jour terminé",
@@ -61,7 +61,8 @@
       points: "points",
       depth: "Distance",
       score: "Score",
-      reached: "Le vent t'a emporté jusqu'à {z}.",
+      reached: "Le vent t'a emporté jusqu'{z}.",
+      zonesTo: ["au village", "aux champs", "à la forêt", "aux montagnes", "à la mer"],
       shareBtn: "Copier mon résultat",
       copied: "Copié ! Colle-le où tu veux.",
       copyFail: "Impossible de copier ici.",
@@ -95,7 +96,7 @@
       tiers: "Les forces du vent",
       rulesText: [
         "Chaque jour, 7 questions ouvertes : « Nomme un fruit », « Un mot qui finit par -TION »…",
-        "Tu as 25 secondes par question. Si ta réponse n'est pas dans notre liste, tu peux réessayer tant que le temps n'est pas écoulé.",
+        "Tu as 35 secondes par question. Si ta réponse n'est pas dans notre liste, tu peux réessayer tant que le temps n'est pas écoulé.",
         "Toutes les bonnes réponses comptent, mais les réponses rares soufflent beaucoup plus fort que les évidentes.",
         "Chaque point te pousse 10 mètres plus loin. Un vol parfait = 700 points = 7 000 m.",
         "Le vol du jour te rapporte des points au classement (ton score ÷ 10). L'entraînement et les archives sont pour le plaisir.",
@@ -132,7 +133,7 @@
       title: "Blown Away",
       tagline: "Find the answer nobody else will give. The rarer it is, the further the wind carries you.",
       daily: "Today's flight",
-      dailySub: "7 prompts · 25 seconds each · the same for everyone",
+      dailySub: "7 prompts · 35 seconds each · the same for everyone",
       dive: "Take off",
       resume: "Resume the flight ({n}/7)",
       doneToday: "Today's flight is done",
@@ -199,7 +200,7 @@
       tiers: "The wind strengths",
       rulesText: [
         "Every day, 7 open prompts: « Name a fruit », « A word ending in -TION »…",
-        "You have 25 seconds per prompt. If your answer isn't on our list, you can try again until time runs out.",
+        "You have 35 seconds per prompt. If your answer isn't on our list, you can try again until time runs out.",
         "Every correct answer counts, but rare answers blow far harder than obvious ones.",
         "Each point blows you 10 metres further. A perfect flight = 700 points = 7,000 m.",
         "Today's flight earns leaderboard points (your score ÷ 10). Practice and the archive are just for fun.",
@@ -235,12 +236,12 @@
   };
 
   var TIERS = [
-    { pts: 10, fr: "Petite brise", en: "Light breeze", emoji: "🍃", color: "#a8e6b4" },
-    { pts: 15, fr: "Esbroufe", en: "Bluster", emoji: "💨", color: "#ff9d4d" },
-    { pts: 30, fr: "Bonne rafale", en: "Strong gust", emoji: "🌬️", color: "#4fd1c5" },
-    { pts: 60, fr: "Coup de vent", en: "Gale", emoji: "🎐", color: "#ff7a7a" },
-    { pts: 85, fr: "Tempête", en: "Storm", emoji: "⛈️", color: "#b39dff" },
-    { pts: 100, fr: "Un sur un million", en: "One in a million", emoji: "🌈", color: "#ff8fd0" },
+    { pts: 10, fr: "Petite brise", en: "Light breeze", color: "#a8e6b4" },
+    { pts: 15, fr: "Esbroufe", en: "Bluster", color: "#ff9d4d" },
+    { pts: 30, fr: "Bonne rafale", en: "Strong gust", color: "#4fd1c5" },
+    { pts: 60, fr: "Coup de vent", en: "Gale", color: "#ff7a7a" },
+    { pts: 85, fr: "Tempête", en: "Storm", color: "#b39dff" },
+    { pts: 100, fr: "Un sur un million", en: "One in a million", color: "#ff8fd0" },
   ];
 
   /* Landscape zones (by distance) and the colour of the sky as the day goes on. */
@@ -252,79 +253,73 @@
     [6000, "#7891dc", "#ffd8e4"],
     [7000, "#7484d2", "#ffcfdf"],
   ];
-  /* Pixels of landscape per metre flown. */
-  var PX_PER_M = 0.8;
 
   /* ---------------------------------------------------------------- art */
   var ART = {
     brolly:
-      '<svg viewBox="0 0 80 62" aria-hidden="true"><path d="M4 30 C4 12 22 2 40 2 C58 2 76 12 76 30 C70 25 64 25 58 30 C52 25 46 25 40 30 C34 25 28 25 22 30 C16 25 10 25 4 30 Z" fill="#ff5a6e"/>' +
-      '<path d="M40 2 C31 10 25 20 22 30 C28 25 34 25 40 30 Z" fill="#fff"/><path d="M40 2 C49 10 55 20 58 30 C52 25 46 25 40 30 Z" fill="#fff"/>' +
-      '<path d="M40 1 V-3" stroke="#33425a" stroke-width="2.5" stroke-linecap="round"/>' +
-      '<path d="M40 30 V58 C40 62 34 62 34 58" stroke="#33425a" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>',
-    breeze:
-      '<svg viewBox="0 0 100 60" aria-hidden="true"><g fill="none" stroke="#e6f6ff" stroke-width="3.5" stroke-linecap="round"><path d="M4 20 H40"/><path d="M14 33 H36"/><path d="M6 46 H32"/></g>' +
-      '<path d="M48 48 C48 26 66 13 92 11 C90 37 72 50 48 48 Z" fill="#7ccf8f"/><path d="M50 47 C61 38 72 29 85 18" stroke="#3f8f56" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
-    bluster:
-      '<svg viewBox="0 0 100 60" aria-hidden="true"><path d="M18 48 C5 48 5 30 18 30 C18 15 37 10 43 21 C49 8 71 10 71 28 C84 28 85 48 72 48 Z" fill="#fff"/>' +
-      '<circle cx="33" cy="31" r="2.8" fill="#2a3a55"/><circle cx="49" cy="31" r="2.8" fill="#2a3a55"/><circle cx="28" cy="38" r="4" fill="#ffc2cc"/><circle cx="55" cy="38" r="4" fill="#ffc2cc"/>' +
-      '<ellipse cx="65" cy="38" rx="4.2" ry="3.6" fill="#2a3a55"/><g stroke="#ff9d4d" stroke-width="3" stroke-linecap="round"><path class="dv-puff" d="M78 33 H96"/><path class="dv-puff" d="M78 42 H92"/></g></svg>',
-    gust:
-      '<svg viewBox="0 0 100 60" aria-hidden="true"><g fill="none" stroke="#4fd1c5" stroke-width="4.5" stroke-linecap="round"><path d="M4 16 H62 C76 16 80 3 68 3 C60 3 60 11 66 11"/>' +
-      '<path d="M12 31 H80 C94 31 98 46 86 46 C78 46 78 38 84 38"/><path d="M4 47 H46 C56 47 58 57 50 57"/></g></svg>',
-    gale:
-      '<svg viewBox="0 0 100 60" aria-hidden="true"><path d="M12 4 V58" stroke="#5a6b80" stroke-width="3.2" stroke-linecap="round"/>' +
-      '<polygon points="14,8 34,9.8 34,26.2 14,28" fill="#ff5a5a"/><polygon points="34,9.8 54,11.5 54,24.5 34,26.2" fill="#fff"/>' +
-      '<polygon points="54,11.5 74,13.3 74,22.7 54,24.5" fill="#ff5a5a"/><polygon points="74,13.3 94,15 94,21 74,22.7" fill="#fff"/>' +
-      '<g fill="none" stroke="#e6f6ff" stroke-width="3" stroke-linecap="round"><path d="M24 40 H70"/><path d="M34 51 H88"/></g></svg>',
-    storm:
-      '<svg viewBox="0 0 100 64" aria-hidden="true"><path d="M18 38 C5 38 5 21 18 21 C18 8 36 4 42 14 C48 2 72 4 72 21 C86 21 87 38 74 38 Z" fill="#6f7d9e"/>' +
-      '<path d="M26 22 C30 16 38 16 40 20" stroke="#8d9abb" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
-      '<path class="dv-bolt" d="M48 34 L39 50 H47 L41 63 L58 44 H50 L56 34 Z" fill="#fff36b"/>' +
-      '<g stroke="#bcd7ff" stroke-width="2.5" stroke-linecap="round"><path d="M22 44 L18 54"/><path d="M30 44 L26 54"/><path d="M66 44 L62 54"/><path d="M74 44 L70 54"/></g></svg>',
-    million:
-      '<svg viewBox="0 0 110 72" aria-hidden="true"><path d="M70 48 C60 58 46 50 34 60 C26 66 14 62 4 68" stroke="#fff" stroke-width="1.8" fill="none"/>' +
-      '<g><path d="M44 54 l5 -4 l1 6 z" fill="#ff6b8b"/><path d="M26 62 l5 -4 l1 6 z" fill="#4fd1c5"/><path d="M10 66 l5 -4 l1 6 z" fill="#7b8cff"/></g>' +
-      '<polygon points="70,2 48,24 70,24" fill="#ff6b8b"/><polygon points="70,2 92,24 70,24" fill="#ffa94d"/>' +
-      '<polygon points="48,24 70,48 70,24" fill="#4fd1c5"/><polygon points="92,24 70,48 70,24" fill="#7b8cff"/>' +
-      '<path d="M70 2 V48 M48 24 H92" stroke="#fff" stroke-width="1.6"/><polygon class="dv-shine" points="70,2 92,24 70,48 48,24" fill="none" stroke="#fff" stroke-width="2"/></svg>',
-    balloon:
-      '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 3 C16 3 10 15 10 23 C10 35 22 43 30 45 C38 43 50 35 50 23 C50 15 44 3 30 3 Z" fill="#ff5a7a"/>' +
-      '<path d="M27 45 L33 45 L30 49 Z" fill="#e0405f"/><path d="M30 49 C26 53 34 55 30 60" stroke="#5a6b80" stroke-width="1.6" fill="none"/>' +
-      '<ellipse cx="22" cy="16" rx="4" ry="7" fill="#fff" opacity=".5" transform="rotate(-25 22 16)"/></svg>',
-    house:
-      '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 21 L20 6 L37 21 Z" fill="#e8706a"/><rect x="8" y="20" width="24" height="20" fill="#fff8f2"/>' +
-      '<rect x="17" y="27" width="7" height="13" fill="#6f84a6"/><rect x="10.5" y="24" width="5" height="5" fill="#9ed2f0"/><rect x="27" y="10" width="4" height="7" fill="#c9545a"/></svg>',
-    turbine:
-      '<svg viewBox="0 0 40 80" aria-hidden="true"><path d="M18.6 22 L17.4 80 H22.6 L21.4 22 Z" fill="#f4f8fb"/>' +
-      '<g class="dv-blades"><path d="M19 20 L20 2 L21.4 20 Z" fill="#fff"/><path d="M19 20 L20 2 L21.4 20 Z" fill="#fff" transform="rotate(120 20 20)"/><path d="M19 20 L20 2 L21.4 20 Z" fill="#fff" transform="rotate(240 20 20)"/></g>' +
-      '<circle cx="20" cy="20" r="2.4" fill="#c8d4e0"/></svg>',
-    tree:
-      '<svg viewBox="0 0 30 46" aria-hidden="true"><rect x="13" y="30" width="4" height="16" fill="#5d7268"/><circle cx="15" cy="18" r="13" fill="#56b37a"/><circle cx="10" cy="14" r="5" fill="#6cc48e"/></svg>',
-    pine:
-      '<svg viewBox="0 0 30 56" aria-hidden="true"><rect x="13" y="42" width="4" height="14" fill="#5d7268"/><path d="M15 2 L27 22 H21 L29 36 H21 L28 46 H2 L9 36 H1 L9 22 H3 Z" fill="#2f8a5c"/></svg>',
-    fence:
-      '<svg viewBox="0 0 60 20" aria-hidden="true"><g fill="#fdfdfd"><rect x="2" y="2" width="4" height="18"/><rect x="20" y="2" width="4" height="18"/><rect x="38" y="2" width="4" height="18"/><rect x="56" y="2" width="4" height="18"/><rect x="0" y="6" width="60" height="3"/><rect x="0" y="13" width="60" height="3"/></g></svg>',
-    mountain:
-      '<svg viewBox="0 0 160 90" aria-hidden="true"><path d="M0 90 L62 10 L86 40 L104 20 L160 90 Z" fill="#8aa1c4"/><path d="M62 10 L84 90 H40 Z" fill="#7b93b8" opacity=".6"/>' +
-      '<path d="M62 10 L50 26 L58 23 L64 30 L72 21 Z" fill="#fff"/><path d="M104 20 L96 30 L102 29 L107 33 L112 28 Z" fill="#fff"/></svg>',
-    lighthouse:
-      '<svg viewBox="0 0 26 66" aria-hidden="true"><path d="M7 66 L9 18 H17 L19 66 Z" fill="#fff"/><path d="M8.4 30 H17.6 L17.9 38 H8.1 Z M7.7 46 H18.3 L18.6 54 H7.4 Z" fill="#ff5a5a"/>' +
-      '<rect x="8" y="10" width="10" height="8" fill="#fff36b"/><path d="M6 10 L13 3 L20 10 Z" fill="#ff5a5a"/><rect x="5" y="17" width="16" height="2" fill="#33425a"/></svg>',
-    boat:
-      '<svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 2 V26" stroke="#33425a" stroke-width="1.6"/><path d="M21 4 L36 24 H21 Z" fill="#fff"/><path d="M19 8 L8 24 H19 Z" fill="#ff8a8a"/><path d="M3 27 H37 L31 35 H9 Z" fill="#33425a"/></svg>',
-    flag:
-      '<svg viewBox="0 0 30 40" aria-hidden="true"><path d="M5 2 V40" stroke="#33425a" stroke-width="2.5" stroke-linecap="round"/><path class="dv-flagcloth" d="M6 3 C14 0 18 8 28 4 V18 C18 22 14 14 6 17 Z" fill="#ff5a6e"/></svg>',
+      '<svg viewBox="0 0 88 78" aria-hidden="true"><defs><linearGradient id="dvBrA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4584f"/><stop offset="1" stop-color="#9f2733"/></linearGradient>' +
+      '<linearGradient id="dvBrB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4837a"/><stop offset="1" stop-color="#c63c3f"/></linearGradient></defs>' +
+      '<path d="M44 33 V68 C44 75.5 34.5 75.5 34.5 68.5" stroke="#3a2c33" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+      '<path d="M3 35 C4 15 22 4 44 4 C66 4 84 15 85 35 C79.5 30.5 72 30.5 67 35 C62 30 52 30 44 35 C36 30 26 30 21 35 C16 30.5 8.5 30.5 3 35z" fill="url(#dvBrA)"/>' +
+      '<path d="M44 4 C31 9 23 20 21 35 C26 30 36 30 44 35z" fill="url(#dvBrB)"/><path d="M44 4 C16 8 5 20 3 35 C8.5 30.5 16 30.5 21 35 C23 20 31 9 44 4z" fill="#d2453f"/>' +
+      '<path d="M44 4 C57 9 65 20 67 35 M44 4 V35 M44 4 C31 9 23 20 21 35" stroke="rgba(60,10,20,.35)" stroke-width=".9" fill="none"/>' +
+      '<path d="M12 22 C17 13 26 8.5 35 7" stroke="rgba(255,255,255,.55)" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M44 4 V.5" stroke="#3a2c33" stroke-width="2.4" stroke-linecap="round"/></svg>',
     leaf:
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21 C3 11 9 4 21 3 C20 15 13 21 3 21 Z" fill="currentColor"/><path d="M4 20 C9 15 13 11 18 6" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1.2" stroke-linecap="round"/></svg>',
-    bird:
-      '<svg viewBox="0 0 30 14" aria-hidden="true"><path d="M1 3 C6 1 10 4 15 10 C20 4 24 1 29 3" stroke="#3b4a66" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>',
-    cloud:
-      '<svg viewBox="0 0 100 50" aria-hidden="true"><path d="M18 46 C4 46 4 28 18 28 C18 12 40 8 46 20 C52 6 76 8 76 26 C92 26 94 46 78 46 Z" fill="#fff"/></svg>',
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21 C3 11 9 4 21 3 C20 15 13 21 3 21 Z" fill="currentColor"/><path d="M4 20 C9 15 13 11 18 6 M9 15.5 L8.5 10.5 M12.5 12 L12.5 7.5 M9.5 15 L14.5 15 M13 11.5 L17.5 11.3" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-linecap="round"/></svg>',
+    balloon:
+      '<svg viewBox="0 0 60 76" aria-hidden="true"><defs><radialGradient id="dvBal" cx=".34" cy=".28" r=".85"><stop offset="0" stop-color="#ffb1b8"/><stop offset=".35" stop-color="#e65f70"/><stop offset="1" stop-color="#a32a44"/></radialGradient></defs>' +
+      '<path d="M30 2 C14 2 7 15 7 26 C7 40 21 50 30 53 C39 50 53 40 53 26 C53 15 46 2 30 2z" fill="url(#dvBal)"/><path d="M26.5 53.5 H33.5 L30 57.5z" fill="#8f2440"/>' +
+      '<path d="M30 57 C25 63 35 67 30 75" stroke="#51607a" stroke-width="1.3" fill="none"/><path d="M15 21 C16 14 20 10 25 8.5" stroke="rgba(255,255,255,.75)" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>',
   };
-  var TIER_ART = ["breeze", "bluster", "gust", "gale", "storm", "million"];
+  /* The strength of a gust, written the way weather maps do it: a staff with one feather per step
+   * and a pennant for the storms. */
+  function windBarb(tier) {
+    var c = TIERS[tier].color;
+    var out = '<svg viewBox="0 0 64 48" aria-hidden="true"><circle cx="8" cy="38" r="5" fill="none" stroke="' + c + '" stroke-width="2.6"/><path d="M12.5 35.5 L58 12" stroke="' + c + '" stroke-width="2.8" stroke-linecap="round"/>';
+    // [pennants, full feathers, half feathers]
+    var k = [[0, 0, 1], [0, 1, 0], [0, 2, 0], [0, 3, 1], [1, 1, 0], [2, 1, 0]][tier];
+    var at = 0;
+    function p(u) {
+      return [58 - 45.5 * u, 12 + 23.5 * u];
+    }
+    for (var i = 0; i < k[0]; i += 1) {
+      var a = p(at), b = p(at + 0.17);
+      out += '<path d="M' + a + " L" + (a[0] - 9) + " " + (a[1] - 15) + " L" + b + 'z" fill="' + c + '"/>';
+      at += 0.22;
+    }
+    for (var j = 0; j < k[1] + k[2]; j += 1) {
+      var q = p(at + (tier === 0 ? 0.14 : 0));
+      var f = j < k[1] ? 1 : 0.55;
+      out += '<path d="M' + q + " L" + (q[0] - 8 * f) + " " + (q[1] - 15 * f) + '" stroke="' + c + '" stroke-width="2.8" stroke-linecap="round"/>';
+      at += 0.17;
+    }
+    return out + "</svg>";
+  }
 
   /* ---------------------------------------------------------------- helpers */
+  /* The answer lists are all in small letters. Names get their capitals back before
+   * students read them: "christmas" on the screen would teach a spelling mistake. */
+  var NAMES = /^(country|capital|language|nationality|geo-feature|fr-pays|fr-ville|fr-region)$/;
+  var SMALL = /^(of|the|and|de|du|des|la|le|les|et|en|sur|d|l|s)$/;
+  var PROPER = /\b(christmas|xmas|noël|santa(?: claus)?|father christmas|rudolph|easter|halloween|thanksgiving|hogmanay|ramadan|eid|diwali|hanukkah|passover|advent|ascension|new year(?:'s(?: (?:eve|day))?)?|valentine's(?: day)?|valentine|good friday|boxing day|may day|earth day|labou?r day|mother's day|father's day|independence day|st patrick's day|english|french|spanish|german|italian|irish|scottish|welsh|british|american|chinese|japanese|latin|greek|russian|portuguese|arabic|dutch|england|france|spain|ireland|scotland|wales|america|europe|africa|asia|australia|canada|japan|london|paris|dublin|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|april|june|july|august|september|october|november|december|mars|venus|jupiter|saturn|uranus|neptune|pluto|milky way|dracula|frankenstein)\b/g;
+  function capital(word) {
+    return word.charAt(0).toUpperCase() + word.slice(1);
+  }
+  function nice(w, id) {
+    w = String(w || "");
+    if (/^(uk|usa|us|uae|tv|dvd|cd|pc|usb|dj|suv|bmx|bbq|blt|irl)$/i.test(w)) return w.toUpperCase();
+    if (NAMES.test(id || "")) {
+      return w.split(/([\s'’-])/).map(function (x, i) {
+        return i && SMALL.test(x) ? x : capital(x);
+      }).join("");
+    }
+    if (/^fr-/.test(id || "")) return w.replace(/\bnoël\b/g, "Noël").replace(/(^|\s)(pâques|halloween)(?=\s|$)/g, function (m, a, b) { return a + capital(b); });
+    // Months and planets that are also everyday words stay as they are outside their own topics.
+    return w.replace(PROPER, function (m) {
+      return m.split(" ").map(capital).join(" ");
+    });
+  }
+
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -900,30 +895,17 @@
     /* The sky stays behind every screen. The flight strip at the top shows the landscape
        your character is blown across: the rarer the answer, the bigger the gust. */
     var sky = el("div", "dv-sky");
-    sky.innerHTML = '<span class="dv-clouds"></span>';
-    var cloudBox = sky.querySelector(".dv-clouds");
-    for (var c0 = 0; c0 < 6; c0 += 1) {
-      var cl = el("i", "dv-cloud");
-      cl.innerHTML = ART.cloud;
-      // Clouds keep to the sides, away from the reading area.
-      cl.style.left = (c0 % 2 ? 78 + Math.random() * 14 : -4 + Math.random() * 10).toFixed(1) + "%";
-      cl.style.top = (22 + c0 * 12 + Math.random() * 6).toFixed(1) + "%";
-      cl.style.width = (54 + Math.random() * 50).toFixed(0) + "px";
-      cl.style.animationDelay = (-Math.random() * 12).toFixed(1) + "s";
-      cl.style.animationDuration = (9 + Math.random() * 6).toFixed(1) + "s";
-      cloudBox.appendChild(cl);
-    }
     root.appendChild(sky);
 
     var flight = el("div", "dv-flight");
     flight.setAttribute("aria-hidden", "true");
     flight.innerHTML =
-      '<span class="dv-flight__far"></span><span class="dv-world"></span><span class="dv-streaks"></span>' +
+      '<span class="dv-streaks"></span>' +
       '<span class="dv-char"><span class="dv-char__brolly"></span><span class="dv-char__face"></span></span>' +
       '<span class="dv-odo"><b class="dv-odo__m">0 m</b><span class="dv-odo__z"></span></span>' +
       '<span class="dv-track"><span class="dv-track__fill"></span><span class="dv-track__mark"></span></span>';
-    var far = flight.querySelector(".dv-flight__far");
-    var world = flight.querySelector(".dv-world");
+    // The countryside below (village, fields, forest, mountains, sea) is painted by scenes.js.
+    var land = window.AndScenes ? window.AndScenes.panorama(flight, "flight") : null;
     var charEl = flight.querySelector(".dv-char");
     var odoM = flight.querySelector(".dv-odo__m");
     var odoZ = flight.querySelector(".dv-odo__z");
@@ -959,39 +941,6 @@
       streaks.appendChild(lf);
     }
 
-    // The landscape: ground colour per zone, then houses, turbines, trees, mountains and the sea.
-    [[-900, 200, "#a6dc8f"], [200, 1000, "#b5e08f"], [1000, 4000, "#7cc58a"], [4000, 6000, "#b7c7dc"], [6000, 9000, "#5ab4e6"]].forEach(function (g) {
-      var seg = el("i", "dv-ground" + (g[0] >= 6000 ? " is-sea" : ""));
-      seg.style.left = (g[0] * PX_PER_M).toFixed(0) + "px";
-      seg.style.width = ((g[1] - g[0]) * PX_PER_M + 1).toFixed(0) + "px";
-      seg.style.background = g[2];
-      world.appendChild(seg);
-    });
-    function put(art, m, cls) {
-      var x = el("span", "dv-thing dv-thing--" + (cls || art));
-      x.innerHTML = ART[art];
-      x.style.left = (m * PX_PER_M).toFixed(0) + "px";
-      world.appendChild(x);
-      return x;
-    }
-    var R = rng(20261216);
-    var m0;
-    [-520, -440, -370, -290, -220, -150, -80].forEach(function (m, k) {
-      put(k % 3 === 1 ? "turbine" : k % 3 === 2 ? "tree" : "house", m);
-    });
-    put("flag", 0);
-    for (m0 = 40; m0 < 200; m0 += 40 + R() * 30) put(R() < 0.55 ? "house" : "turbine", m0);
-    for (m0 = 230; m0 < 1000; m0 += 60 + R() * 60) put(R() < 0.4 ? "fence" : R() < 0.75 ? "tree" : "turbine", m0);
-    for (m0 = 1030; m0 < 4000; m0 += 30 + R() * 45) put(R() < 0.65 ? "pine" : "tree", m0);
-    for (m0 = 4020; m0 < 5900; m0 += 220 + R() * 160) put("mountain", m0);
-    for (m0 = 4100; m0 < 5900; m0 += 110 + R() * 120) put("pine", m0, "pine is-small");
-    put("lighthouse", 5960);
-    for (m0 = 6250; m0 < 8600; m0 += 280 + R() * 220) put("boat", m0);
-    for (var km = 1; km <= 7; km += 1) {
-      var sign = el("span", "dv-km", km + " km");
-      sign.style.left = (km * 1000 * PX_PER_M).toFixed(0) + "px";
-      world.appendChild(sign);
-    }
     root.appendChild(flight);
 
     /* While playing: the question and the answer box sit above the sky. */
@@ -1038,8 +987,7 @@
       var frac = Math.min(1, d / 7000);
       flight.querySelector(".dv-track__fill").style.width = (frac * 100).toFixed(1) + "%";
       flight.querySelector(".dv-track__mark").style.left = (frac * 100).toFixed(1) + "%";
-      world.style.transform = "translate3d(" + (-d * PX_PER_M).toFixed(1) + "px,0,0)";
-      far.style.backgroundPosition = (-d * PX_PER_M * 0.22).toFixed(1) + "px 100%";
+      if (land) land.go(d / 1000, true);
       odoM.textContent = metres(d, lang());
       odoZ.textContent = T("zones")[z];
       charEl.style.transform = "translate(-50%," + (-(lift || 0)).toFixed(1) + "px) rotate(" + (tilt || 0).toFixed(1) + "deg)";
@@ -1179,7 +1127,7 @@
       var b = el("span", "dv-tier dv-tier--" + tier + (small ? " is-small" : ""));
       b.style.setProperty("--tier", t.color);
       var art = el("span", "dv-tier__art");
-      art.innerHTML = ART[TIER_ART[tier]];
+      art.innerHTML = windBarb(tier);
       b.appendChild(art);
       b.appendChild(el("span", "dv-tier__name", t[lang()]));
       return b;
@@ -1295,7 +1243,7 @@
         var c = el("div", "dv-log__item" + (n ? " is-found" : ""));
         c.style.setProperty("--tier", t.color);
         var art = el("span", "dv-log__art");
-        art.innerHTML = ART[TIER_ART[k]];
+        art.innerHTML = windBarb(k);
         c.appendChild(art);
         c.appendChild(el("span", "dv-log__name", t[lang()]));
         c.appendChild(el("b", "dv-log__n", "× " + n));
@@ -1314,7 +1262,7 @@
         var btn = el("button", "dv-mode dv-mode--" + m[0]);
         btn.type = "button";
         var icon = el("span", "dv-mode__icon");
-        icon.innerHTML = m[0] === "party" ? ART.balloon : m[0] === "rules" ? ART.million : m[0] === "archive" ? ART.gale : ART.breeze;
+        icon.innerHTML = m[0] === "party" ? ART.balloon : windBarb(m[0] === "rules" ? 5 : m[0] === "archive" ? 3 : 2);
         btn.appendChild(icon);
         var txt = el("span", "dv-mode__txt");
         txt.appendChild(el("strong", null, m[1]));
@@ -1622,13 +1570,13 @@
         var t = TIERS[entry.tier];
         box.style.setProperty("--tier", t.color);
         var art = el("div", "dv-reveal__art");
-        art.innerHTML = ART[TIER_ART[entry.tier]];
+        art.innerHTML = windBarb(entry.tier);
         box.appendChild(art);
         var info = el("div", "dv-reveal__info");
-        info.appendChild(el("p", "dv-reveal__word", entry.w));
+        info.appendChild(el("p", "dv-reveal__word", nice(entry.w, p.id)));
         info.appendChild(el("p", "dv-reveal__tier", t[lang()]));
         info.appendChild(el("p", "dv-reveal__desc", T("tierDesc")[entry.tier]));
-        if (corrected) info.appendChild(el("p", "dv-reveal__note", T("corrected", { w: entry.w })));
+        if (corrected) info.appendChild(el("p", "dv-reveal__note", T("corrected", { w: nice(entry.w, p.id) })));
         box.appendChild(info);
         var pts = el("span", "dv-reveal__pts", "+" + t.pts);
         box.appendChild(pts);
@@ -1649,7 +1597,7 @@
         var row = el("div", "dv-examples__row");
         row.appendChild(el("span", "dv-examples__lab", g[0]));
         g[1].forEach(function (w) {
-          row.appendChild(el("span", "dv-chip " + g[2], w));
+          row.appendChild(el("span", "dv-chip " + g[2], nice(w, p.id)));
         });
         ex.appendChild(row);
       });
@@ -1678,15 +1626,15 @@
     function shareText(day, prompts) {
       var lines = [];
       var dt = new Date();
-      lines.push("🌬️ Andronicus · " + T("title") + " · " + (day && day.date ? day.date : dateKey(dt).split("-").reverse().slice(0, 2).join("/")));
+      lines.push("Andronicus · " + T("title") + " · " + (day && day.date ? day.date : dateKey(dt).split("-").reverse().slice(0, 2).join("/")));
       lines.push(
         (day.answers || [])
           .map(function (a) {
-            return a.tier != null ? TIERS[a.tier].emoji : "❌";
+            return a.tier != null ? String(TIERS[a.tier].pts) : "–";
           })
-          .join(" ")
+          .join(" · ")
       );
-      lines.push("➡ " + metres(day.score * 10, lang()) + " · " + day.score + " " + T("points"));
+      lines.push(metres(day.score * 10, lang()) + " · " + day.score + " " + T("points"));
       return lines.join("\n");
     }
 
@@ -1706,7 +1654,7 @@
       var big = el("div", "dv-final");
       var depthNum = el("p", "dv-final__depth", metres(0, lang()));
       big.appendChild(depthNum);
-      big.appendChild(el("p", "dv-final__zone", T("reached", { z: T("zones")[zoneOf(score * 10)] })));
+      big.appendChild(el("p", "dv-final__zone", T("reached", { z: (T("zonesTo") || T("zones"))[zoneOf(score * 10)] })));
       big.appendChild(el("p", "dv-final__score", score + " / 700 " + T("points")));
       if (o.info && o.info.newBest) big.appendChild(el("p", "dv-final__badge", T("newBest")));
       if (o.mode === "daily" && !o.replay) {
@@ -1735,7 +1683,7 @@
         li.appendChild(el("span", "dv-row__q", p ? promptText(p) : ""));
         var ans = el("span", "dv-row__a");
         if (a.tier != null) {
-          ans.appendChild(el("b", null, a.w));
+          ans.appendChild(el("b", null, nice(a.w, p && p.id)));
           ans.appendChild(tierBadge(a.tier, true));
         } else ans.appendChild(el("em", null, a.timeout ? T("timeUp") : T("skipped")));
         li.appendChild(ans);
@@ -2146,7 +2094,7 @@
         var w = alive()[0] || players[0];
         var box = el("div", "dv-final dv-final--party");
         var art = el("div", "dv-final__art");
-        art.innerHTML = ART.million;
+        art.innerHTML = windBarb(5);
         box.appendChild(art);
         box.appendChild(el("p", "dv-final__depth", T("partyWin", { p: w.name })));
         screen.appendChild(box);
