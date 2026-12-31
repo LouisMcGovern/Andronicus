@@ -29,6 +29,8 @@
 
   var ROUND_POINTS = 10;
   var HINT_COST = 1;
+  var BONUS_EVERY = 5; // every fifth bonus word is worth BONUS_POINTS
+  var BONUS_POINTS = 5;
 
   function freshState() {
     return { round: 0, best: 0, paid: 0, found: {}, hints: {}, bonusFound: {}, bonusTotal: 0 };
@@ -134,6 +136,7 @@
       }
       if (!round || round.idx !== state.round) {
         round = parseRound(DATA.rounds[state.round], state.round);
+        clueWord = null;
         shuffled = round.letters.slice();
       }
       root.classList.remove("is-finished");
@@ -170,6 +173,7 @@
       head.appendChild(nav);
       var sub = el("p", "wg__sub", t("wg_progress", { n: String(foundList().length), t: String(round.words.length) }));
       head.appendChild(sub);
+      renderHead2();
     }
 
     function cellMap() {
@@ -227,12 +231,38 @@
         } else if (info.hint) {
           cell.classList.add("is-hint");
           cell.textContent = info.ch.toUpperCase();
-          cell.tabIndex = -1;
-        } else {
-          cell.tabIndex = -1;
+        }
+        if (!info.shown) {
+          // A hidden square gives the meaning of its word, like a crossword clue.
+          cell.setAttribute("aria-label", t("wg_clue"));
+          if (clueWord && info.words.indexOf(clueWord) >= 0) cell.classList.add("is-clue");
+          cell.addEventListener("click", function () {
+            var open = info.words.filter(function (w) {
+              return f.indexOf(w) < 0;
+            });
+            var at = open.indexOf(clueWord);
+            showClue(open[(at + 1) % open.length]);
+          });
         }
         gridEl.appendChild(cell);
       });
+    }
+
+    /** The meaning of a word still to find, with its squares marked in the grid. */
+    var clueWord = null;
+    function showClue(word) {
+      if (!word || isComplete()) return;
+      clueWord = word;
+      renderGrid();
+      defEl.classList.add("hidden");
+      renderHead2();
+    }
+    function nextClue() {
+      var f = foundList();
+      var open = round.words.map(function (w) { return w.w; }).filter(function (w) {
+        return f.indexOf(w) < 0 && fr(w);
+      });
+      if (open.length) showClue(open[(open.indexOf(clueWord) + 1) % open.length]);
     }
 
     function showDef(words) {
@@ -432,12 +462,14 @@
         }
         f.push(word);
         save();
+        if (clueWord === word) clueWord = null;
         renderHead2();
         renderGrid(word);
         var tr = fr(word);
         say(word.toUpperCase() + (tr ? " — " + tr : ""), "good");
         if (window.AndScenes) window.AndScenes.burst("ocean", gridEl.querySelector(".is-new") || wheelEl, 1);
         if (isComplete()) {
+          if (api.onComplete) api.onComplete();
           if (state.best <= state.round && state.round < DATA.rounds.length - 1) state.best = state.round + 1;
           var earned = 0;
           if (round.idx >= (state.paid || 0) && api.signedIn && api.signedIn()) {
@@ -460,10 +492,15 @@
         }
         bl.push(word);
         state.bonusTotal += 1;
+        var jar = state.bonusTotal % BONUS_EVERY === 0 && api.signedIn && api.signedIn();
+        if (jar) api.addPoints(BONUS_POINTS);
         save();
         renderActions();
         var tr2 = fr(word);
-        say(t("wg_bonus", { w: word.toUpperCase() }) + (tr2 ? " (" + tr2 + ")" : ""), "bonus");
+        if (jar) {
+          say(t("wg_bonus_jar", { w: word.toUpperCase(), n: String(BONUS_POINTS) }), "bonus");
+          if (window.AndScenes) window.AndScenes.burst("ocean", actions, 2);
+        } else say(t("wg_bonus", { w: word.toUpperCase() }) + (tr2 ? " (" + tr2 + ")" : ""), "bonus");
         return;
       }
       say(t("wg_not_word", { w: word.toUpperCase() }), "bad");
@@ -472,7 +509,12 @@
 
     function renderHead2() {
       var sub = head.querySelector(".wg__sub");
-      if (sub) sub.textContent = t("wg_progress", { n: String(foundList().length), t: String(round.words.length) });
+      if (!sub) return;
+      // While a clue is open it takes the place of the count, so it never covers the grid or the wheel.
+      sub.classList.toggle("is-clue", !!clueWord);
+      sub.textContent = clueWord
+        ? (fr(clueWord) || t("wg_clue_none")) + " · " + t("wg_letters", { n: String(clueWord.length) })
+        : t("wg_progress", { n: String(foundList().length), t: String(round.words.length) });
     }
 
     function shake() {
@@ -538,10 +580,14 @@
       words.addEventListener("click", function () {
         showDone(false, true);
       });
+      var clue = window.AndIcon ? AndIcon.label(el("button", "wg__act"), "flag", t("wg_clue")) : el("button", "wg__act", t("wg_clue"));
+      clue.type = "button";
+      clue.addEventListener("click", nextClue);
       actions.appendChild(shuf);
+      actions.appendChild(clue);
       actions.appendChild(hint);
       actions.appendChild(words);
-      var bonus = window.AndIcon ? AndIcon.label(el("p", "wg__bonuscount"), "sparkle", t("wg_bonus_total", { n: String(state.bonusTotal) })) : el("p", "wg__bonuscount", t("wg_bonus_total", { n: String(state.bonusTotal) }));
+      var bonus = window.AndIcon ? AndIcon.label(el("p", "wg__bonuscount"), "sparkle", t("wg_bonus_total", { n: String(state.bonusTotal), left: String(BONUS_EVERY - (state.bonusTotal % BONUS_EVERY)) })) : el("p", "wg__bonuscount", t("wg_bonus_total", { n: String(state.bonusTotal), left: String(BONUS_EVERY - (state.bonusTotal % BONUS_EVERY)) }));
       actions.appendChild(bonus);
     }
 

@@ -4,7 +4,7 @@
  * - Images and fonts: saved copy first (they rarely change), refreshed in the background.
  * - Supabase, Stripe and other outside services are never cached.
  * Bump VERSION to clear old saved copies. */
-var VERSION = "andronicus-v17";
+var VERSION = "andronicus-v18";
 var CORE = [
   "/",
   "/index.html",
@@ -38,6 +38,12 @@ var CORE = [
   "/grammar-engine.js",
   "/flashcards.js",
   "/dive.js",
+  "/pairs.js",
+  "/weeds-data.js",
+  "/talk-data.js",
+  "/summit.js",
+  "/weeds.js",
+  "/talk.js",
   "/dive-data-en.js",
   "/dive-data-fr.js",
   "/pwa.js",

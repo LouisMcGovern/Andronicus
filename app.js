@@ -2257,6 +2257,7 @@
     const stats = user ? ensureStats(user) : null;
     const lh = user ? ensureLearningHub(stats) : null;
     const vocabDone = vocabPathCompleted(lvl);
+    renderGoals(root);
     root.querySelectorAll('.learning-hub__tab[data-tool="vocab"]').forEach(function (tab) {
       tab.classList.toggle("is-complete", vocabDone);
     });
@@ -2269,6 +2270,8 @@
           ? I18n.t("hw_card_locked")
           : tool === "progress"
             ? diveCardText(lvl)
+            : tool === "summit" || tool === "weeds" || tool === "talk"
+            ? playCardText(tool, lvl)
             : tool === "words" || tool === "dictation"
             ? landingCardProgressText(tool, lvl, data, stats, lh)
             : user && stats && lh && tool !== "progress"
@@ -2340,6 +2343,24 @@
     } catch (e) {}
   }
 
+  function playCardText(tool, lvl) {
+    const st = readPlay(tool + "|" + lvl);
+    if (tool === "summit") {
+      return st && st.best
+        ? I18n.t("summit_card_best", { m: Number(st.best).toLocaleString(I18n.getLang() === "en" ? "en-GB" : "fr-FR") })
+        : I18n.t("summit_card_new");
+    }
+    if (tool === "weeds") {
+      const n = (st && st.grown) || 0;
+      return n ? I18n.t(n === 1 ? "weeds_card_one" : "weeds_card_n", { n: String(n) }) : I18n.t("weeds_card_new");
+    }
+    const list = (window.ANDRONICUS_TALK && window.ANDRONICUS_TALK[courseOfLevel(lvl)][baseLevelOf(lvl)]) || [];
+    const played = list.filter(function (s) {
+      return st && st[s.id];
+    }).length;
+    return I18n.t("talk_card", { n: String(played), t: String(list.length) });
+  }
+
   function diveCardText(lvl) {
     const st = readDiveState(courseOfLevel(lvl));
     const d = new Date();
@@ -2372,6 +2393,164 @@
     const lh = ensureLearningHub(stats);
     lh.vocabPoints = vocabPointsFromStats(stats) + 1;
     renderPointsBadge({ bump: true });
+  }
+
+  /** Points won in a game. Returns false for guests, whose points can't be kept. */
+  function addPlayPoints(n) {
+    const user = getActiveUser();
+    if (!user || !n) return false;
+    const stats = ensureStats(user);
+    const lh = ensureLearningHub(stats);
+    lh.vocabPoints = Math.max(0, vocabPointsFromStats(stats) + n);
+    renderPointsBadge({ bump: n > 0 });
+    return true;
+  }
+
+  /** Small saved states (Summit, Weeds, conversations, daily goals): with the account, or in this browser for guests. */
+  const PLAY_KEY = "andronicus_play_v1";
+  function readPlay(name) {
+    const user = getActiveUser();
+    if (user) {
+      const lh = ensureLearningHub(ensureStats(user));
+      return (lh.play && lh.play[name]) || null;
+    }
+    try {
+      return (JSON.parse(localStorage.getItem(PLAY_KEY) || "null") || {})[name] || null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function writePlay(name, value) {
+    const user = getActiveUser();
+    if (user) {
+      const lh = ensureLearningHub(ensureStats(user));
+      if (!lh.play || typeof lh.play !== "object") lh.play = {};
+      lh.play[name] = value;
+      saveUsers();
+      return;
+    }
+    try {
+      const all = JSON.parse(localStorage.getItem(PLAY_KEY) || "null") || {};
+      all[name] = value;
+      localStorage.setItem(PLAY_KEY, JSON.stringify(all));
+    } catch (e) {}
+  }
+
+  /* ---------- Daily goals ----------
+   * Three small goals a day, the same for everyone: one from the word games, one from the new
+   * games, one that works on listening, building or finding words. 5 points each, 10 more for all three. */
+  const GOALS = {
+    stones: { tool: "vocab", n: 10 },
+    words: { tool: "words", n: 1 },
+    cards: { tool: "flashcards", n: 1 },
+    summit: { tool: "summit", n: 1 },
+    weeds: { tool: "weeds", n: 1 },
+    talk: { tool: "talk", n: 1 },
+    dive: { tool: "progress", n: 1 },
+    dictation: { tool: "dictation", n: 3 },
+    build: { tool: "grammar", n: 1 },
+  };
+  const GOAL_GROUPS = [["stones", "words", "cards"], ["talk", "summit", "weeds"], ["build", "dive", "dictation"]];
+  const GOAL_POINTS = 5;
+  const GOAL_ALL_POINTS = 10;
+  function goalDay(offset) {
+    const d = new Date();
+    d.setDate(d.getDate() + (offset || 0));
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function goalsToday() {
+    const p = goalDay().split("-").map(Number);
+    const day = Math.round(Date.UTC(p[0], p[1] - 1, p[2]) / 86400000);
+    return GOAL_GROUPS.map(function (g, i) {
+      return g[(day + i * Math.floor(day / 3)) % g.length];
+    });
+  }
+  function goalState() {
+    const st = readPlay("goals");
+    const today = goalDay();
+    if (st && st.day === today) return st;
+    // The run of full days lasts as long as yesterday was a full day.
+    const run = st && st.full === goalDay(-1) ? st.run || 0 : 0;
+    return { day: today, n: {}, run: run, full: st ? st.full || "" : "" };
+  }
+  function goalBump(name, n) {
+    const today = goalsToday();
+    if (today.indexOf(name) < 0) return;
+    const st = goalState();
+    const had = st.n[name] || 0;
+    if (had >= GOALS[name].n) return;
+    st.n[name] = Math.min(GOALS[name].n, had + n);
+    if (st.n[name] >= GOALS[name].n) {
+      const all = today.every(function (g) {
+        return (st.n[g] || 0) >= GOALS[g].n;
+      });
+      const pts = GOAL_POINTS + (all ? GOAL_ALL_POINTS : 0);
+      if (all) {
+        st.full = goalDay();
+        st.run = (st.run || 0) + 1;
+      }
+      const kept = addPlayPoints(pts);
+      goalToast(I18n.t(all ? "goal_all_done" : "goal_done"), kept ? I18n.t("goal_pts", { n: String(pts) }) : I18n.t("goal_signin"));
+    }
+    writePlay("goals", st);
+    refreshAllLandingCardProgress();
+  }
+  function goalToast(title, sub) {
+    const old = document.querySelector(".dg-toast");
+    if (old) old.remove();
+    const o = document.createElement("div");
+    o.className = "dg-toast";
+    o.setAttribute("role", "status");
+    o.innerHTML = '<span class="dg-tick">' + AndIcon("check") + "</span><span><strong></strong><small></small></span>";
+    o.querySelector("strong").textContent = title;
+    o.querySelector("small").textContent = sub;
+    document.body.appendChild(o);
+    setTimeout(function () {
+      o.classList.add("is-leaving");
+    }, 3600);
+    setTimeout(function () {
+      o.remove();
+    }, 4000);
+  }
+  function renderGoals(root) {
+    const landing = root.querySelector("[data-level-landing]");
+    const grid = landing && landing.querySelector(".level-landing__grid");
+    if (!grid) return;
+    let box = landing.querySelector(".dg");
+    if (!box) {
+      box = document.createElement("section");
+      box.className = "dg";
+      landing.insertBefore(box, grid);
+    }
+    const st = goalState();
+    const today = goalsToday();
+    const done = today.filter(function (g) {
+      return (st.n[g] || 0) >= GOALS[g].n;
+    }).length;
+    box.innerHTML = '<div class="dg__head"><h3></h3><p></p></div><div class="dg__list"></div>';
+    box.querySelector("h3").textContent = I18n.t("goal_title");
+    box.querySelector("p").textContent =
+      done === today.length
+        ? st.run > 1 ? I18n.t("goal_run", { n: String(st.run) }) : I18n.t("goal_tomorrow")
+        : I18n.t("goal_reward");
+    const list = box.querySelector(".dg__list");
+    today.forEach(function (g) {
+      const n = Math.min(st.n[g] || 0, GOALS[g].n);
+      const ok = n >= GOALS[g].n;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "dg__goal" + (ok ? " is-done" : "");
+      b.setAttribute("data-goal", GOALS[g].tool);
+      b.innerHTML = '<span class="dg-tick">' + (ok ? AndIcon("check") : "") + '</span><span class="dg__txt"></span><span class="dg__n"></span>';
+      b.querySelector(".dg__txt").textContent = I18n.t("goal_" + g);
+      b.querySelector(".dg__n").textContent = n + "/" + GOALS[g].n;
+      b.querySelector(".dg-tick").style.setProperty("--p", String(n / GOALS[g].n));
+      b.addEventListener("click", function () {
+        const card = root.querySelector('.level-landing__card[data-tool="' + GOALS[g].tool + '"]');
+        if (card) card.click();
+      });
+      list.appendChild(b);
+    });
   }
 
   function teacherPointsTotal(awards) {
@@ -3830,7 +4009,6 @@
    *   context the word in a real sentence, choose what it means there
    *   gap     a sentence with the word missing (its translation is given), choose the word
    *   spell   the translation, build the word with letter tiles
-   *   listen  the word is spoken, choose what it means (only with a natural voice on the device)
    * A word that was missed comes back in its simplest form.
    */
   function vocabQuestionMode(bank, word, lap, isRetry) {
@@ -3853,7 +4031,6 @@
     if (targets.length) choices.push("context", "context");
     if (gapOk) choices.push("gap", "gap");
     if (spellable(word)) choices.push("spell");
-    if (window.AndVoice && window.AndVoice.natural(bank.course)) choices.push("listen");
     // Walk through the kinds in turn, starting somewhere different for each word and lap.
     return choices[Math.floor(vocabHash(word.key + "#" + lap) * choices.length)];
   }
@@ -3867,7 +4044,7 @@
     const toEnglish =
       mode === "gap" || mode === "spell"
         ? true
-        : mode === "context" || mode === "listen"
+        : mode === "context"
           ? false
           : !vocabFrLookalike[key] && vocabHash(key + "|" + lap) < 0.15 + 0.6 * t;
     const answerField = toEnglish ? "en" : "fr";
@@ -4114,6 +4291,9 @@
     verbs: ["desert", "learning_tab_verbs"],
     leaderboard: ["zoo", "lb_title"],
     progress: ["wind", "learning_tab_progress"],
+    summit: ["peak", "learning_tab_summit"],
+    weeds: ["meadow", "learning_tab_weeds"],
+    talk: ["town", "learning_tab_talk"],
   };
 
   /** Wild animals crossing the grassland in single file for the leaderboard's intro. */
@@ -4211,9 +4391,7 @@
       '  <p class="vp-instruction"></p>' +
       '  <p class="vp-word"></p>' +
       '  <p class="vp-sentence hidden"></p>' +
-      '  <button type="button" class="vp-hear vp-hear--big hidden"></button>' +
       '  <div class="vp-options" role="group"></div>' +
-      '  <button type="button" class="vp-skip-listen hidden"></button>' +
       '  <div class="vp-after"><p class="vp-feedback" aria-live="polite"></p><p class="vp-example hidden"></p></div>' +
       '  <button type="button" class="btn-primary vp-continue hidden"></button>' +
       '  <button type="button" class="vp-lookback-btn hidden"></button>' +
@@ -4317,6 +4495,77 @@
       }, 2600);
     }
 
+    /* The rapids: every tenth stone, the last five words come back all at once, to be paired up.
+     * It never costs progress: a clean run gives two points, a slip just gives the word another look. */
+    const RAPIDS_EVERY = 10;
+    const RAPIDS_POINTS = 2;
+    let rapids = null;
+    function rapidsWords(st) {
+      const out = [];
+      (st.recent || []).slice().reverse().forEach(function (r) {
+        const w = r.k && bank.byKey[r.k];
+        if (!w || out.length >= 5) return;
+        if (!out.some(function (o) { return o.key === w.key || vocabSameMeaning(o, w); })) out.push(w);
+      });
+      return out.length === 5 ? out : null;
+    }
+    function showRapids(words) {
+      let slips = 0;
+      let left = words.length;
+      const pool = words.slice();
+      const box = document.createElement("div");
+      box.className = "vp-rapids";
+      const h = document.createElement("p");
+      h.className = "vp-rapids__title";
+      h.textContent = I18n.t("vp_rapids_title");
+      const p = document.createElement("p");
+      p.className = "vp-rapids__sub";
+      p.textContent = I18n.t("vp_rapids_sub");
+      const board = window.AndPairs.board({
+        rows: words.length,
+        next: function () {
+          const w = pool.shift();
+          return w ? { id: w.key, a: w.en, b: w.fr } : null;
+        },
+        ok: function (pair, cell) {
+          left -= 1;
+          haptic(6);
+          if (window.AndScenes) window.AndScenes.burst("forest", cell, 0);
+          if (left) return;
+          const perfect = !slips;
+          if (perfect && getActiveUser()) {
+            addPlayPoints(RAPIDS_POINTS);
+            saveUsers();
+          }
+          h.textContent = I18n.t(perfect ? "vp_rapids_perfect" : "vp_rapids_done");
+          p.textContent = perfect && getActiveUser() ? I18n.t("vp_rapids_pts", { n: String(RAPIDS_POINTS) }) : "";
+          setTimeout(done, 1300);
+        },
+        bad: function () {
+          slips += 1;
+          haptic([12, 40, 12]);
+        },
+      });
+      box.appendChild(h);
+      box.appendChild(p);
+      box.appendChild(board.node);
+      rapids = { box: box, board: board };
+      el.play.classList.add("hidden");
+      el.play.parentNode.insertBefore(box, el.play);
+      function done() {
+        if (!rapids || rapids.box !== box) return;
+        box.remove();
+        rapids = null;
+        render();
+      }
+    }
+    function dropRapids() {
+      if (!rapids) return;
+      rapids.board.stop();
+      rapids.box.remove();
+      rapids = null;
+    }
+
     const el = {
       title: card.querySelector(".vp-title"),
       meta: card.querySelector(".vp-meta"),
@@ -4327,8 +4576,6 @@
       instruction: card.querySelector(".vp-instruction"),
       word: card.querySelector(".vp-word"),
       sentence: card.querySelector(".vp-sentence"),
-      hear: card.querySelector(".vp-hear"),
-      skipListen: card.querySelector(".vp-skip-listen"),
       example: card.querySelector(".vp-example"),
       options: card.querySelector(".vp-options"),
       feedback: card.querySelector(".vp-feedback"),
@@ -4390,6 +4637,7 @@
     }
 
     function openLook(idx) {
+      if (rapids) return;
       const list = recentList();
       if (!list.length) return;
       lookIdx = Math.max(0, Math.min(list.length - 1, idx == null ? list.length - 1 : idx));
@@ -4731,6 +4979,7 @@
     }
 
     function render(opts) {
+      dropRapids();
       const st = getVocabPathState(level);
       refreshStreakChip();
       renderHeader(st);
@@ -4770,9 +5019,6 @@
     function hear(text) {
       if (window.AndVoice && panel.offsetParent) window.AndVoice.say(text, bank.course);
     }
-    function spokenForm(w) {
-      return String(w.en).split("/")[0].replace(/\([^)]*\)|…|\.\.\./g, "").trim();
-    }
 
     /** Writes a sentence, with the word marked, or replaced by a gap. */
     function writeSentence(node, ex, gap) {
@@ -4797,22 +5043,13 @@
       el.instruction.textContent = back
         ? I18n.t("vocab_path_review_hint")
         : I18n.t(
-            mode === "context" ? "vq_context" : mode === "gap" ? "vq_gap" : mode === "spell" ? "vq_spell" :
-            mode === "listen" ? "vq_listen" : q.toEnglish ? "vocab_path_ask_en" : "vocab_path_ask_fr"
+            mode === "context" ? "vq_context" : mode === "gap" ? "vq_gap" : mode === "spell" ? "vq_spell" : q.toEnglish ? "vocab_path_ask_en" : "vocab_path_ask_fr"
           );
       el.word.textContent = q.prompt;
-      el.word.classList.toggle("hidden", mode === "context" || mode === "listen");
+      el.word.classList.toggle("hidden", mode === "context");
       el.word.classList.toggle("is-small", mode === "gap");
       el.sentence.classList.toggle("hidden", mode !== "context" && mode !== "gap");
       if (mode === "context" || mode === "gap") writeSentence(el.sentence, q.word.ex, mode === "gap");
-      el.hear.classList.toggle("hidden", mode !== "listen");
-      el.skipListen.classList.toggle("hidden", mode !== "listen");
-      if (mode === "listen") {
-        el.hear.innerHTML = HEAR_ICON;
-        el.hear.setAttribute("aria-label", I18n.t("vq_hear"));
-        el.skipListen.textContent = I18n.t("vq_cant_listen");
-        hear(spokenForm(q.word));
-      }
       el.feedback.textContent = "";
       el.feedback.className = "vp-feedback";
       el.example.classList.add("hidden");
@@ -4931,16 +5168,6 @@
       };
     }
 
-    el.hear.addEventListener("click", function () {
-      if (current) hear(spokenForm(current.word));
-    });
-    el.skipListen.addEventListener("click", function () {
-      if (!current || answered) return;
-      // Can't listen right now: the same question, with the word written down.
-      current.mode = "word";
-      renderQuestion();
-    });
-
     /** After an answer: the word at work in a sentence, with a button to hear it. */
     function showExample() {
       const w = current.word;
@@ -4996,7 +5223,6 @@
         vocabStreakBumped[level + "|" + activeUsername] = true;
         bumpLearningStreak(level);
       }
-      el.skipListen.classList.add("hidden");
       if (current.mode === "gap") {
         el.sentence.querySelectorAll(".vp-gap").forEach(function (g) {
           g.textContent = sentenceParts(current.word.ex).filter(function (p) {
@@ -5012,6 +5238,7 @@
 
       if (ok) {
         addVocabPoint();
+        goalBump("stones", 1);
         if (current.from === "main") st.pos += 1;
         else st.back.shift();
         st.correct += 1;
@@ -5021,7 +5248,7 @@
         refreshStreakChip("up");
         if (newBest && st.run >= 5 && st.run % 5 === 0) stBox.classList.add("is-record");
         if (!Array.isArray(st.recent)) st.recent = [];
-        st.recent.push({ n: st.correct, q: current.toEnglish ? current.word.fr : current.word.en, a: current.answer });
+        st.recent.push({ n: st.correct, k: current.key, q: current.toEnglish ? current.word.fr : current.word.en, a: current.answer });
         if (st.recent.length > 40) st.recent = st.recent.slice(-40);
         st.sessionCorrect = (st.sessionCorrect || 0) + 1;
         playElementAnimation(btn, "answer-correct-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)");
@@ -5057,7 +5284,10 @@
             celebrateVocabLap(card);
             if (onLevelProgressChange) onLevelProgressChange();
           } else {
-            const forest = celebrateVocabMilestone(runNow, totalStones);
+            const crossed = getVocabPathState(level);
+            const five = window.AndPairs && crossed.correct % RAPIDS_EVERY === 0 ? rapidsWords(crossed) : null;
+            if (five) showRapids(five);
+            const forest = celebrateVocabMilestone(runNow, totalStones, scene);
             if (!forest && runNow >= 5 && runNow % 5 === 0) setTimeout(function () {
               vpStreakShow(runNow);
             }, 500);
@@ -5094,7 +5324,7 @@
         recordProgressSession(st);
         if (user) saveUsers();
         el.feedback.textContent = I18n.t("vocab_path_wrong", {
-          prompt: current.mode === "listen" || current.mode === "context" ? current.word.en : current.prompt,
+          prompt: current.mode === "context" ? current.word.en : current.prompt,
           answer: current.answer,
         });
         el.feedback.className = "vp-feedback vp-feedback--wrong";
@@ -5120,6 +5350,13 @@
       const tag = (e.target && e.target.tagName) || "";
       if (tag === "INPUT" || tag === "TEXTAREA" || (e.target && e.target.isContentEditable)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (rapids) {
+        if (/^[1-5]$/.test(e.key)) {
+          e.preventDefault();
+          rapids.board.key(Number(e.key));
+        }
+        return;
+      }
       if (lookIdx >= 0) {
         if (e.key === "ArrowLeft") {
           e.preventDefault();
@@ -5286,12 +5523,12 @@
 
   /* Woodland animals for the stepping stones: streaks of 10, 20, 30… in a row, and
    * milestones of stones crossed in total. Each one a different animal and entrance. */
-  const VOCAB_TOTAL_MILESTONES = { 10: "owl", 50: "badger", 100: "fox", 500: "bear", 1000: "stag" };
-  const VOCAB_STREAK_ANIMALS = ["hedgehog", "rabbit", "squirrel"];
+  const VOCAB_TOTAL_MILESTONES = { 10: "squirrel", 50: "badger", 100: "fox", 500: "bear", 1000: "stag" };
+  const VOCAB_STREAK_ANIMALS = ["hedgehog", "rabbit", "fox"];
   let vocabGuestStonesTotal = 0;
 
   /** Called after each right answer. Returns true if an animal turned up. */
-  function celebrateVocabMilestone(run, totalStones) {
+  function celebrateVocabMilestone(run, totalStones, over) {
     if (!window.AndForestCele) return false;
     let animal = null;
     let title = "";
@@ -5304,7 +5541,7 @@
       title = I18n.t("cele_streak", { n: String(run) });
     }
     if (!animal) return false;
-    window.AndForestCele.play({ animal: animal, title: title, sub: I18n.t("cele_" + animal) });
+    window.AndForestCele.play({ animal: animal, title: title, sub: I18n.t("cele_" + animal), over: over });
     return true;
   }
 
@@ -6699,6 +6936,9 @@
       verbs: "learning_tab_verbs",
       words: "learning_tab_words",
       dictation: "learning_tab_dictation",
+      summit: "learning_tab_summit",
+      weeds: "learning_tab_weeds",
+      talk: "learning_tab_talk",
       leaderboard: "lb_title",
     }[tool];
     return key ? I18n.t(key) : tool;
@@ -6723,10 +6963,13 @@
     document.body.classList.toggle("desert-zone", panelOpen("verbs"));
     document.body.classList.toggle("zoo-zone", panelOpen("leaderboard"));
     document.body.classList.toggle("wind-zone", panelOpen("progress"));
+    document.body.classList.toggle("peak-zone", panelOpen("summit"));
+    document.body.classList.toggle("meadow-zone", panelOpen("weeds"));
+    document.body.classList.toggle("town-zone", panelOpen("talk"));
     /* Any game open: lets the phone layout give the game the whole screen. */
     document.body.classList.toggle(
       "game-open",
-      ["vocab", "words", "flashcards", "dictation", "homework", "grammar", "verbs", "leaderboard", "progress"].some(panelOpen)
+      ["vocab", "words", "flashcards", "dictation", "homework", "grammar", "verbs", "leaderboard", "progress", "summit", "weeds", "talk"].some(panelOpen)
     );
   }
 
@@ -9647,6 +9890,7 @@
         if (name !== "dictation" && dictationView) dictationView.stop();
         if (name === "dictation" && dictationView) dictationView.render();
         if (name === "progress") renderProgressPanel();
+        openPlay(name);
         if (name === "homework") renderHomeworkPanel();
         if (name === "leaderboard" && leaderboardView) void leaderboardView.load(false);
         if (name === "words" && wordGameView) {
@@ -9743,6 +9987,52 @@
         stEl.textContent = String(lh.streak || 0);
       }
 
+      /* Summit, Weeds and the conversations: each is made the first time it is opened. */
+      const playViews = {};
+      const PLAY_GAMES = { summit: "AndSummit", weeds: "AndWeeds", talk: "AndTalk" };
+      function openPlay(name) {
+        Object.keys(playViews).forEach(function (k) {
+          if (k !== name && playViews[k].stop) playViews[k].stop();
+        });
+        if (!PLAY_GAMES[name] || !window[PLAY_GAMES[name]]) return;
+        if (playViews[name]) return playViews[name].render();
+        const saved = name + "|" + level;
+        playViews[name] = window[PLAY_GAMES[name]].mount(root.querySelector('[data-tool-panel="' + name + '"]'), {
+          course: courseOfLevel(level),
+          level: baseLevelOf(level),
+          lang: uiLang,
+          words: function () {
+            return buildVocabBank(level).words;
+          },
+          same: vocabSameMeaning,
+          pick: rotatingPick,
+          haptic: haptic,
+          signedIn: function () {
+            return !!getActiveUser();
+          },
+          avatar: function () {
+            const user = getActiveUser();
+            if (!user) return null;
+            return getProfile(user).avatar || window.AndAvatar.forName(user.fullName || "");
+          },
+          load: function () {
+            const st = readPlay(saved);
+            return st ? JSON.parse(JSON.stringify(st)) : null;
+          },
+          save: function (st) {
+            writePlay(saved, st);
+            bumpLearningStreak(level);
+          },
+          award: function (n) {
+            const ok = addPlayPoints(n);
+            if (ok) saveUsers();
+            return ok;
+          },
+          goal: goalBump,
+        });
+        learningToolsLangRefreshers.push(playViews[name].render);
+      }
+
       /* The Progress section is now "Emporté par le vent" (Blown Away), a daily rare-answer game. */
       let diveView = null;
       function renderProgressPanel() {
@@ -9767,6 +10057,7 @@
               save: function (st) {
                 writeDiveState(courseOfLevel(level), st);
               },
+              goal: goalBump,
               award: function (n) {
                 const user = getActiveUser();
                 if (!user) return false;
@@ -10005,6 +10296,9 @@
             return I18n.t(k, vars);
           },
           data: wordGameData(level),
+          onComplete: function () {
+            goalBump("words", 1);
+          },
           loadState: function () {
             return readWordGameState(level);
           },
@@ -10035,6 +10329,9 @@
         dictationView = window.AndronicusDictation.mount(dictationPanel, level, {
           t: function (k, vars) {
             return I18n.t(k, vars);
+          },
+          onSolved: function () {
+            goalBump("dictation", 1);
           },
           loadState: readDictationState,
           saveState: writeDictationState,
@@ -10444,6 +10741,7 @@
               },
               onFinish: function (stars, firstTry, total) {
                 bumpLearningStreak(level);
+                goalBump("build", 1);
                 let note = "";
                 if (firstTry === total && total > 0) {
                   earned += SG_BONUS;
@@ -10608,6 +10906,7 @@
           recordFlashcardResult(ok, { level: level, topic: deckName });
         },
         done: function (sum) {
+          goalBump("cards", 1);
           recordFlashcardSessionComplete({
             level: level, topic: sum.topic, correct: sum.correct, wrong: sum.wrong, total: sum.total, mode: "round",
           });

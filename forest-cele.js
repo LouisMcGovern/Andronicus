@@ -1,8 +1,10 @@
 /**
  * Andronicus: a woodland animal turns up for streaks and milestones on the river.
  *
- * window.AndForestCele.play({ animal, title, sub })
- *   animal: hedgehog | rabbit | squirrel | owl | badger | fox | bear | stag
+ * window.AndForestCele.play({ animal, title, sub, over })
+ *   animal: hedgehog | rabbit | squirrel | badger | fox | bear | stag
+ *
+ *   over:   the river picture; the animal looks in from its right-hand bank, so the question stays readable
  *
  * The portraits are painted hair by hair (art/*.webp), each with a second one, eyes closed,
  * for the blink. It never blocks the game: taps go straight through.
@@ -10,7 +12,7 @@
 (function () {
   "use strict";
 
-  var ANIMALS = ["hedgehog", "rabbit", "squirrel", "owl", "badger", "fox", "bear", "stag"];
+  var ANIMALS = ["hedgehog", "rabbit", "squirrel", "badger", "fox", "bear", "stag"];
   var active = null;
 
   function still() {
@@ -56,7 +58,11 @@
       card.appendChild(s);
     }
     o.appendChild(card);
-    document.body.appendChild(o);
+    var bank = opts.over && opts.over.isConnected ? opts.over : null;
+    if (bank && bank.clientHeight > 60) {
+      o.classList.add("fc--bank");
+      bank.appendChild(o);
+    } else document.body.appendChild(o);
     active = o;
 
     // Start only once the picture is there, so the animal never pops in half-loaded.

@@ -817,6 +817,7 @@
         return;
       }
       state.solved[key] = 1;
+      if (api.onSolved) api.onSolved();
       var pts = 0;
       if (!state.earned[key] && !state.revealed[key] && api.signedIn && api.signedIn()) {
         pts = POINTS[p.diff];

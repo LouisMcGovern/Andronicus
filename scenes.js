@@ -219,6 +219,73 @@
       " for(int i=0;i<9;i++){float k=float(i);vec2 b=vec2(-1.1+1.5*e+t*.02+.07*k-.02*h1(k)*k,.27+.05*abs(k-4.)*.5-.02*k*h1(k+1.)+.01*sin(t+k));b.x=mod(b.x+1.4,2.8)-1.4;" +
       "  vec2 d=q-b;float fl=.55+.5*sin(t*7.+k*1.7);float w=abs(d.y-abs(d.x)*fl+abs(d.x)*abs(d.x)*22.*fl);c=mix(c,C(66.,54.,74.),ss(.0028,.0008,w)*step(abs(d.x),.017)*.85);}" +
       " return c;}",
+    /* ---- Weeds: a flower meadow in spring, hills behind it ---- */
+    meadow:
+      "vec3 petal(float k){return k<.24?C(226.,78.,92.):k<.46?C(240.,150.,184.):k<.66?C(252.,246.,250.):k<.84?C(104.,116.,206.):C(196.,120.,206.);}" +
+      "vec3 scene(vec2 uv,vec2 q,float t,float p){float e=ez(p);" +
+      " vec3 c=mix(C(238.,246.,240.),C(168.,212.,234.),ss(-.05,.55,q.y));" +
+      " float cl=fb(vec2(q.x*1.6+t*.012,q.y*4.));c=mix(c,vec3(1.),ss(.48,.76,cl)*.85*ss(.02,.25,q.y));" +
+      " for(int i=0;i<5;i++){float f=float(i)/4.;float x=q.x+(1.-e)*.16*f+f*3.7;float y=mix(.12,-.30,f)+mix(.05,.09,f)*sin(x*mix(2.6,1.5,f)+f*8.)+.02*ns(vec2(x*5.,f));" +
+      "  float d=y-q.y;vec3 g=mix(C(176.,208.,186.),C(112.,168.,84.),f);" +
+      "  float hx=x*mix(26.,12.,f);float hid=floor(hx);float hr=h1(hid*1.7+f*9.);float tr=ss(1.,.8,length(vec2(fract(hx)-.5,(q.y-y-.006)*mix(26.,12.,f))/vec2(.42+.1*hr,.30+.35*hr)))*step(.62,hr)*step(f,.8);" +
+      "  c=mix(c,g*(.66+.22*ns(vec2(x*70.,q.y*70.))),tr);" +
+      "  if(d>0.){vec3 k=g*(1.06-.55*min(d,.4))+.05*(ns(vec2(x*8.,d*30.))-.5);k=mix(k,k*vec3(1.08,1.03,.86),ss(.45,.7,ns(vec2(x*1.6+4.,d*7.+f*5.))));" +
+      "   vec2 sp=vec2(x*mix(60.,30.,f),d*mix(170.,64.,f));vec2 id=floor(sp);float r=h2(id+f*17.);if(f>.4&&r>.86)k=mix(k,petal(h1(r*91.)),ss(.34,.16,length(fract(sp)-.5))*.85);" +
+      "   c=mix(c,k,ss(0.,.003,d));}}" +
+      " for(int j=0;j<4;j++){float f=float(j)/3.;float fr=mix(15.,5.6,f);float x=(q.x+(1.-e)*.10*(1.+f))*fr+f*13.3;float gy=mix(-.45,-.58,f)-(1.-e)*.35;" +
+      "  float gx=x*5.;for(int k=-1;k<=1;k++){float g=floor(gx)+float(k);float r=h1(g+f*31.);float H=(.10+.12*r)*(1.+.9*f);float yy=(q.y-gy)/H;if(yy<0.||yy>1.)continue;" +
+      "   float bend=(r-.5)*1.8+.35*sin(t*.9+g*.3);float w=.30*(1.-yy)+.03;c=mix(c,mix(C(88.,142.,70.),C(150.,194.,96.),yy)*mix(1.08,.84,f),ss(w,w-.10,abs(gx-g-.5-bend*yy*yy)));}" +
+      "  for(int k=-1;k<=1;k++){float g=floor(x)+float(k);float r=h1(g*2.3+f*7.);if(r<.30)continue;float H=(.16+.20*h1(g+5.))*(1.+.75*f);float yy=(q.y-gy)/H;" +
+      "   float cx=g+.5+(r-.5)*.6;float sw=(r-.5)*.9+.16*sin(t*.8+g);if(yy>0.&&yy<1.){float w=.018*fr/6.;c=mix(c,C(86.,134.,66.),ss(w,w*.4,abs(x-cx-sw*yy*yy*.5)));}" +
+      "   vec2 d=vec2((x-cx-sw*.5)/fr,q.y-gy-H);float an=atan(d.y,d.x)+r*6.+.05*sin(t+g);float R0=(.021+.012*h1(g+8.))*(1.+.9*f);float rr=length(d*vec2(1.,1.12));float np=r<.6?8.:5.;" +
+      "   float lobe=abs(cos(an*np*.5));float ed=R0*(.62+.40*sqrt(lobe));float m=ss(ed,ed-.0022,rr);vec3 pc=petal(h1(g*5.1+f*3.));pc*=.80+.26*rr/R0+.10*lobe;pc*=1.-.10*abs(sin(an*np*2.));" +
+      "   c=mix(c,pc,m);c=mix(c,mix(C(84.,64.,60.),C(238.,214.,120.),step(.5,r)),ss(R0*.27,R0*.21,rr));}}" +
+      " return c;}",
+
+    /* ---- Conversations: painted houses along the water ---- */
+    town:
+      "vec3 wallc(float k){return k<.18?C(214.,120.,104.):k<.34?C(238.,222.,208.):k<.50?C(126.,162.,186.):k<.64?C(232.,172.,160.):k<.80?C(168.,186.,166.):C(206.,206.,218.);}" +
+      "vec3 street(vec2 q,float t,float e){vec3 c=mix(C(250.,228.,224.),C(164.,198.,226.),ss(-.12,.5,q.y));" +
+      " float cl=fb(vec2(q.x*1.5+t*.012,q.y*4.2+3.));c=mix(c,C(255.,250.,248.),ss(.45,.74,cl)*.85);" +
+      " for(int i=0;i<2;i++){float f=float(i);float fr=mix(7.4,4.6,f);float x=(q.x+(1.-e)*.22*(1.+f))*fr+f*3.4+20.;float id=floor(x);float u=fract(x);float r=h1(id*1.9+f*13.),r2=h1(id*3.7+f*5.);" +
+      "  float gy=mix(-.10,-.16,f);float H=mix(.30,.36,f)*(.78+.42*r);float y=q.y-gy;" +
+      "  float fl=floor(3.+r2*2.);float rh=.075*(.6+.8*r2);float gable=step(.45,r);float top=H+rh*(gable>.5?1.-abs(u-.5)*2.:ss(0.,.13,min(u,1.-u)));" +
+      "  vec3 w=wallc(h1(id*7.3+f*2.));w*=1.-.10*ss(.3,1.,u)+.05*(ns(vec2(x*30.,y*fr*30.))-.5);" +
+      "  if(r2>.6)w*=.95+.08*step(.12,fract(y*110.));" +
+      "  float chx=abs(u-.8);float ch=step(chx,.055)*step(H*.8,y)*step(y,H+rh*.9+.045);c=mix(c,mix(C(176.,110.,96.),C(120.,104.,112.),r)*(u>.8?.84:1.),ch);" +
+      "  if(y<top&&y>0.){vec3 k=w;if(y>H){k=mix(C(112.,112.,134.),C(158.,98.,90.),step(.55,r2))*(u>.5?.86:1.04);k*=.92+.12*step(.35,fract(y*120.));}" +
+      "   else{float fy=y/H*fl;float fi=floor(fy);vec2 wv=vec2(fract(u*3.)-.5,fract(fy)-.52);float gd=step(1.,fi);" +
+      "    vec2 aw=abs(wv);float fm=ss(.255,.235,aw.x)*ss(.345,.325,aw.y);float gl=ss(.205,.19,aw.x)*ss(.300,.285,aw.y);float bar=max(step(aw.x,.016),step(abs(wv.y+.02),.013));" +
+      "    vec3 gc=mix(C(92.,118.,146.),C(190.,212.,226.),clamp(.5+wv.y*1.2+wv.x*.6,0.,1.));gc=mix(gc,C(255.,226.,170.),step(.80,h1(floor(u*3.)+fi*7.+id*11.))*.8);" +
+      "    vec3 wn=mix(C(250.,248.,246.),gc,gl*(1.-bar));k=mix(k,wn,fm*gd);k*=1.-.12*gd*ss(.40,.345,aw.y)*ss(-.30,-.40,wv.y)*step(aw.x,.29);" +
+      "    if(gd<.5){float dx=abs(u-(r>.5?.26:.74));float dr=ss(.125,.118,dx)*step(fract(fy),.80);float ar=ss(.125,.118,length(vec2(u-(r>.5?.26:.74),(fract(fy)-.80)*.40)))*step(.80,fract(fy));" +
+      "     vec3 dc=r2<.25?C(190.,52.,58.):r2<.5?C(38.,86.,132.):r2<.75?C(42.,112.,86.):C(92.,58.,120.);float fr2=ss(.155,.148,dx)*step(fract(fy),.82);k=mix(k,C(246.,244.,242.),max(fr2,ss(.155,.148,length(vec2(dx,(fract(fy)-.80)*.40)))*step(.80,fract(fy))));" +
+      "     float pn=step(abs(dx-.055),.034)*step(.12,abs(fract(fract(fy)*2.5)-.5))*0.;k=mix(k,dc*(.92+.16*pn),dr);k=mix(k,C(204.,222.,232.),ar);k=mix(k,C(236.,214.,160.),step(length(vec2(u-(r>.5?.34:.66),(fract(fy)-.42)*.4)),.012));" +
+      "     float sx=u-(r>.5?.69:.31);float sh=ss(.245,.238,abs(sx))*step(.16,fract(fy))*step(fract(fy),.84);vec3 sc=mix(C(124.,156.,176.),C(222.,232.,236.),ss(.1,.9,fract(fy)+sx));k=mix(k,mix(C(250.,248.,246.),sc,ss(.225,.218,abs(sx))*step(.20,fract(fy))*step(fract(fy),.80)),sh);" +
+      "     k=mix(k,dc*1.05,step(abs(sx),.262)*step(.80,fract(fy)));}}" +
+      "   k*=1.-.32*ss(.018,.0,min(u,1.-u));k=mix(k,C(222.,220.,232.),.36*(1.-f));c=k;}}" +
+      " float qy=ss(-.158,-.162,q.y);c=mix(c,C(188.,180.,184.)*(.9+.14*ns(vec2(q.x*40.,q.y*90.))),qy);" +
+      " return c;}" +
+      "vec3 scene(vec2 uv,vec2 q,float t,float p){float e=ez(p);q.y-=(1.-e)*.10;float hz=-.185;if(q.y>hz)return street(q,t,e);float d=hz-q.y;" +
+      " float a=fb(vec2(q.x*3./(d+.25),d*46.-t*.5)),b=fb(vec2(q.x*7./(d+.25)+t*.2,d*88.+t*.35));" +
+      " vec3 r=street(vec2(q.x+(a-.5)*.05*(1.+5.*d),2.*hz-q.y+(b-.5)*.05-.02),t,e);vec3 c=mix(r*.90,C(104.,142.,166.),.28+.9*d);" +
+      " c+=.16*ss(.60,.76,b)*(.4+d);c=mix(c,C(120.,112.,118.)*.9,ss(.012,.0,d));return c;}",
+
+    /* ---- Summit: alpine ranges at first light ---- */
+    peak:
+      "float rg(float x,float s){float r=0.,a=.55;vec2 m=vec2(x,s);for(int k=0;k<6;k++){r+=a*(1.-abs(2.*ns(m)-1.));m=m*2.07+1.7;a*=.47;}return r;}" +
+      "float rr(vec2 m){float r=0.,a=.5;for(int k=0;k<5;k++){float n=1.-abs(2.*ns(m)-1.);r+=a*n*n;m=mat2(1.7,1.1,-1.1,1.7)*m+3.7;a*=.5;}return r;}" +
+      "vec3 mount(vec3 c,vec2 q,float x,float s,float y,float f,float sn,vec3 haze,float hz){float r=rg(x,s);float d=y+r*mix(.20,.40,f)-q.y;if(d<0.)return c;" +
+      " vec2 v=vec2(x*3.1+.35*ns(vec2(x*4.,d*5.)),d*4.6+r*1.5+s);float h0=rr(v),hx=rr(v+vec2(.05,.0)),hy=rr(v+vec2(.0,.05));" +
+      " float lit=clamp(.50+(hx-h0)*2.6+(h0-hy)*1.1,0.,1.);lit=ss(.12,.88,lit);vec3 rock=mix(C(66.,74.,112.),C(186.,164.,174.),lit);vec3 snow=mix(C(142.,162.,214.),C(255.,247.,244.),ss(.18,.72,lit));" +
+      " float line=ss(sn+.05,sn-.04,d+(h0-.5)*-.34+.10*(ns(vec2(x*15.,d*20.))-.5));vec3 k=mix(rock,snow,line);k=mix(k,haze,hz*(.45+.55*ss(.0,.42,d)));return mix(c,k,ss(0.,.0035,d));}" +
+      "vec3 scene(vec2 uv,vec2 q,float t,float p){float e=ez(p);vec3 lo=C(252.,226.,226.),hi=C(150.,176.,226.);" +
+      " vec3 c=mix(lo,hi,ss(-.1,.52,q.y));vec2 s=vec2(-.42,.12);c+=C(255.,206.,176.)*.34*exp(-length(q-s)*3.2);" +
+      " c=mix(c,vec3(1.),ss(.5,.8,fb(vec2(q.x*1.1-t*.012,q.y*7.)))*.55*ss(.0,.3,q.y));" +
+      " for(int i=0;i<4;i++){float f=float(i)/3.;float x=q.x*mix(2.5,1.25,f)+(1.-e)*.22*f+f*6.3+1.2;" +
+      "  c=mount(c,q,x,f*9.+2.,mix(-.03,-.52,f)-(1.-e)*.30*f,f,mix(.24,.20,f),mix(lo,C(214.,214.,240.),f),mix(.78,.10,f));" +
+      "  float m=fb(vec2(q.x*2.+t*.025*(1.+f)+f*4.,q.y*7.));c=mix(c,C(250.,238.,242.),ss(.38,.8,m)*.55*(1.-f*.6)*ss(mix(.02,-.30,f),mix(-.12,-.46,f),q.y));}" +
+      " return c;}",
   };
 
   /* ---- Two panoramas drawn inside a game: the stepping-stone river and the Blown Away flight ----
@@ -283,6 +350,30 @@
       "  float dust=ss(.70,.86,ns(vec2(bx*30.-t*9.,u.y*70.)))*exp(-pow(u.y/(wd*1.7),2.))*exp(-max(bx,0.)*2.4)*step(.02,bx);c=mix(c,C(214.,90.,176.),dust*.8);}" +
       " float hd=length(h);c=mix(c,C(150.,124.,240.),.55*exp(-hd*17.));c=mix(c,vec3(1.),clamp(exp(-hd*hd*1500.)*1.4+.5*exp(-hd*34.),0.,1.));return c;}",
 
+    /* P: height climbed in km. A: 0 full daylight … 1 the sun has set. The climber stands at 34% across. */
+    ascent:
+      TREE +
+      FRAG.peak.slice(0, FRAG.peak.indexOf("vec3 scene(")) +
+      "float gr(float w){return .10*ns(vec2(w*1.3,3.))+.045*ns(vec2(w*4.1,8.))+.014*ns(vec2(w*13.,5.))+.005*ns(vec2(w*41.,2.));}" +
+      "vec3 scene(vec2 uv,vec2 q,float t,float p){float L=R.x/R.y,dk=clamp(A,0.,1.),hi=ss(1.,6.5,P);" +
+      " vec3 lo=mix(C(226.,240.,248.),C(255.,196.,166.),ss(.25,.85,dk));lo=mix(lo,C(206.,150.,186.),ss(.85,1.,dk));vec3 up=mix(mix(C(120.,180.,232.),C(58.,112.,196.),hi),C(104.,96.,170.),ss(.3,1.,dk));" +
+      " vec3 c=mix(lo,up,ss(-.35,.5,q.y));vec2 s=vec2(L*.5-.55,mix(.34,-.34,dk));float sd=length(q-s);" +
+      " c+=mix(C(255.,244.,214.),C(255.,150.,110.),dk)*(.40*exp(-sd*4.2)+.95*ss(.060,.054,sd));" +
+      " float cl=fb(vec2(q.x*1.3+P*.10+t*.012,q.y*4.+P*.4));c=mix(c,mix(vec3(1.),C(255.,206.,196.),dk),ss(.52,.76,cl)*.8*(1.-.7*hi)*ss(-.1,.25,q.y));" +
+      " vec3 hz=mix(lo,vec3(.93,.95,.98),.3);for(int i=0;i<3;i++){float f=float(i)/2.;float x=q.x*mix(1.9,1.1,f)+P*mix(.03,.16,f)+f*6.3+1.2;float y=mix(-.10,-.24,f)-ss(0.,8.8,P)*mix(.24,.34,f);" +
+      "  vec3 b=c;c=mount(c,q,x,f*9.+2.,y,f,mix(.20,.17,f),hz,mix(.70,.26,f));c=mix(c,c*mix(vec3(1.),vec3(.86,.72,.82),dk),step(.001,length(c-b)));}" +
+      " float cs=ss(1.4,2.6,P);float cy=mix(-.62,-.20,ss(1.4,3.4,P))-.10*ss(4.,8.8,P);float cw=fb(vec2(q.x*2.1+P*.5+t*.03,(q.y-cy)*6.));float cd=cy+.10*cw-q.y;" +
+      " vec3 cc=mix(mix(C(196.,212.,232.),C(206.,150.,176.),dk),mix(vec3(1.),C(255.,214.,196.),dk),clamp(cw*1.5-.15-cd*.8,0.,1.));c=mix(c,cc,cs*ss(-.03,.05,cd));" +
+      " float xc=(.34-.5)*L,yc=-.13;float w=(q.x-xc)*.9+P*3.4;float g0=gr(P*3.4);float y=yc+(q.x-xc)*.40+(gr(w)-g0)*1.5;float al=P+(q.x-xc)*.10-(y-q.y)*.12;float d=y-q.y;" +
+      " float tl=1.-ss(1.15,1.75,al);if(tl>0.){float tr=tree(vec2(w,q.y-y+.012),mix(1.,.40,tl),9.,2.,.17);float bd=ss(.075,.14,abs(q.x-xc));c=mix(c,mix(C(44.,92.,66.),C(82.,60.,88.),dk*.6)*(.84+.4*ns(vec2(w*40.,q.y*60.))),tr*bd);}" +
+      " if(d>0.){vec2 rv=vec2(w*2.4+d*1.2,d*5.2);float rel=(rr(rv+vec2(.05,.0))-rr(rv))*1.5+(rr(rv)-rr(rv+vec2(.0,.05)))*.5;float fine=ns(vec2(w*34.,d*52.))-.5;" +
+      "  float st=ns(vec2(w*3.+d*2.,d*30.+w*4.));vec3 gs=mix(C(84.,140.,74.),C(150.,188.,98.),ns(vec2(w*5.,d*9.)))*(1.05-.9*min(d,.45)+rel*.35+fine*.12);" +
+      "  vec3 rk=mix(C(96.,100.,122.),C(178.,172.,178.),clamp(.5+rel*1.2+(st-.5)*.55+fine*.35,0.,1.))*(1.04-.55*min(d,.5));" +
+      "  vec3 sn=mix(C(170.,192.,228.),vec3(1.),clamp(.62+rel*1.1-d*.5+fine*.10,0.,1.));float nb=(ns(vec2(w*6.,d*8.))-.5)*1.1+(st-.5)*.5;" +
+      "  vec3 k=mix(gs,rk,ss(1.35,2.05,al+nb*.9));k=mix(k,sn,ss(2.7,3.7,al+nb*1.3-d*2.2));k=mix(k,k*1.14,ss(.016,.0,d));k*=mix(vec3(1.),C(236.,178.,190.),dk*.75);c=mix(c,k,ss(0.,.004,d));}" +
+      " float wind=ss(3.,6.,P);for(int i=0;i<16;i++){float k=float(i);vec2 o=vec2(mod(h1(k)*3.-t*(.35+.3*h1(k+2.)),L+.4)-L*.5-.2,fract(h1(k+5.)-t*.10*(1.+h1(k)))-.5);c=mix(c,vec3(1.),.8*wind*ss(.0050,.0015,length((q-o)*vec2(.6,1.))));}" +
+      " return c;}",
+
     /* P: distance flown in km (0 village … 7 open sea) */
     flight:
       TREE +
@@ -323,6 +414,9 @@
     desert: [[249, 225, 218], [246, 234, 238], 0.3],
     wind: [[190, 224, 246], [140, 200, 240], 0.5],
     zoo: [[232, 236, 230], [240, 238, 236], 0.3],
+    peak: [[232, 230, 244], [226, 232, 246], 0.3],
+    meadow: [[232, 242, 224], [240, 247, 243], 0.38],
+    town: [[240, 236, 238], [246, 242, 244], 0.3],
   };
 
   var VERT = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
@@ -541,6 +635,10 @@
         goal = x;
         if (instantly || reduced()) pos = x;
       },
+      /** Changes the light (0 day, 1 dusk…) while the panorama is on screen. */
+      mode: function (x) {
+        opts.mode = x;
+      },
     };
   }
 
@@ -709,6 +807,20 @@
     }
     c.stroke();
   }
+  function petalShape(c, s, col) {
+    c.fillStyle = col;
+    c.beginPath();
+    c.moveTo(0, s);
+    c.bezierCurveTo(-s * 1.05, s * 0.2, -s * 0.7, -s, 0, -s * 0.72);
+    c.bezierCurveTo(s * 0.7, -s, s * 1.05, s * 0.2, 0, s);
+    c.fill();
+    c.strokeStyle = "rgba(70,20,50,0.18)";
+    c.lineWidth = 0.7;
+    c.beginPath();
+    c.moveTo(0, s * 0.8);
+    c.quadraticCurveTo(s * 0.12, 0, 0, -s * 0.5);
+    c.stroke();
+  }
   function starShape(c, s, col) {
     c.fillStyle = col;
     c.beginPath();
@@ -786,6 +898,9 @@
     desert: { g: 420, drag: 1.2, size: [1.2, 2.9], up: 260, many: 2.4, draw: function (c, p) { c.fillStyle = ["#c9727a", "#e09a8c", "#a8505c", "#f0bfae"][p.k % 4]; c.fillRect(-p.s / 2, -p.s / 2, p.s, p.s); }, flutter: 40 },
     wind: { g: 90, drag: 1.5, size: [5, 9], up: 240, draw: function (c, p) { var l = LEAF[p.k % 5]; leafShape(c, p.s, l[0], l[1]); }, flutter: 120, blow: 220 },
     school: { g: 340, drag: 1.5, size: [5, 8], up: 330, draw: function (c, p) { paperShape(c, p.s, ["#d9483b", "#2d5ea8", "#f4f1e6", "#4a8f63"][p.k % 4], p); }, flutter: 60 },
+    peak: { g: 60, drag: 1.6, size: [1.6, 3.6], up: 260, many: 1.8, draw: function (c, p) { c.fillStyle = ["#ffffff", "#dbe6fa", "#a9bfe8"][p.k % 3]; c.beginPath(); c.arc(0, 0, p.s, 0, 6.3); c.fill(); }, flutter: 50 },
+    meadow: { g: 190, drag: 1.9, size: [6, 11], up: 320, draw: function (c, p) { petalShape(c, p.s, ["#e24e5c", "#f096b8", "#fbf2f7", "#6874ce", "#c478ce"][p.k % 5]); }, flutter: 90 },
+    town: { g: 300, drag: 1.5, size: [5, 8], up: 320, draw: function (c, p) { paperShape(c, p.s, ["#be343a", "#265684", "#2a7056", "#f4eee9", "#d67868"][p.k % 5], p); }, flutter: 60 },
     zoo: { g: 260, drag: 1.7, size: [6, 10], up: 330, draw: function (c, p) { var l = LEAF[p.k % 5]; leafShape(c, p.s, l[0], l[1]); }, flutter: 70 },
   };
 

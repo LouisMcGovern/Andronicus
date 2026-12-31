@@ -1334,6 +1334,7 @@
             });
             s3.deepestZone = Math.max(s3.deepestZone || 0, zoneOf(score * 10));
             delete d3.cur;
+            if (ctx.goal) ctx.goal("dive", 1);
             if (score > s3.best) {
               s3.best = score;
               info.newBest = true;
